@@ -133,6 +133,8 @@ def test_arch_container_workflows_install_git_before_checkout() -> None:
     assert "mirror recommend" in smoke
     assert "mirror apply" in smoke
     assert "pacman -Syy --noconfirm" in smoke
+    assert "test -s /var/lib/pacman/sync/blackarch.db" in smoke
+    assert "pacman -Sl blackarch" not in smoke
 
     downloads = _text(".github/workflows/package-downloads.yml")
     assert downloads.index("pacman -Syu --noconfirm git") < downloads.index(

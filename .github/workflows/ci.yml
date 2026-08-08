@@ -61,7 +61,7 @@ jobs:
       - name: Enable BlackArch, install a package, and remove it
         run: |
           if ! "${HOME}/.local/bin/blackforge" -y install --setup-repo 0trace; then
-            if pacman -Sl blackarch >/dev/null 2>&1; then
+            if test -s /var/lib/pacman/sync/blackarch.db; then
               echo "BlackForge install failed after BlackArch metadata synchronized" >&2
               exit 1
             fi
