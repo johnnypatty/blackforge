@@ -51,6 +51,9 @@ def test_source_and_binary_recipes_use_expected_release_assets() -> None:
     assert "/releases/download/v${pkgver}/" in source
     assert "/releases/download/v${pkgver}/" in binary
 
+    binary_srcinfo = _text("packaging/aur/blackforge-bin/.SRCINFO")
+    assert binary_srcinfo.index("sha256sums =") < binary_srcinfo.index("noextract =")
+
 
 def test_release_versions_and_export_ignores_are_aligned() -> None:
     assert 'version = "0.5.0"' in _text("pyproject.toml")
