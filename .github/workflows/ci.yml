@@ -90,6 +90,7 @@ jobs:
             --mtime="@${SOURCE_DATE_EPOCH}" \
             "$tree" \
             | gzip -n -9 > "packaging/aur/blackforge/blackforge_cli-${version}.tar.gz"
+          sha256sum "packaging/aur/blackforge/blackforge_cli-${version}.tar.gz"
           chown -R builder:builder packaging/aur
           runuser -u builder -- bash -lc \
             "cd '$GITHUB_WORKSPACE/packaging/aur/blackforge' && makepkg --noconfirm"

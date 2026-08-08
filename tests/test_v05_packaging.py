@@ -117,6 +117,10 @@ def test_arch_container_workflows_install_git_before_checkout() -> None:
     )
     assert 'git -c safe.directory="$GITHUB_WORKSPACE" show' in aur
     assert 'git -c safe.directory="$GITHUB_WORKSPACE" archive' in aur
+    assert (
+        'sha256sum "packaging/aur/blackforge/blackforge_cli-${version}.tar.gz"'
+        in aur
+    )
 
     downloads = _text(".github/workflows/package-downloads.yml")
     assert downloads.index("pacman -Syu --noconfirm git") < downloads.index(
