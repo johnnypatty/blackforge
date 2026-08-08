@@ -15,6 +15,6 @@ pkgbase = blackforge-bin
 	conflicts = blackforge
 	noextract = blackforge-0.5.0-1-any.pkg.tar.zst
 	source = blackforge-0.5.0-1-any.pkg.tar.zst::https://github.com/johnnypatty/blackforge/releases/download/v0.5.0/blackforge-0.5.0-1-any.pkg.tar.zst
-	sha256sums = 75af690d1dc7761812eb1376ccbab3b2d9586f5d97eecf739c3f042d04107e29
+	sha256sums = dd5edda5b1522d4d8835014ec5118f14bbdc15b00214fb40b4ccdaaf3ce9f6f3
 
 pkgname = blackforge-bin
