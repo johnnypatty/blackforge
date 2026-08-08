@@ -79,6 +79,7 @@ from official `core`, `extra`, and `multilib`; it is not an AUR interface.
 - [`env`](#blackforge-env)
 - [`collection`](#blackforge-collection)
 - [`community`](#blackforge-community)
+- [`workspace`](#blackforge-workspace)
 - [`lock`](#blackforge-lock)
 - [`snapshot`](#blackforge-snapshot)
 - [`history`](#blackforge-history)
@@ -280,10 +281,23 @@ Lists category counts with their source label.
 
 ```text
 blackforge doctor
+blackforge --dry-run doctor --fix
+blackforge doctor --fix [--install-completions]
 ```
 
 Reports OS, architecture, Python version, pacman/sudo presence, BlackArch
-repository state, and catalog metadata.
+repository state, catalog metadata, and a user-local repair plan.
+
+| Option | Meaning |
+| --- | --- |
+| `--fix` | Apply only the displayed BlackForge-owned user-local repairs |
+| `--install-completions` | Include bash, zsh, and fish completion files in the repair plan |
+
+`--dry-run` takes precedence over `--fix`: actions are reported but not written.
+Repair mode may create BlackForge XDG directories, remove an invalid regular
+JSON cache file, and install user-local completions. It refuses symbolic-link
+escapes and never changes pacman configuration, enables repositories, installs
+packages, or writes system directories.
 
 - Exit `0`: Arch/pacman is supported and `[blackarch]` is configured.
 - Exit `2`: one or more readiness conditions are missing.
@@ -595,13 +609,48 @@ a `PKGBUILD`.
 blackforge community list
 blackforge community show ID
 blackforge community validate PATH
+blackforge community compare LEFT RIGHT
 blackforge community apply ID [--apply] [--snapshot]
 ```
 
-Release-reviewed community presets are data-only JSON with source-qualified
-packages. `apply` is plan-only by default. `validate` accepts an unreviewed
-local contribution but still rejects executable fields, unknown packages,
-duplicates, oversize files, and unqualified sources.
+Release-reviewed community presets are schema-v2, data-only JSON with
+source-qualified packages, compatibility metadata, public review provenance,
+and a canonical SHA-256 integrity value. `compare` accepts bundled IDs or local
+preset paths and reports shared, added, and removed packages without changing
+the system. `apply` is plan-only by default. `validate` can read an unreviewed
+legacy schema-v1 local file for transition purposes, but release presets must be
+reviewed schema v2. It rejects executable fields, unknown packages, duplicates,
+oversize files, incompatible versions, unqualified sources, and integrity
+mismatches.
+
+## `blackforge workspace`
+
+```text
+blackforge workspace create PATH [PACKAGE...] [--preset ID]
+  [--snapshot-policy off|when-available] [--force]
+blackforge workspace show PATH
+blackforge workspace plan PATH
+blackforge workspace apply PATH [--apply]
+blackforge workspace verify PATH
+```
+
+A workspace is a strict, data-only manifest of source-qualified BlackArch and
+official Arch packages. An optional reviewed preset is merged by ID and exact
+version. The manifest also records snapshot policy and relative lock/SBOM paths.
+Artifact paths must resolve inside the workspace.
+
+- `create` refuses to overwrite a manifest unless `--force` is supplied.
+- `show` validates the manifest before displaying it.
+- `plan` prints the exact non-mutating pacman plan.
+- `apply` is plan-only unless its explicit `--apply` flag is supplied. After a
+  successful package operation, it atomically writes an exact lock and
+  CycloneDX SBOM; a failed operation preserves previous artifacts.
+- `verify` compares the saved lock with installed versions and exits `3` on
+  missing packages or version drift.
+
+Use global `--dry-run` for a no-write preview and global `--json` for one
+machine-readable document. `snapshot-policy=when-available` creates a Snapper
+snapshot only when the existing root configuration reports ready.
 
 ## `blackforge lock`
 

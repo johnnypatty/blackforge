@@ -1,4 +1,4 @@
-.TH BLACKFORGE 1 "August 2026" "BlackForge 0.4.0" "User Commands"
+.TH BLACKFORGE 1 "August 2026" "BlackForge 0.5.0" "User Commands"
 .SH NAME
 blackforge \- safety-minded Arch Linux manager for BlackArch and curated security tools
 .SH SYNOPSIS
@@ -58,6 +58,21 @@ package versions for a reviewed rollback command.
 .TP
 .BR community " list|show|validate|apply"
 Work with release-reviewed, data-only community collections.
+.TP
+.BR community " compare LEFT RIGHT"
+Compare packages and provenance in two bundled or local presets without changes.
+.TP
+.BR workspace " create|show|plan|apply|verify"
+Create and inspect a source-qualified workspace, preview or explicitly apply its
+pacman plan, and verify the resulting exact lock. Successful application writes
+a contained CycloneDX SBOM; it is plan-only without --apply.
+.TP
+.BR doctor " --fix [--install-completions]"
+Apply only displayed BlackForge-owned user-local repairs. Use global --dry-run
+to preview. Repair mode does not edit pacman configuration or install packages.
+.PP
+Examples: blackforge doctor --fix; blackforge community compare LEFT RIGHT;
+blackforge workspace plan PATH.
 .TP
 .BR aur " --enable-aur search|info"
 Query official AUR RPC metadata. No PKGBUILD is downloaded or executed.

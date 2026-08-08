@@ -1,0 +1,27 @@
+# Maintainer: johnnypatty <126328003+johnnypatty@users.noreply.github.com> (GitHub: @johnnypatty)
+
+pkgname=blackforge-bin
+pkgver=0.5.0
+pkgrel=1
+pkgdesc='Prebuilt safety-minded manager for BlackArch and curated Arch security tools'
+arch=('any')
+url='https://github.com/johnnypatty/blackforge'
+license=('MIT')
+depends=('python' 'pacman')
+makedepends=('libarchive')
+optdepends=(
+  'sudo: privilege escalation when BlackForge is run by a non-root user'
+  'arch-audit: official Arch security advisory checks'
+  'snapper: optional Btrfs transaction snapshots'
+)
+provides=('blackforge')
+conflicts=('blackforge')
+_asset="blackforge-${pkgver}-${pkgrel}-any.pkg.tar.zst"
+source=("${_asset}::${url}/releases/download/v${pkgver}/${_asset}")
+noextract=("${_asset}")
+sha256sums=('f075fbec105403f5cbe1ad68da40ea9a012ed3aabb01c379a60a66e639ce121b')
+
+package() {
+  bsdtar --extract --file "${srcdir}/${_asset}" --directory "${pkgdir}"
+  rm -f "${pkgdir}/.BUILDINFO" "${pkgdir}/.MTREE" "${pkgdir}/.PKGINFO"
+}

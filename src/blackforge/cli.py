@@ -30,11 +30,18 @@ from .catalog import (
 from .community import (
     CommunityPresetError,
     bundled_community_presets,
+    compare_community_presets,
     read_community_preset,
+    resolve_community_operand,
     resolve_community_preset,
 )
 from .completion import script as completion_script
 from .dashboard import DashboardError, build_dashboard
+from .doctor import (
+    DoctorRepairError,
+    apply_doctor_repairs,
+    doctor_repair_plan,
+)
 from .environment import (
     EnvironmentFileError,
     PackageRef,
@@ -90,8 +97,19 @@ from .sources import (
 )
 from .storage import atomic_write_json, atomic_write_text
 from .transactions import TransactionError, TransactionJournal
-from .tui import TuiError, run_tui
+from .tui import TuiError, TuiMetadata, run_tui
 from .updates import UpdateError, compare_catalogs, read_report, save_report
+from .workspaces import (
+    WORKSPACE_FILENAME,
+    WorkspaceError,
+    build_workspace_manifest,
+    create_workspace,
+    read_workspace,
+    workspace_artifact_path,
+    workspace_targets,
+    write_workspace_lock,
+    write_workspace_sbom,
+)
 
 
 def _positive_int(value: str) -> int:
@@ -257,7 +275,19 @@ def _parser() -> argparse.ArgumentParser:
         default="all",
         help="select BlackArch, curated official Arch, or both",
     )
-    commands.add_parser("doctor", help="check the host and BlackArch repository setup")
+    doctor = commands.add_parser(
+        "doctor", help="check the host and repair safe user-local state"
+    )
+    doctor.add_argument(
+        "--fix",
+        action="store_true",
+        help="apply only the displayed user-local repairs",
+    )
+    doctor.add_argument(
+        "--install-completions",
+        action="store_true",
+        help="include user-local bash, zsh, and fish completion files",
+    )
 
     status = commands.add_parser(
         "status",
@@ -736,6 +766,11 @@ def _parser() -> argparse.ArgumentParser:
         "validate", help="validate a local preset without installing it"
     )
     community_validate.add_argument("path", type=Path)
+    community_compare = community_commands.add_parser(
+        "compare", help="compare two bundled IDs or local preset files"
+    )
+    community_compare.add_argument("left")
+    community_compare.add_argument("right")
     community_apply = community_commands.add_parser(
         "apply", help="plan or install a reviewed preset"
     )
@@ -802,6 +837,40 @@ def _parser() -> argparse.ArgumentParser:
     systemd.add_argument("path", type=Path, help="destination directory")
     integration_commands.add_parser(
         "packagekit", help="emit PackageKit-style package IDs and status values"
+    )
+
+    workspace = commands.add_parser(
+        "workspace",
+        help="create, plan, apply, and verify reproducible tool workspaces",
+    )
+    workspace_commands = workspace.add_subparsers(
+        dest="workspace_command", required=True
+    )
+    workspace_create = workspace_commands.add_parser(
+        "create", help="create a data-only workspace manifest"
+    )
+    workspace_create.add_argument("path", type=Path)
+    workspace_create.add_argument("packages", nargs="*")
+    workspace_create.add_argument("--preset", help="reviewed community preset ID")
+    workspace_create.add_argument(
+        "--snapshot-policy",
+        choices=("off", "when-available"),
+        default="off",
+    )
+    workspace_create.add_argument("--force", action="store_true")
+    for name, help_text in (
+        ("show", "validate and show a workspace manifest"),
+        ("plan", "show the non-mutating installation plan"),
+        ("verify", "compare the saved lock with installed packages"),
+    ):
+        action = workspace_commands.add_parser(name, help=help_text)
+        action.add_argument("path", type=Path)
+    workspace_apply = workspace_commands.add_parser(
+        "apply", help="install a workspace and write its lock and SBOM"
+    )
+    workspace_apply.add_argument("path", type=Path)
+    workspace_apply.add_argument(
+        "--apply", action="store_true", help="install after review; plan-only by default"
     )
     return parser
 
@@ -971,6 +1040,50 @@ def _tool_payload(tool) -> dict[str, object]:
         **tool.to_dict(),
         "source": "BlackArch",
     }
+
+
+def _build_tui_metadata(
+    tools: Sequence[object], backend: PacmanBackend
+) -> dict[str, TuiMetadata]:
+    installed: dict[str, str] | None = None
+    available: dict[str, str] | None = None
+    if backend.supported:
+        try:
+            installed = backend.installed_packages()
+            available = backend.available_packages()
+        except BackendError:
+            installed = None
+            available = None
+    maintenance = load_bundled_maintenance(required=True)
+    result: dict[str, TuiMetadata] = {}
+    for tool in tools:
+        if isinstance(tool, ArchTool):
+            reference = tool.id
+            source = "arch"
+            group = "unknown"
+            status = "unknown"
+            repository_available = (
+                None if available is None else tool.name in available
+            )
+        else:
+            reference = tool.name
+            source = "blackarch"
+            evidence = maintenance.for_tool(tool.name)
+            group = evidence.top_group
+            status = evidence.status.value
+            repository_available = (
+                None
+                if available is None or not backend.repo_enabled
+                else tool.name in available
+            )
+        result[reference] = TuiMetadata(
+            source=source,
+            installed=None if installed is None else tool.name in installed,
+            available=repository_available,
+            maintenance_group=group,
+            maintenance_status=status,
+        )
+    return result
 
 
 def _resolve_package_target(catalog: Catalog, reference: str) -> str:
@@ -1220,8 +1333,151 @@ def _run_install(
     )
 
 
-def _doctor(backend: PacmanBackend, catalog: Catalog, as_json: bool) -> int:
-    checks = {
+def _workspace_payload(root: Path) -> dict[str, object]:
+    manifest = read_workspace(root)
+    return {
+        **manifest.to_dict(),
+        "path": str(root.resolve()),
+        "manifest": str(root.resolve() / "blackforge.workspace.json"),
+    }
+
+
+def _handle_workspace(args: argparse.Namespace, backend: PacmanBackend) -> int:
+    root = args.path.resolve()
+    if args.workspace_command == "create":
+        if args.dry_run:
+            manifest_path = root / WORKSPACE_FILENAME
+            if manifest_path.exists() and not args.force:
+                raise WorkspaceError(f"Workspace already exists: {manifest_path}")
+            manifest = build_workspace_manifest(
+                root,
+                args.packages,
+                preset_id=args.preset,
+                snapshot_policy=args.snapshot_policy,
+            )
+            payload = {
+                **manifest.to_dict(),
+                "operation": "workspace-create",
+                "path": str(root),
+                "saved": False,
+            }
+            emit_json(payload) if args.json else table(["Field", "Value"], payload.items())
+            return 0
+        create_workspace(
+            root,
+            args.packages,
+            preset_id=args.preset,
+            snapshot_policy=args.snapshot_policy,
+            force=args.force,
+        )
+        payload = _workspace_payload(root)
+        emit_json(payload) if args.json else print(f"Created workspace: {root}")
+        return 0
+
+    manifest = read_workspace(root)
+    if args.workspace_command == "show":
+        payload = _workspace_payload(root)
+        if args.json:
+            emit_json(payload)
+        else:
+            table(
+                ["Field", "Value"],
+                (
+                    ("name", manifest.name),
+                    ("packages", len(manifest.packages)),
+                    ("snapshot policy", manifest.snapshot_policy),
+                    ("lockfile", manifest.lockfile),
+                    ("SBOM", manifest.sbom),
+                ),
+            )
+        return 0
+
+    if args.workspace_command == "verify":
+        backend.require_supported()
+        lock_path = workspace_artifact_path(root, manifest.lockfile)
+        result = compare_lock(read_lock(lock_path), backend.installed_packages())
+        if args.json:
+            emit_json(result)
+        else:
+            table(
+                ["State", "Count"],
+                (
+                    ("matched", len(result["matched"])),
+                    ("missing", len(result["missing"])),
+                    ("version drift", len(result["version_drift"])),
+                ),
+            )
+        return 0 if result["matches"] else 3
+
+    targets = list(workspace_targets(manifest))
+    needs_blackarch = any("/" not in target for target in targets)
+    planning_backend = (
+        backend
+        if backend.supported and (not needs_blackarch or backend.repo_enabled)
+        else None
+    )
+    plan = plan_install(targets, backend=planning_backend, assume_yes=args.yes)
+    if args.workspace_command == "plan" or not args.apply or args.dry_run:
+        _display_plan(plan, args.json)
+        return 0
+
+    backend.require_supported()
+    if needs_blackarch and not backend.repo_enabled:
+        raise BackendError(
+            "The [blackarch] repository is not enabled. Run `blackforge setup` first."
+        )
+    if not args.json:
+        _display_plan(plan, False)
+    if not args.yes and not _confirm(
+        f"Install {len(targets)} workspace package(s) with pacman?"
+    ):
+        print("Cancelled.")
+        return 1
+    if manifest.snapshot_policy == "when-available":
+        status = snapshot_status()
+        if status.ready:
+            create_snapshot(
+                f"BlackForge workspace: {manifest.name}",
+                apply=True,
+            )
+    result = _recorded_package_operation(
+        backend,
+        "install",
+        targets,
+        lambda: backend.install(targets),
+    )
+    if result != 0:
+        return result
+    names = [target.rsplit("/", 1)[-1] for target in targets]
+    lock_value = create_lock(backend, names)
+    sbom_value = sbom_from_lock(lock_value, "cyclonedx")
+    lock_path = write_workspace_lock(root, manifest, lock_value)
+    sbom_path = write_workspace_sbom(
+        root,
+        manifest,
+        sbom_value,
+    )
+    payload = {
+        "operation": "workspace-apply",
+        "packages": len(targets),
+        "plan": plan.to_dict(),
+        "lockfile": str(lock_path),
+        "sbom": str(sbom_path),
+    }
+    emit_json(payload) if args.json else table(["Artifact", "Path"], payload.items())
+    return 0
+
+
+def _doctor(
+    backend: PacmanBackend,
+    catalog: Catalog,
+    as_json: bool,
+    *,
+    fix: bool = False,
+    dry_run: bool = False,
+    install_completions: bool = False,
+) -> int:
+    checks: dict[str, object] = {
         "operating_system": platform.system(),
         "architecture": platform.machine(),
         "python": platform.python_version(),
@@ -1232,10 +1488,31 @@ def _doctor(backend: PacmanBackend, catalog: Catalog, as_json: bool) -> int:
         "catalog_fetched_at": catalog.fetched_at,
         "catalog_source": catalog.source,
     }
+    actions = doctor_repair_plan(install_completions=install_completions)
+    repairs = (
+        apply_doctor_repairs(actions, dry_run=dry_run)
+        if fix
+        else actions
+    )
+    checks["repairs"] = [action.to_dict() for action in repairs]
     if as_json:
         emit_json(checks)
     else:
-        table(["Check", "Value"], checks.items())
+        table(
+            ["Check", "Value"],
+            ((key, value) for key, value in checks.items() if key != "repairs"),
+        )
+        if repairs:
+            print("\nSafe user-local repairs:")
+            table(
+                ["Status", "Action", "Path", "Reason"],
+                (
+                    (action.status, action.kind, action.path, action.reason)
+                    for action in repairs
+                ),
+            )
+    if fix and any(action.status == "failed" for action in repairs):
+        return 1
     return 0 if backend.supported and backend.repo_enabled else 2
 
 
@@ -2026,6 +2303,29 @@ def _handle_community(args: argparse.Namespace, backend: PacmanBackend) -> int:
                 f"Valid data-only preset: {preset.id} ({len(preset.packages)} packages)"
             )
         return 0
+    if args.community_command == "compare":
+        comparison = compare_community_presets(
+            resolve_community_operand(args.left),
+            resolve_community_operand(args.right),
+        )
+        if args.json:
+            emit_json(comparison)
+        else:
+            left = comparison["left"]
+            right = comparison["right"]
+            print(
+                f"{left['id']} {left['version']} vs "
+                f"{right['id']} {right['version']}"
+            )
+            table(
+                ["Group", "Package"],
+                (
+                    (group.replace("_", " "), package)
+                    for group in ("only_left", "shared", "only_right")
+                    for package in comparison[group]
+                ),
+            )
+        return 0
     preset = resolve_community_preset(args.name)
     packages = preset.resolved_packages()
     payload = {
@@ -2294,6 +2594,8 @@ def run(argv: Sequence[str] | None = None) -> int:
         return _handle_lock(args, backend)
     if args.command == "snapshot":
         return _handle_snapshot(args)
+    if args.command == "workspace":
+        return _handle_workspace(args, backend)
     if args.command == "aur":
         return _handle_aur(args)
     if args.command == "setup":
@@ -2372,7 +2674,11 @@ def run(argv: Sequence[str] | None = None) -> int:
         emit_json(packagekit_status(backend, catalog, bundled_arch_catalog()))
         return 0
     if args.command == "tui":
-        selected = run_tui([*catalog.tools, *bundled_arch_catalog().tools])
+        tui_tools = [*catalog.tools, *bundled_arch_catalog().tools]
+        selected = run_tui(
+            tui_tools,
+            metadata=_build_tui_metadata(tui_tools, backend),
+        )
         if not selected:
             print("No packages selected.")
             return 0
@@ -2499,7 +2805,14 @@ def run(argv: Sequence[str] | None = None) -> int:
             )
         return 0
     if args.command == "doctor":
-        return _doctor(backend, catalog, args.json)
+        return _doctor(
+            backend,
+            catalog,
+            args.json,
+            fix=args.fix,
+            dry_run=args.dry_run,
+            install_completions=args.install_completions,
+        )
     if args.command in {"status", "check"}:
         if not args.names and not args.all:
             raise CatalogError("Provide package names or use --all")
@@ -2665,6 +2978,7 @@ def main() -> None:
         CatalogError,
         CommunityPresetError,
         DashboardError,
+        DoctorRepairError,
         EnvironmentFileError,
         HistoryError,
         LockfileError,
@@ -2681,6 +2995,7 @@ def main() -> None:
         TransactionError,
         TuiError,
         UpdateError,
+        WorkspaceError,
     ) as exc:
         error(str(exc))
         raise SystemExit(2) from exc

@@ -8,12 +8,12 @@ on:
 permissions:
   contents: read
 
+env:
+  SOURCE_DATE_EPOCH: "1786147200"
+
 jobs:
-  build:
+  python:
     runs-on: ubuntu-latest
-    env:
-      # Keep the Python release archives reproducible across rebuilds.
-      SOURCE_DATE_EPOCH: "1785542400"
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -21,14 +21,17 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
-      - name: Test the tagged source
+      - name: Test tagged source
         run: |
           python -m pip install --upgrade pip build pytest ruff
           python -m pip install -e .
           ruff check .
           pytest
+          python scripts/validate_community.py
+          python scripts/check_packaging.py --version "${GITHUB_REF_NAME#v}"
           python scripts/check_release.py --tag "$GITHUB_REF_NAME"
-      - name: Build reproducible release archives and checksums
+      - name: Build reproducible Python release files
+        shell: bash
         run: |
           version="${GITHUB_REF_NAME#v}"
           tree="$(git show -s --format=%T "$GITHUB_SHA")"
@@ -42,36 +45,127 @@ jobs:
           python scripts/check_release.py \
             --tag "$GITHUB_REF_NAME" \
             --archive "dist/blackforge_cli-${version}.tar.gz"
-          cd dist
-          sha256sum blackforge_cli-* > SHA256SUMS
-          cp "../docs/releases/${GITHUB_REF_NAME}.md" RELEASE_NOTES.md
-      - name: Stage verified release artifacts
+          cp "docs/releases/${GITHUB_REF_NAME}.md" dist/RELEASE_NOTES.md
+      - name: Upload verified Python files
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: blackforge-release
+          name: blackforge-python-release
           path: |
-            dist/blackforge_cli-*
-            dist/SHA256SUMS
+            dist/blackforge_cli-*.tar.gz
+            dist/blackforge_cli-*.whl
             dist/RELEASE_NOTES.md
           if-no-files-found: error
 
+  arch-package:
+    needs: python
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: blackforge-python-release
+          path: dist
+      - name: Install native build dependencies
+        run: |
+          pacman -Syu --noconfirm python python-build python-installer python-setuptools python-wheel
+          useradd --create-home builder
+          chown -R builder:builder "$GITHUB_WORKSPACE"
+      - name: Build native Arch package
+        shell: bash
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          cp "dist/blackforge_cli-${version}.tar.gz" packaging/arch/
+          runuser -u builder -- bash -lc \
+            "cd '$GITHUB_WORKSPACE/packaging/arch' && makepkg --noconfirm"
+          cp packaging/arch/blackforge-*.pkg.tar.zst \
+            "dist/blackforge-${version}-1-any.pkg.tar.zst"
+      - name: Upload native Arch package
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: blackforge-native-release
+          path: dist/blackforge-*-any.pkg.tar.zst
+          if-no-files-found: error
+
+  bundle:
+    needs: [python, arch-package]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: blackforge-python-release
+          path: dist
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: blackforge-native-release
+          path: dist
+      - name: Build SBOM, AUR metadata, and checksums
+        shell: bash
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          PYTHONPATH=src python scripts/build_release_sbom.py \
+            --version "$version" \
+            --output "dist/blackforge-${version}.cdx.json" \
+            "dist/blackforge_cli-${version}.tar.gz" \
+            dist/blackforge_cli-*.whl \
+            "dist/blackforge-${version}-1-any.pkg.tar.zst"
+          cp packaging/aur/blackforge/PKGBUILD dist/blackforge-PKGBUILD
+          cp packaging/aur/blackforge/.SRCINFO dist/blackforge.SRCINFO
+          cp packaging/aur/blackforge-bin/PKGBUILD dist/blackforge-bin-PKGBUILD
+          cp packaging/aur/blackforge-bin/.SRCINFO dist/blackforge-bin.SRCINFO
+          cd dist
+          sha256sum blackforge* > SHA256SUMS
+      - name: Validate final release bundle
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          python scripts/check_packaging.py --version "$version"
+          python scripts/check_release.py \
+            --tag "$GITHUB_REF_NAME" \
+            --archive "dist/blackforge_cli-${version}.tar.gz" \
+            --bundle dist
+          test -s "dist/blackforge-${version}.cdx.json"
+          test -s "dist/blackforge-${version}-1-any.pkg.tar.zst"
+          cd dist
+          sha256sum --check SHA256SUMS
+      - name: Upload final release bundle
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: blackforge-release
+          path: dist/*
+          if-no-files-found: error
+
   publish:
-    needs: build
+    needs: bundle
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     steps:
-      - name: Download verified release artifacts
+      - name: Download verified release bundle
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: blackforge-release
           path: dist
-      - name: Publish the GitHub release
+      - name: Generate signed build provenance
+        uses: actions/attest@59d89421af93a897026c735860bf21b6eb4f7b26 # v4.1.0
+        with:
+          subject-path: dist/*
+      - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
+        shell: bash
         run: |
           gh release create "$GITHUB_REF_NAME" \
-            dist/blackforge_cli-* \
+            dist/blackforge* \
             dist/SHA256SUMS \
             --repo "$GITHUB_REPOSITORY" \
             --verify-tag \

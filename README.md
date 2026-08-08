@@ -64,8 +64,9 @@ with every device, desktop, service, credential, target, or code path.
 - [Install on Arch Linux](#install-on-arch-linux)
 - [Two package sources](#two-package-sources)
 - [Maintenance evidence](#maintenance-evidence)
+- [What is new in v0.5](#what-is-new-in-v05)
 - [Twelve feature areas](#twelve-feature-areas)
-- [Seven v0.4 safety features](#seven-v04-safety-features)
+- [Safety feature map](#safety-feature-map)
 - [Community presets](#community-presets)
 - [Common workflows](#common-workflows)
 - [Command map](#command-map)
@@ -203,6 +204,35 @@ The curated list is not a general repository browser and does not enable the
 AUR. Its metadata is reviewed and bundled; `pacman` remains authoritative for
 the version available on your machine.
 
+## What is new in v0.5
+
+BlackForge 0.5 turns a package list into a reproducible, inspectable workspace
+without hiding what pacman will do.
+
+| Capability | Start here | What stays explicit |
+| --- | --- | --- |
+| Reproducible workspaces | `blackforge workspace create ./lab arch:extra/nmap blackarch:amass` | `plan` changes nothing; `apply` needs both the subcommand's `--apply` flag and normal confirmation |
+| Safe local repair | `blackforge --dry-run doctor --fix --install-completions` | Repairs are restricted to BlackForge-owned user cache/state and completion paths |
+| Preset comparison | `blackforge community compare network-observation defensive-web-audit` | Schema v2 verifies review provenance, compatibility, and canonical SHA-256 integrity |
+| Better TUI filtering | `blackforge tui` | Unknown availability or maintenance evidence stays visibly unknown |
+| Archive download checks | GitHub Actions: `Package downloadability` | Resolves and downloads package archives only; it does not install them or claim runtime success |
+| AUR-ready metadata | [`packaging/aur`](packaging/aur/README.md) | Credited to @johnnypatty and prepared for later review; AUR publication is deliberately deferred |
+| Release provenance | GitHub release assets | Checksums, a CycloneDX release SBOM, native Arch package, and GitHub provenance attestation |
+
+Create, review, apply, and verify a workspace:
+
+```bash
+blackforge workspace create ./network-lab \
+  --preset network-observation arch:extra/nmap
+blackforge workspace show ./network-lab
+blackforge workspace plan ./network-lab
+blackforge workspace apply ./network-lab --apply
+blackforge workspace verify ./network-lab
+```
+
+After a successful apply, BlackForge atomically writes the workspace lock and
+CycloneDX SBOM. Failed package operations leave previous artifacts untouched.
+
 ## Maintenance evidence
 
 BlackForge exposes two top-level maintenance groups for the **2,861 BlackArch
@@ -271,7 +301,7 @@ Included collection IDs:
 - `web-assessment`
 - `wireless-audit`
 
-## Seven v0.4 safety features
+## Safety feature map
 
 | Feature | Start here | Important boundary |
 | --- | --- | --- |
@@ -309,17 +339,19 @@ with a purpose, GitHub authors, tags, and source-qualified packages.
 ```bash
 blackforge community list
 blackforge community show network-observation
+blackforge community compare network-observation defensive-web-audit
 blackforge community apply network-observation          # plan only
 blackforge community apply network-observation --apply  # confirm and install
 blackforge community validate my-preset.json
 ```
 
-To share one, copy a file from `community/presets/`, leave `reviewed` set to
-`false`, run `python scripts/validate_community.py`, and open a pull request.
-The validator rejects executable fields, unknown packages, duplicate IDs, and
-unqualified sources. The guided
-[community preset form](https://github.com/johnnypatty/blackforge/issues/new?template=community_preset.yml)
-is another way to start the public review.
+To share one, start with the guided
+[community preset form](https://github.com/johnnypatty/blackforge/issues/new?template=community_preset.yml).
+It keeps proposals visibly unreviewed while maintainers check the package set in
+public. A maintainer then creates the release JSON with schema-v2 review
+provenance and its canonical integrity digest. The validator rejects executable
+fields, unknown packages, duplicate IDs, incompatible releases, unqualified
+sources, and integrity mismatches.
 
 Collections are reviewed starter sets, not permission to use their tools against
 third-party systems.
@@ -414,6 +446,7 @@ package newly installed by the selected transaction.
 | Clear built-in help | `blackforge help [COMMAND [SUBCOMMAND]]` |
 | Search and browse | `search`, `list`, `show`, `categories`, `names` |
 | Host/repository readiness | `doctor`, `setup`, `repo` |
+| Safe user-local repairs | `doctor --fix` |
 | Install and manage packages | `install`, `remove`, `upgrade`, `plan` |
 | Check availability/install state | `status` |
 | Browse activity evidence | `maintenance` |
@@ -422,6 +455,7 @@ package newly installed by the selected transaction.
 | Test/select mirrors | `mirror` |
 | Compare catalog updates | `updates` |
 | Save/reproduce environments | `profile`, `env`, `export` |
+| Create/reproduce workspace manifests | `workspace` |
 | Guided interfaces | `interactive`, `tui` |
 | Shell integration and app update | `completion`, `self-update`, `version` |
 
@@ -453,7 +487,7 @@ status is shown by the CI badge at the top of this README.
 | Arch smoke step | What it verifies |
 | --- | --- |
 | Run `bash install.sh` | The isolated Linux user installation completes |
-| Run help, source-aware search, maintenance, planning, collections, and completion | The installed launcher and v0.3 read-only features are usable |
+| Run help, source-aware search, maintenance, planning, workspaces, collections, and completion | The installed launcher and read-only features are usable |
 | Install official Arch `nmap`, run its version command, verify with `pacman -Q`, then remove it | A real curated official Arch package lifecycle works through BlackForge |
 | Enable BlackArch through BlackForge | The official repository setup path completes in the disposable container |
 | Install `0trace`, verify with `pacman -Q`, then remove it | One real package lifecycle works through pacman |
@@ -461,6 +495,11 @@ status is shown by the CI badge at the top of this README.
 This is a focused integration smoke test, not a claim that all 2,861 programs
 were launched. If the live CI badge is failing, treat the corresponding
 integration result as unverified until the workflow is green again.
+
+The separate scheduled **Package downloadability** workflow checks whether
+reviewed packages can be resolved and their archives downloaded by pacman. A
+downloadable archive is useful repository evidence, but it is not an install,
+runtime, hardware, GUI, service, or target-compatibility test.
 
 ## Trust and safety model
 
@@ -509,6 +548,12 @@ integration result as unverified until the workflow is green again.
   symbolic-link application root.
 - No arbitrary AUR helpers, upstream Git clones, or third-party install recipes
   are executed.
+- Workspace manifests contain package data and policy only. Lock and SBOM paths
+  must remain inside the workspace.
+- `doctor --fix` is restricted to BlackForge-owned user paths; it never repairs
+  pacman configuration, enables BlackArch, or installs packages.
+- Reviewed community presets carry a canonical integrity digest and public
+  review provenance. `community compare` remains read-only.
 
 ## Limitations
 
@@ -643,6 +688,7 @@ Useful project documents:
 - [Health model](docs/HEALTH-MODEL.md)
 - [Package-availability evidence](reports/README.md)
 - [Native Arch packaging](packaging/arch/README.md)
+- [AUR-ready packaging](packaging/aur/README.md)
 - [Contributing](CONTRIBUTING.md)
 - [Security policy](SECURITY.md)
 - [MIT license](LICENSE)
@@ -651,3 +697,5 @@ BlackForge depends on the work of the
 [BlackArch](https://www.blackarch.org/) and
 [Arch Linux](https://archlinux.org/) communities. Please report BlackForge
 bugs to this repository rather than to those upstream projects.
+
+BlackForge is created and maintained by [@johnnypatty](https://github.com/johnnypatty).

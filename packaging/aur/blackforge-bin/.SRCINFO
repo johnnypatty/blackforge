@@ -1,0 +1,20 @@
+pkgbase = blackforge-bin
+	pkgdesc = Prebuilt safety-minded manager for BlackArch and curated Arch security tools
+	pkgver = 0.5.0
+	pkgrel = 1
+	url = https://github.com/johnnypatty/blackforge
+	arch = any
+	license = MIT
+	makedepends = libarchive
+	depends = python
+	depends = pacman
+	optdepends = sudo: privilege escalation when BlackForge is run by a non-root user
+	optdepends = arch-audit: official Arch security advisory checks
+	optdepends = snapper: optional Btrfs transaction snapshots
+	provides = blackforge
+	conflicts = blackforge
+	source = blackforge-0.5.0-1-any.pkg.tar.zst::https://github.com/johnnypatty/blackforge/releases/download/v0.5.0/blackforge-0.5.0-1-any.pkg.tar.zst
+	noextract = blackforge-0.5.0-1-any.pkg.tar.zst
+	sha256sums = f075fbec105403f5cbe1ad68da40ea9a012ed3aabb01c379a60a66e639ce121b
+
+pkgname = blackforge-bin
