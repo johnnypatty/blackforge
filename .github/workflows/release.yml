@@ -73,7 +73,7 @@ jobs:
       - name: Prepare unprivileged package builder
         run: |
           useradd --create-home builder
-          chown -R builder:builder "$GITHUB_WORKSPACE"
+          chown -R builder:builder packaging/arch dist
       - name: Build native Arch package
         shell: bash
         run: |

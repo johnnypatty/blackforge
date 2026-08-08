@@ -109,6 +109,9 @@ def test_arch_container_workflows_install_git_before_checkout() -> None:
         assert section.index("pacman -Syu --noconfirm git") < section.index(
             "uses: actions/checkout@"
         )
+    aur = ci.split("  aur-packaging:", 1)[1]
+    assert 'chown -R builder:builder "$GITHUB_WORKSPACE"' not in aur
+    assert "chown -R builder:builder packaging/aur" in aur
 
     downloads = _text(".github/workflows/package-downloads.yml")
     assert downloads.index("pacman -Syu --noconfirm git") < downloads.index(
@@ -119,6 +122,8 @@ def test_arch_container_workflows_install_git_before_checkout() -> None:
     assert release.index("pacman -Syu --noconfirm git") < release.index(
         "uses: actions/checkout@"
     )
+    assert 'chown -R builder:builder "$GITHUB_WORKSPACE"' not in release
+    assert "chown -R builder:builder packaging/arch dist" in release
 
 
 def test_release_bundle_validator_detects_tampered_asset(tmp_path: Path) -> None:
