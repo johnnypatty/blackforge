@@ -79,7 +79,6 @@ jobs:
       - name: Prepare unprivileged package builder
         run: |
           useradd --create-home builder
-          chown -R builder:builder packaging/aur
       - name: Build and inspect the source AUR recipe
         shell: bash
         run: |
@@ -91,6 +90,7 @@ jobs:
             --mtime="@${SOURCE_DATE_EPOCH}" \
             "$tree" \
             | gzip -n -9 > "packaging/aur/blackforge/blackforge_cli-${version}.tar.gz"
+          chown -R builder:builder packaging/aur
           runuser -u builder -- bash -lc \
             "cd '$GITHUB_WORKSPACE/packaging/aur/blackforge' && makepkg --noconfirm"
           runuser -u builder -- bash -lc \

@@ -112,6 +112,9 @@ def test_arch_container_workflows_install_git_before_checkout() -> None:
     aur = ci.split("  aur-packaging:", 1)[1]
     assert 'chown -R builder:builder "$GITHUB_WORKSPACE"' not in aur
     assert "chown -R builder:builder packaging/aur" in aur
+    assert aur.index('tree="$(git show') < aur.index(
+        "chown -R builder:builder packaging/aur"
+    )
 
     downloads = _text(".github/workflows/package-downloads.yml")
     assert downloads.index("pacman -Syu --noconfirm git") < downloads.index(
