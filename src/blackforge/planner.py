@@ -209,7 +209,17 @@ def _normalise_metadata(
     if isinstance(raw, PlanningMetadata):
         return raw
     if isinstance(raw, Mapping):
-        if "packages" not in raw:
+        envelope_fields = {
+            "packages",
+            "dependencies",
+            "conflicts",
+            "download_size",
+            "download_size_bytes",
+            "installed_size",
+            "installed_size_bytes",
+            "warnings",
+        }
+        if not envelope_fields.intersection(raw):
             return PlanningMetadata(packages=_packages_from_mapping(raw, requested))
         package_values = raw.get("packages", {})
         if isinstance(package_values, Mapping):

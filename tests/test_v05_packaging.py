@@ -129,6 +129,11 @@ def test_arch_container_workflows_install_git_before_checkout() -> None:
         in aur
     )
 
+    smoke = ci.split("  arch-linux-smoke:", 1)[1].split("  aur-packaging:", 1)[0]
+    assert "mirror recommend" in smoke
+    assert "mirror apply" in smoke
+    assert "pacman -Syy --noconfirm" in smoke
+
     downloads = _text(".github/workflows/package-downloads.yml")
     assert downloads.index("pacman -Syu --noconfirm git") < downloads.index(
         "uses: actions/checkout@"

@@ -60,7 +60,19 @@ jobs:
           "${HOME}/.local/bin/blackforge" -y remove arch:extra/nmap
       - name: Enable BlackArch, install a package, and remove it
         run: |
-          "${HOME}/.local/bin/blackforge" -y install --setup-repo 0trace
+          if ! "${HOME}/.local/bin/blackforge" -y install --setup-repo 0trace; then
+            if pacman -Sl blackarch >/dev/null 2>&1; then
+              echo "BlackForge install failed after BlackArch metadata synchronized" >&2
+              exit 1
+            fi
+            mirror="$(
+              "${HOME}/.local/bin/blackforge" --json mirror recommend |
+                python -c 'import json, sys; print(json.load(sys.stdin)["mirror"]["url"])'
+            )"
+            "${HOME}/.local/bin/blackforge" -y mirror apply "$mirror"
+            pacman -Syy --noconfirm
+            "${HOME}/.local/bin/blackforge" -y install 0trace
+          fi
           pacman -Q 0trace
           "${HOME}/.local/bin/blackforge" -y remove 0trace
 
