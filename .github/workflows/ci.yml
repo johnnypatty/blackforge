@@ -83,8 +83,8 @@ jobs:
         shell: bash
         run: |
           version="$(sed -n 's/^pkgver=//p' packaging/aur/blackforge/PKGBUILD)"
-          tree="$(git show -s --format=%T "$GITHUB_SHA")"
-          git archive \
+          tree="$(git -c safe.directory="$GITHUB_WORKSPACE" show -s --format=%T "$GITHUB_SHA")"
+          git -c safe.directory="$GITHUB_WORKSPACE" archive \
             --format=tar \
             --prefix="blackforge_cli-${version}/" \
             --mtime="@${SOURCE_DATE_EPOCH}" \
