@@ -52,7 +52,7 @@ def test_source_and_binary_recipes_use_expected_release_assets() -> None:
     assert "/releases/download/v${pkgver}/" in binary
 
     binary_srcinfo = _text("packaging/aur/blackforge-bin/.SRCINFO")
-    assert binary_srcinfo.index("sha256sums =") < binary_srcinfo.index("noextract =")
+    assert binary_srcinfo.index("noextract =") < binary_srcinfo.index("sha256sums =")
 
 
 def test_release_versions_and_export_ignores_are_aligned() -> None:
