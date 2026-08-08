@@ -61,6 +61,8 @@ jobs:
     runs-on: ubuntu-latest
     container: archlinux:base-devel
     steps:
+      - name: Install native build dependencies
+        run: pacman -Syu --noconfirm git python python-build python-installer python-setuptools python-wheel
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
@@ -68,9 +70,8 @@ jobs:
         with:
           name: blackforge-python-release
           path: dist
-      - name: Install native build dependencies
+      - name: Prepare unprivileged package builder
         run: |
-          pacman -Syu --noconfirm python python-build python-installer python-setuptools python-wheel
           useradd --create-home builder
           chown -R builder:builder "$GITHUB_WORKSPACE"
       - name: Build native Arch package

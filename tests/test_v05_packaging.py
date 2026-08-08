@@ -102,6 +102,25 @@ def test_release_workflow_builds_native_asset_and_attests_bundle() -> None:
     assert "blackforge-${version}.cdx.json" in text
 
 
+def test_arch_container_workflows_install_git_before_checkout() -> None:
+    ci = _text(".github/workflows/ci.yml")
+    for section_name in ("arch-linux-smoke", "aur-packaging"):
+        section = ci.split(f"  {section_name}:", 1)[1]
+        assert section.index("pacman -Syu --noconfirm git") < section.index(
+            "uses: actions/checkout@"
+        )
+
+    downloads = _text(".github/workflows/package-downloads.yml")
+    assert downloads.index("pacman -Syu --noconfirm git") < downloads.index(
+        "uses: actions/checkout@"
+    )
+
+    release = _text(".github/workflows/release.yml").split("  arch-package:", 1)[1]
+    assert release.index("pacman -Syu --noconfirm git") < release.index(
+        "uses: actions/checkout@"
+    )
+
+
 def test_release_bundle_validator_detects_tampered_asset(tmp_path: Path) -> None:
     artifacts = [
         tmp_path / "blackforge_cli-0.5.0.tar.gz",

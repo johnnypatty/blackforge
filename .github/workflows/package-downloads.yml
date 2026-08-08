@@ -17,12 +17,13 @@ jobs:
     runs-on: ubuntu-latest
     container: archlinux:base-devel
     steps:
+      - name: Install Arch workflow prerequisites
+        run: pacman -Syu --noconfirm git python curl gnupg
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
       - name: Prepare Arch and BlackArch metadata
         run: |
-          pacman -Syu --noconfirm python curl gnupg
           PYTHONPATH=src python -m blackforge --yes setup
       - name: Download reviewed package archives without installing them
         id: checks

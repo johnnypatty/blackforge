@@ -34,9 +34,9 @@ jobs:
     runs-on: ubuntu-latest
     container: archlinux:base-devel
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Install Arch prerequisites
-        run: pacman -Syu --noconfirm python python-pip curl gnupg arch-audit
+        run: pacman -Syu --noconfirm git python python-pip curl gnupg arch-audit
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Install BlackForge with the Linux installer
         run: bash install.sh
       - name: Verify help, catalogs, maintenance, plans, and shell completion
@@ -70,12 +70,14 @@ jobs:
     env:
       SOURCE_DATE_EPOCH: "1786147200"
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
       - name: Install package build and inspection tools
         run: |
           pacman -Syu --noconfirm git gzip namcap python python-build python-installer python-setuptools python-wheel
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Prepare unprivileged package builder
+        run: |
           useradd --create-home builder
           chown -R builder:builder "$GITHUB_WORKSPACE"
       - name: Build and inspect the source AUR recipe
