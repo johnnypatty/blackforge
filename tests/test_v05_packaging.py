@@ -110,6 +110,8 @@ def test_release_workflow_builds_native_asset_and_attests_bundle() -> None:
     assert "branches: [main]" in text
     assert 'tag="v${version}"' in text
     assert 'ref="refs/tags/$RELEASE_TAG"' in text
+    assert 'if tag_ref="$(gh api' in text
+    assert "2>/dev/null || true" not in text
     assert "GITHUB_REF_NAME#v" not in text
 
 
