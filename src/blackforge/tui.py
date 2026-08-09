@@ -15,6 +15,37 @@ class TuiError(RuntimeError):
 TuiTool: TypeAlias = Tool | ArchTool
 
 
+@dataclass(frozen=True, slots=True)
+class TuiMetadata:
+    source: str
+    installed: bool | None
+    available: bool | None
+    maintenance_group: str
+    maintenance_status: str
+
+
+@dataclass(slots=True)
+class TuiFilters:
+    source: str | None = None
+    installed: str | None = None
+    available: str | None = None
+    maintenance_group: str | None = None
+    maintenance_status: str | None = None
+
+    def active(self) -> dict[str, str]:
+        return {
+            name: value
+            for name, value in (
+                ("source", self.source),
+                ("installed", self.installed),
+                ("available", self.available),
+                ("maintenance_group", self.maintenance_group),
+                ("maintenance_status", self.maintenance_status),
+            )
+            if value is not None
+        }
+
+
 def _category(tool: TuiTool) -> str:
     if isinstance(tool, ArchTool):
         return ", ".join(tool.categories)
@@ -30,6 +61,8 @@ def _reference(tool: TuiTool) -> str:
 @dataclass(slots=True)
 class TuiState:
     tools: list[TuiTool]
+    metadata: dict[str, TuiMetadata] = field(default_factory=dict)
+    filters: TuiFilters = field(default_factory=TuiFilters)
     query: str = ""
     cursor: int = 0
     selected: set[str] = field(default_factory=set)
@@ -37,16 +70,40 @@ class TuiState:
     @property
     def visible(self) -> list[TuiTool]:
         terms = self.query.casefold().split()
-        if not terms:
-            return self.tools
         return [
             tool
             for tool in self.tools
-            if all(
+            if (not terms or all(
                 term in f"{tool.name} {tool.description} {_category(tool)}".casefold()
                 for term in terms
-            )
+            ))
+            and self._matches_filters(tool)
         ]
+
+    def _matches_filters(self, tool: TuiTool) -> bool:
+        metadata = self.metadata.get(
+            _reference(tool),
+            TuiMetadata("unknown", None, None, "unknown", "unknown"),
+        )
+        if self.filters.source and metadata.source != self.filters.source:
+            return False
+        if self.filters.installed and not _matches_bool(
+            metadata.installed, self.filters.installed
+        ):
+            return False
+        if self.filters.available and not _matches_bool(
+            metadata.available, self.filters.available
+        ):
+            return False
+        if (
+            self.filters.maintenance_group
+            and metadata.maintenance_group != self.filters.maintenance_group
+        ):
+            return False
+        return not (
+            self.filters.maintenance_status
+            and metadata.maintenance_status != self.filters.maintenance_status
+        )
 
     def move(self, amount: int) -> None:
         visible = self.visible
@@ -59,6 +116,51 @@ class TuiState:
         self.query = query.strip()
         self.cursor = 0
 
+    def set_filter(self, name: str, value: str) -> None:
+        allowed: dict[str, set[str]] = {
+            "source": {"arch", "blackarch", "unknown"},
+            "installed": {"yes", "no", "unknown"},
+            "available": {"yes", "no", "unknown"},
+            "maintenance_group": {
+                "current",
+                "recently-maintained",
+                "needs-attention",
+                "unknown",
+            },
+            "maintenance_status": {"current", "stale", "archived", "unknown"},
+        }
+        if name not in allowed:
+            raise TuiError(f"Unknown TUI filter: {name}")
+        normalized = value.strip().casefold()
+        if normalized == "all":
+            setattr(self.filters, name, None)
+        elif normalized not in allowed[name]:
+            raise TuiError(f"Invalid value for TUI filter {name}: {value}")
+        else:
+            setattr(self.filters, name, normalized)
+        self.cursor = 0
+
+    def selection_summary(self) -> dict[str, object]:
+        selected = sorted(self.selected)
+        installed = 0
+        pending = 0
+        unknown = 0
+        for reference in selected:
+            value = self.metadata.get(reference)
+            if value is None or value.installed is None:
+                unknown += 1
+            elif value.installed:
+                installed += 1
+            else:
+                pending += 1
+        return {
+            "selected": selected,
+            "selected_count": len(selected),
+            "installed_count": installed,
+            "pending_install_count": pending,
+            "unknown_install_count": unknown,
+        }
+
     def toggle(self) -> None:
         visible = self.visible
         if not visible:
@@ -70,14 +172,22 @@ class TuiState:
             self.selected.add(reference)
 
 
-def run_tui(tools: Iterable[TuiTool]) -> list[str]:
+def _matches_bool(value: bool | None, expected: str) -> bool:
+    return ("unknown" if value is None else "yes" if value else "no") == expected
+
+
+def run_tui(
+    tools: Iterable[TuiTool],
+    *,
+    metadata: dict[str, TuiMetadata] | None = None,
+) -> list[str]:
     try:
         import curses
     except ImportError as exc:
         raise TuiError(
             "The full-screen interface requires Python curses on Linux"
         ) from exc
-    state = TuiState(list(tools))
+    state = TuiState(list(tools), metadata=metadata or {})
 
     def application(screen) -> list[str] | None:
         curses.curs_set(0)
@@ -99,6 +209,16 @@ def run_tui(tools: Iterable[TuiTool]) -> list[str]:
                 state.toggle()
             elif key == ord("/"):
                 state.set_query(_prompt(screen, "Search: "))
+            elif key == ord("f"):
+                value = _prompt(screen, "Filter field=value (all clears): ").strip()
+                if "=" in value:
+                    name, selected = value.split("=", 1)
+                    try:
+                        state.set_filter(name.strip(), selected.strip())
+                    except TuiError:
+                        pass
+            elif key == ord("r"):
+                _selection_review(screen, state)
             elif key in {10, 13, curses.KEY_ENTER}:
                 if state.selected:
                     return sorted(state.selected)
@@ -124,11 +244,17 @@ def _draw(screen, state: TuiState) -> None:
     height, width = screen.getmaxyx()
     title = (
         f" BlackForge | {len(state.visible)} tools | "
-        f"{len(state.selected)} selected | / search  space select  i info  enter continue  q quit "
+        f"{len(state.selected)} selected | / search  f filter  r review  "
+        "space select  i info  enter continue  q quit "
     )
     screen.addnstr(0, 0, title, max(1, width - 1))
     if state.query:
         screen.addnstr(1, 0, f"Filter: {state.query}", max(1, width - 1))
+    elif state.filters.active():
+        active = ", ".join(
+            f"{name}={value}" for name, value in state.filters.active().items()
+        )
+        screen.addnstr(1, 0, f"Filters: {active}", max(1, width - 1))
     visible = state.visible
     page_height = max(1, height - 3)
     start = max(0, min(state.cursor - page_height + 1, len(visible) - page_height))
@@ -181,6 +307,27 @@ def _details(screen, tool: TuiTool) -> None:
                 break
             screen.addnstr(row, 0, wrapped, max(1, width - 1))
             row += 1
+    screen.refresh()
+    screen.getch()
+
+
+def _selection_review(screen, state: TuiState) -> None:
+    value = state.selection_summary()
+    screen.erase()
+    height, width = screen.getmaxyx()
+    lines = [
+        "Selection review",
+        f"Selected: {value['selected_count']}",
+        f"Already installed: {value['installed_count']}",
+        f"Pending installs: {value['pending_install_count']}",
+        f"Unknown install state: {value['unknown_install_count']}",
+        "",
+        *value["selected"],
+        "",
+        "Press any key to return.",
+    ]
+    for row, line in enumerate(lines[: max(1, height - 1)]):
+        screen.addnstr(row, 0, str(line), max(1, width - 1))
     screen.refresh()
     screen.getch()
 

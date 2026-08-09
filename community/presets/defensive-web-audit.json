@@ -1,11 +1,15 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "id": "defensive-web-audit",
+  "version": "1.0.0",
   "name": "Defensive web audit",
   "description": "A compact, reviewable set for authorized web inventory and defensive assessment.",
   "authors": ["@johnnypatty"],
   "tags": ["web", "defensive"],
   "packages": ["blackarch:amass", "blackarch:httpx", "blackarch:nuclei", "arch:extra/nmap"],
   "license": "CC0-1.0",
-  "reviewed": true
+  "reviewed": true,
+  "compatibility": {"minimum_blackforge": "0.5.0", "platform": "arch-linux"},
+  "review": {"reviewer": "@johnnypatty", "reviewed_at": "2026-08-01", "source": "https://github.com/johnnypatty/blackforge/pull/1"},
+  "integrity": {"sha256": "ac7889d0ac2afaaace652350030d2703edc0be24ccc119dcc0edebede218e17e"}
 }

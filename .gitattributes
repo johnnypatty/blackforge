@@ -20,6 +20,7 @@ PKGBUILD text eol=lf
 /community export-ignore
 /docs/releases export-ignore
 /packaging/arch export-ignore
+/packaging/aur export-ignore
 /reports export-ignore
 /scripts export-ignore
 /site export-ignore

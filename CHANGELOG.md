@@ -4,6 +4,50 @@ All notable BlackForge changes are recorded here.
 
 ## Unreleased
 
+## 0.5.0 - 2026-08-08
+
+### Added
+
+- Added reproducible `workspace` manifests with source-qualified packages,
+  reviewed-preset provenance, plan-first application, exact lockfiles, and
+  CycloneDX SBOM output.
+- Added `doctor --fix` for narrowly scoped, user-local cache, directory, and
+  optional shell-completion repairs with dry-run reporting.
+- Added community preset schema v2 with compatibility metadata, review
+  provenance, canonical SHA-256 integrity, and `community compare`.
+- Added composable TUI filters for source, installation, availability, and
+  maintenance evidence plus an explicit selection-review pane.
+- Added a scheduled Arch package downloadability check that resolves and
+  downloads reviewed archives without installing or launching tools.
+- Added credited, AUR-ready `blackforge` and `blackforge-bin` source trees for
+  later publication by @johnnypatty.
+
+### Changed
+
+- Release bundles now include a native Arch package, CycloneDX release SBOM,
+  AUR metadata, exact checksums, and GitHub build-provenance attestations.
+- The project site, wiki, README, command reference, and manual now document
+  v0.5 workflows and their evidence boundaries.
+
+### Security
+
+- Workspace artifact paths are contained inside the workspace and writes are
+  atomic; failed installs preserve the previous lock and SBOM.
+- Doctor repair mode refuses unsafe roots and symbolic-link escapes and never
+  edits system package or pacman configuration.
+- Reviewed presets are data-only and fail closed on integrity or compatibility
+  mismatches.
+- Package monitoring distinguishes resolution and archive downloadability from
+  installation and runtime behavior.
+
+### Verification
+
+- Added v0.5 unit and CLI tests for workspace lifecycle, repair boundaries,
+  preset integrity/comparison, TUI filters, packaging, release SBOMs, and
+  tamper detection.
+- Added Arch CI validation for source and binary package recipes with `namcap`,
+  plus a safe archive-download workflow for reviewed package sets.
+
 ## 0.4.0 - 2026-08-01
 
 ### Added

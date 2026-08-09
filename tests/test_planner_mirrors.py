@@ -130,6 +130,22 @@ def test_plan_reports_insufficient_disk_space() -> None:
     assert any("exceeds" in warning for warning in plan.warnings)
 
 
+def test_warning_only_backend_metadata_is_an_envelope() -> None:
+    backend = PlanningBackend()
+    backend.plan_metadata = lambda _operation, _names: {
+        "warnings": ["BlackArch metadata is temporarily unavailable"]
+    }
+
+    plan = plan_install(
+        ["0trace"],
+        backend=backend,
+        disk_usage=lambda _path: SimpleNamespace(free=20_000),
+    )
+
+    assert plan.packages == ()
+    assert "BlackArch metadata is temporarily unavailable" in plan.warnings
+
+
 MIRRORLIST = """##
 ## BlackArch mirrorlist
 ##

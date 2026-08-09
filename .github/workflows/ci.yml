@@ -34,9 +34,9 @@ jobs:
     runs-on: ubuntu-latest
     container: archlinux:base-devel
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Install Arch prerequisites
-        run: pacman -Syu --noconfirm python python-pip curl gnupg arch-audit
+        run: pacman -Syu --noconfirm git python python-pip curl gnupg arch-audit
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Install BlackForge with the Linux installer
         run: bash install.sh
       - name: Verify help, catalogs, maintenance, plans, and shell completion
@@ -60,6 +60,76 @@ jobs:
           "${HOME}/.local/bin/blackforge" -y remove arch:extra/nmap
       - name: Enable BlackArch, install a package, and remove it
         run: |
-          "${HOME}/.local/bin/blackforge" -y install --setup-repo 0trace
+          if ! "${HOME}/.local/bin/blackforge" -y install --setup-repo 0trace; then
+            if test -s /var/lib/pacman/sync/blackarch.db; then
+              echo "BlackForge install failed after BlackArch metadata synchronized" >&2
+              exit 1
+            fi
+            mirror="$(
+              "${HOME}/.local/bin/blackforge" --json mirror recommend |
+                python -c 'import json, sys; print(json.load(sys.stdin)["mirror"]["url"])'
+            )"
+            "${HOME}/.local/bin/blackforge" -y mirror apply "$mirror"
+            pacman -Syy --noconfirm
+            "${HOME}/.local/bin/blackforge" -y install 0trace
+          fi
           pacman -Q 0trace
           "${HOME}/.local/bin/blackforge" -y remove 0trace
+
+  aur-packaging:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    env:
+      SOURCE_DATE_EPOCH: "1786147200"
+    steps:
+      - name: Install package build and inspection tools
+        run: |
+          pacman -Syu --noconfirm git gzip namcap python python-build python-installer python-setuptools python-wheel
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Prepare unprivileged package builder
+        run: |
+          useradd --create-home builder
+      - name: Build and inspect the source AUR recipe
+        shell: bash
+        run: |
+          version="$(sed -n 's/^pkgver=//p' packaging/aur/blackforge/PKGBUILD)"
+          tree="$(git -c safe.directory="$GITHUB_WORKSPACE" show -s --format=%T "$GITHUB_SHA")"
+          git -c safe.directory="$GITHUB_WORKSPACE" archive \
+            --format=tar \
+            --prefix="blackforge_cli-${version}/" \
+            --mtime="@${SOURCE_DATE_EPOCH}" \
+            "$tree" \
+            | gzip -n -9 > "packaging/aur/blackforge/blackforge_cli-${version}.tar.gz"
+          sha256sum "packaging/aur/blackforge/blackforge_cli-${version}.tar.gz"
+          chown -R builder:builder packaging/aur
+          runuser -u builder -- bash -lc \
+            "cd '$GITHUB_WORKSPACE/packaging/aur/blackforge' && makepkg --noconfirm"
+          runuser -u builder -- bash -lc \
+            "cd '$GITHUB_WORKSPACE/packaging/aur/blackforge' && makepkg --printsrcinfo | diff - .SRCINFO"
+          namcap packaging/aur/blackforge/PKGBUILD
+          namcap packaging/aur/blackforge/blackforge-*.pkg.tar.zst
+      - name: Stage native package and checksum
+        shell: bash
+        run: |
+          cp packaging/aur/blackforge/blackforge-*.pkg.tar.zst .
+          sha256sum blackforge-*.pkg.tar.zst | tee blackforge-native-SHA256SUMS
+      - name: Upload native package for binary-recipe validation
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: blackforge-native-package
+          path: |
+            blackforge-*.pkg.tar.zst
+            blackforge-native-SHA256SUMS
+          if-no-files-found: error
+      - name: Validate the binary AUR recipe
+        shell: bash
+        run: |
+          cp blackforge-*.pkg.tar.zst packaging/aur/blackforge-bin/
+          runuser -u builder -- bash -lc \
+            "cd '$GITHUB_WORKSPACE/packaging/aur/blackforge-bin' && makepkg --noconfirm"
+          runuser -u builder -- bash -lc \
+            "cd '$GITHUB_WORKSPACE/packaging/aur/blackforge-bin' && makepkg --printsrcinfo | diff - .SRCINFO"
+          namcap packaging/aur/blackforge-bin/PKGBUILD
+          namcap packaging/aur/blackforge-bin/blackforge-bin-*.pkg.tar.zst

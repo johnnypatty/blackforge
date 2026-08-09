@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import json
 import os
 import re
 import sys
@@ -31,6 +32,11 @@ def _arguments(argv: list[str] | None) -> argparse.Namespace:
         "--archive",
         type=Path,
         help="verify the reproducible source archive and its PKGBUILD checksum",
+    )
+    parser.add_argument(
+        "--bundle",
+        type=Path,
+        help="verify the final release directory, checksums, and CycloneDX hashes",
     )
     return parser.parse_args(argv)
 
@@ -172,6 +178,74 @@ def _validate_tag(tag: str | None, version: str) -> None:
         raise SystemExit(f"Release notes are missing or empty: {notes}")
 
 
+def _validate_bundle(bundle: Path, version: str) -> None:
+    root = bundle.resolve()
+    expected = {
+        f"blackforge_cli-{version}.tar.gz",
+        f"blackforge_cli-{version}-py3-none-any.whl",
+        f"blackforge-{version}-1-any.pkg.tar.zst",
+        f"blackforge-{version}.cdx.json",
+        "blackforge-PKGBUILD",
+        "blackforge.SRCINFO",
+        "blackforge-bin-PKGBUILD",
+        "blackforge-bin.SRCINFO",
+        "RELEASE_NOTES.md",
+        "SHA256SUMS",
+    }
+    if not root.is_dir() or root.is_symlink():
+        raise SystemExit(f"Release bundle is missing or unsafe: {bundle}")
+    actual_names = {path.name for path in root.iterdir() if path.is_file()}
+    missing = sorted(expected - actual_names)
+    extra = sorted(actual_names - expected)
+    if missing or extra:
+        raise SystemExit(
+            f"Release bundle contents differ: missing={missing}, extra={extra}"
+        )
+    checksum_file = root / "SHA256SUMS"
+    checksums: dict[str, str] = {}
+    for line in checksum_file.read_text(encoding="utf-8").splitlines():
+        match = re.fullmatch(r"([0-9a-f]{64})  ([A-Za-z0-9._+-]+)", line)
+        if match is None or match.group(2) in checksums:
+            raise SystemExit("Release SHA256SUMS has an invalid or duplicate row")
+        checksums[match.group(2)] = match.group(1)
+    checksummed = {name for name in expected if name.startswith("blackforge")}
+    if set(checksums) != checksummed:
+        raise SystemExit("Release SHA256SUMS does not cover the exact release assets")
+    for name, expected_digest in checksums.items():
+        actual_digest = hashlib.sha256((root / name).read_bytes()).hexdigest()
+        if actual_digest != expected_digest:
+            raise SystemExit(f"Release checksum mismatch: {name}")
+    sbom_path = root / f"blackforge-{version}.cdx.json"
+    try:
+        sbom = json.loads(sbom_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise SystemExit(f"Release SBOM is unreadable: {exc}") from exc
+    if not isinstance(sbom, dict) or sbom.get("bomFormat") != "CycloneDX":
+        raise SystemExit("Release SBOM is not CycloneDX")
+    component_hashes: dict[str, str] = {}
+    for component in sbom.get("components", []):
+        if not isinstance(component, dict):
+            continue
+        hashes = component.get("hashes")
+        if (
+            isinstance(hashes, list)
+            and hashes
+            and isinstance(hashes[0], dict)
+            and hashes[0].get("alg") == "SHA-256"
+        ):
+            component_hashes[str(component.get("name"))] = str(
+                hashes[0].get("content")
+            )
+    core_assets = {
+        f"blackforge_cli-{version}.tar.gz",
+        f"blackforge_cli-{version}-py3-none-any.whl",
+        f"blackforge-{version}-1-any.pkg.tar.zst",
+    }
+    for name in core_assets:
+        if component_hashes.get(name) != checksums[name]:
+            raise SystemExit(f"Release SBOM checksum mismatch: {name}")
+
+
 def main(argv: list[str] | None = None) -> int:
     args = _arguments(argv)
     sys.path.insert(0, str(ROOT / "src"))
@@ -236,6 +310,8 @@ def main(argv: list[str] | None = None) -> int:
             archive,
             archive_prefix=f"{python_name}-{__version__}",
         )
+    if args.bundle is not None:
+        _validate_bundle(args.bundle, __version__)
 
     catalog = bundled_catalog()
     maintenance = load_bundled_maintenance(required=True)

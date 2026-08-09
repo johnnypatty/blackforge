@@ -56,3 +56,16 @@ Repeat the check at any time:
 ```bash
 blackforge --json status --all --remote --output blackforge-audit.json
 ```
+
+## v0.5 archive-download checks
+
+The scheduled `Package downloadability` workflow checks the three reviewed
+community presets and a small curated smoke set inside an official Arch Linux
+container. It asks pacman to resolve metadata and download signed archives into
+a temporary cache. It does not install packages or run their programs.
+
+Each uploaded JSON report distinguishes `downloadable`, `resolvable`,
+`unavailable`, and `error` states. Network-wide pacman failures are kept
+separate from missing-package results. These reports prove only that a package
+archive could be resolved and downloaded at the recorded time; they are not
+runtime compatibility, maintenance, or security claims.

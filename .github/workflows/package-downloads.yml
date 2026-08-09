@@ -1,0 +1,54 @@
+name: Package downloadability
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "31 4 * * 6"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: package-downloadability
+  cancel-in-progress: false
+
+jobs:
+  reviewed-presets:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    steps:
+      - name: Install Arch workflow prerequisites
+        run: pacman -Syu --noconfirm git python curl gnupg
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Prepare Arch and BlackArch metadata
+        run: |
+          PYTHONPATH=src python -m blackforge --yes setup
+      - name: Download reviewed package archives without installing them
+        id: checks
+        shell: bash
+        run: |
+          mkdir -p work/package-cache reports/downloadability
+          failed=0
+          for preset in defensive-web-audit forensics-basics network-observation; do
+            PYTHONPATH=src python scripts/check_package_downloads.py \
+              --preset "$preset" \
+              --cache work/package-cache \
+              --output "reports/downloadability/${preset}.json" || failed=1
+          done
+          PYTHONPATH=src python scripts/check_package_downloads.py \
+            --package extra/nmap --package blackarch/amass --package blackarch/0trace \
+            --cache work/package-cache \
+            --output reports/downloadability/curated-smoke.json || failed=1
+          echo "failed=${failed}" >> "$GITHUB_OUTPUT"
+      - name: Upload deterministic reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: blackforge-package-downloadability
+          path: reports/downloadability/*.json
+          if-no-files-found: error
+      - name: Fail on unavailable packages or pacman errors
+        if: steps.checks.outputs.failed == '1'
+        run: exit 1
