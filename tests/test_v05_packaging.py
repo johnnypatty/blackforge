@@ -109,6 +109,10 @@ def test_release_workflow_builds_native_asset_and_attests_bundle() -> None:
     assert "blackforge-${version}.cdx.json" in text
 
 
+def test_obsolete_version_specific_publishers_are_removed() -> None:
+    assert not (ROOT / ".github/workflows/bootstrap-v04.yml").exists()
+
+
 def test_arch_container_workflows_install_git_before_checkout() -> None:
     ci = _text(".github/workflows/ci.yml")
     for section_name in ("arch-linux-smoke", "aur-packaging"):
