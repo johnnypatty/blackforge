@@ -68,7 +68,7 @@ netmask    BlackArch    available
 
     <section id="features" class="section shell">
       <div class="section-heading reveal">
-        <p class="eyebrow"><span></span> V0.4 TOOLKIT</p>
+        <p class="eyebrow"><span></span> BlackForge 0.5 TOOLKIT</p>
         <h2>More than an installer.</h2>
         <p>BlackForge adds guardrails and evidence around pacman. Pacman remains the final package authority.</p>
       </div>
@@ -76,10 +76,11 @@ netmask    BlackArch    available
         <article class="feature wide reveal"><span class="number">01</span><h3>Security audit</h3><p>Separate outdated, vulnerable, unavailable, and upstream-maintenance states. Optionally reads official Arch advisories through <code>arch-audit</code>.</p><code>blackforge audit</code></article>
         <article class="feature reveal"><span class="number">02</span><h3>Locks + SBOMs</h3><p>Capture exact versions and cached archive checksums. Export CycloneDX or SPDX JSON.</p><code>blackforge lock sbom</code></article>
         <article class="feature reveal"><span class="number">03</span><h3>Rollback planning</h3><p>Detect Btrfs/Snapper, take opt-in snapshots, and locate exact packages in pacman's cache.</p><code>--snapshot</code></article>
-        <article class="feature reveal"><span class="number">04</span><h3>Reviewed presets</h3><p>Share data-only collections with source-qualified packages—never executable hooks.</p><code>blackforge community</code></article>
+        <article class="feature reveal"><span class="number">04</span><h3>Reproducible workspaces</h3><p>Keep source-qualified package intent, review the pacman plan, then write an exact lock and CycloneDX SBOM.</p><code>blackforge workspace</code></article>
         <article class="feature reveal"><span class="number">05</span><h3>AUR discovery</h3><p>Opt in to official AUR metadata. BlackForge never downloads or executes a PKGBUILD.</p><code>aur --enable-aur</code></article>
         <article class="feature wide reveal"><span class="number">06</span><h3>Maintenance dashboard</h3><p>Create a portable HTML report with historical catalog observations, availability, stale and archived evidence.</p><code>blackforge dashboard build</code></article>
-        <article class="feature reveal"><span class="number">07</span><h3>Native Linux fit</h3><p>Man page, shell completion, optional disabled systemd timer, PackageKit-style JSON, and Turkish quick help.</p><code>blackforge help --lang tr</code></article>
+        <article class="feature reveal"><span class="number">07</span><h3>Safe local repair</h3><p>Preview and repair BlackForge-owned user paths without editing pacman configuration or installing packages.</p><code>doctor --fix</code></article>
+        <article class="feature reveal"><span class="number">08</span><h3>Verified releases</h3><p>Native Arch package, checksums, release SBOM, AUR-ready metadata, and provenance attestations.</p><code>v0.5 release bundle</code></article>
       </div>
     </section>
 

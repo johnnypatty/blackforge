@@ -1,10 +1,11 @@
 {
-  "schema_version": 1,
-  "generated_at": "2026-08-01",
+  "schema_version": 2,
+  "generated_at": "2026-08-08",
   "presets": [
     {
-      "schema_version": 1,
+      "schema_version": 2,
       "id": "defensive-web-audit",
+      "version": "1.0.0",
       "name": "Defensive web audit",
       "description": "A compact, reviewable set for authorized web inventory and defensive assessment.",
       "authors": [
@@ -21,11 +22,24 @@
         "arch:extra/nmap"
       ],
       "license": "CC0-1.0",
-      "reviewed": true
+      "reviewed": true,
+      "compatibility": {
+        "minimum_blackforge": "0.5.0",
+        "platform": "arch-linux"
+      },
+      "review": {
+        "reviewer": "@johnnypatty",
+        "reviewed_at": "2026-08-01",
+        "source": "https://github.com/johnnypatty/blackforge/pull/1"
+      },
+      "integrity": {
+        "sha256": "ac7889d0ac2afaaace652350030d2703edc0be24ccc119dcc0edebede218e17e"
+      }
     },
     {
-      "schema_version": 1,
+      "schema_version": 2,
       "id": "forensics-basics",
+      "version": "1.0.0",
       "name": "Forensics basics",
       "description": "File-system examination, carving, and artifact extraction tools for owned evidence.",
       "authors": [
@@ -41,11 +55,24 @@
         "blackarch:scalpel"
       ],
       "license": "CC0-1.0",
-      "reviewed": true
+      "reviewed": true,
+      "compatibility": {
+        "minimum_blackforge": "0.5.0",
+        "platform": "arch-linux"
+      },
+      "review": {
+        "reviewer": "@johnnypatty",
+        "reviewed_at": "2026-08-01",
+        "source": "https://github.com/johnnypatty/blackforge/pull/1"
+      },
+      "integrity": {
+        "sha256": "1d6ebbc765620dcee906c7df60b519a39bf9f72a086a10280e83cbfd4d1dd750"
+      }
     },
     {
-      "schema_version": 1,
+      "schema_version": 2,
       "id": "network-observation",
+      "version": "1.0.0",
       "name": "Network observation starter",
       "description": "Discovery and packet-inspection essentials for networks you own or administer.",
       "authors": [
@@ -62,7 +89,19 @@
         "blackarch:amass"
       ],
       "license": "CC0-1.0",
-      "reviewed": true
+      "reviewed": true,
+      "compatibility": {
+        "minimum_blackforge": "0.5.0",
+        "platform": "arch-linux"
+      },
+      "review": {
+        "reviewer": "@johnnypatty",
+        "reviewed_at": "2026-08-01",
+        "source": "https://github.com/johnnypatty/blackforge/pull/1"
+      },
+      "integrity": {
+        "sha256": "d021a709b345ca49f89e35b99c3bcb26d616c47c48fa80c07dede9292501618a"
+      }
     }
   ]
 }
