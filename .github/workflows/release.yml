@@ -203,8 +203,12 @@ jobs:
             exit 0
           fi
 
-          tag_type="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$RELEASE_TAG" --jq .object.type 2>/dev/null || true)"
-          tag_sha="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$RELEASE_TAG" --jq .object.sha 2>/dev/null || true)"
+          tag_type=""
+          tag_sha=""
+          if tag_ref="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$RELEASE_TAG" 2>/dev/null)"; then
+            tag_type="$(jq -r .object.type <<< "$tag_ref")"
+            tag_sha="$(jq -r .object.sha <<< "$tag_ref")"
+          fi
           if [[ "$tag_type" == "tag" ]]; then
             tag_sha="$(gh api "repos/$GITHUB_REPOSITORY/git/tags/$tag_sha" --jq .object.sha)"
           fi
