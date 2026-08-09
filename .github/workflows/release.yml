@@ -2,8 +2,11 @@ name: Release
 
 on:
   push:
+    branches: [main]
     tags:
       - "v[0-9]+.[0-9]+.[0-9]+"
+    paths:
+      - ".github/workflows/release.yml"
 
 permissions:
   contents: read
@@ -12,8 +15,32 @@ env:
   SOURCE_DATE_EPOCH: "1786147200"
 
 jobs:
-  python:
+  prepare:
     runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.release.outputs.tag }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - id: release
+        name: Resolve and validate release tag
+        shell: bash
+        run: |
+          version="$(python -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')"
+          tag="v${version}"
+          if [[ "$GITHUB_REF_TYPE" == "tag" && "$GITHUB_REF_NAME" != "$tag" ]]; then
+            echo "Tag $GITHUB_REF_NAME does not match project version $version" >&2
+            exit 1
+          fi
+          test -s "docs/releases/${tag}.md"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+  python:
+    needs: prepare
+    runs-on: ubuntu-latest
+    env:
+      RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -28,12 +55,12 @@ jobs:
           ruff check .
           pytest
           python scripts/validate_community.py
-          python scripts/check_packaging.py --version "${GITHUB_REF_NAME#v}"
-          python scripts/check_release.py --tag "$GITHUB_REF_NAME"
+          python scripts/check_packaging.py --version "${RELEASE_TAG#v}"
+          python scripts/check_release.py --tag "$RELEASE_TAG"
       - name: Build reproducible Python release files
         shell: bash
         run: |
-          version="${GITHUB_REF_NAME#v}"
+          version="${RELEASE_TAG#v}"
           tree="$(git show -s --format=%T "$GITHUB_SHA")"
           python -m build --wheel
           git archive \
@@ -43,9 +70,9 @@ jobs:
             "$tree" \
             | gzip -n -9 > "dist/blackforge_cli-${version}.tar.gz"
           python scripts/check_release.py \
-            --tag "$GITHUB_REF_NAME" \
+            --tag "$RELEASE_TAG" \
             --archive "dist/blackforge_cli-${version}.tar.gz"
-          cp "docs/releases/${GITHUB_REF_NAME}.md" dist/RELEASE_NOTES.md
+          cp "docs/releases/${RELEASE_TAG}.md" dist/RELEASE_NOTES.md
       - name: Upload verified Python files
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
@@ -57,9 +84,11 @@ jobs:
           if-no-files-found: error
 
   arch-package:
-    needs: python
+    needs: [prepare, python]
     runs-on: ubuntu-latest
     container: archlinux:base-devel
+    env:
+      RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
     steps:
       - name: Install native build dependencies
         run: pacman -Syu --noconfirm git python python-build python-installer python-setuptools python-wheel
@@ -77,7 +106,7 @@ jobs:
       - name: Build native Arch package
         shell: bash
         run: |
-          version="${GITHUB_REF_NAME#v}"
+          version="${RELEASE_TAG#v}"
           cp "dist/blackforge_cli-${version}.tar.gz" packaging/arch/
           runuser -u builder -- bash -lc \
             "cd '$GITHUB_WORKSPACE/packaging/arch' && makepkg --noconfirm"
@@ -91,8 +120,10 @@ jobs:
           if-no-files-found: error
 
   bundle:
-    needs: [python, arch-package]
+    needs: [prepare, python, arch-package]
     runs-on: ubuntu-latest
+    env:
+      RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -111,7 +142,7 @@ jobs:
       - name: Build SBOM, AUR metadata, and checksums
         shell: bash
         run: |
-          version="${GITHUB_REF_NAME#v}"
+          version="${RELEASE_TAG#v}"
           PYTHONPATH=src python scripts/build_release_sbom.py \
             --version "$version" \
             --output "dist/blackforge-${version}.cdx.json" \
@@ -126,10 +157,10 @@ jobs:
           sha256sum blackforge* > SHA256SUMS
       - name: Validate final release bundle
         run: |
-          version="${GITHUB_REF_NAME#v}"
+          version="${RELEASE_TAG#v}"
           python scripts/check_packaging.py --version "$version"
           python scripts/check_release.py \
-            --tag "$GITHUB_REF_NAME" \
+            --tag "$RELEASE_TAG" \
             --archive "dist/blackforge_cli-${version}.tar.gz" \
             --bundle dist
           test -s "dist/blackforge-${version}.cdx.json"
@@ -144,8 +175,10 @@ jobs:
           if-no-files-found: error
 
   publish:
-    needs: bundle
+    needs: [prepare, bundle]
     runs-on: ubuntu-latest
+    env:
+      RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
     permissions:
       contents: write
       id-token: write
@@ -165,10 +198,30 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
-          gh release create "$GITHUB_REF_NAME" \
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "$RELEASE_TAG is already published"
+            exit 0
+          fi
+
+          tag_type="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$RELEASE_TAG" --jq .object.type 2>/dev/null || true)"
+          tag_sha="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$RELEASE_TAG" --jq .object.sha 2>/dev/null || true)"
+          if [[ "$tag_type" == "tag" ]]; then
+            tag_sha="$(gh api "repos/$GITHUB_REPOSITORY/git/tags/$tag_sha" --jq .object.sha)"
+          fi
+          if [[ -n "$tag_sha" && "$tag_sha" != "$GITHUB_SHA" ]]; then
+            echo "$RELEASE_TAG already points to $tag_sha, not $GITHUB_SHA" >&2
+            exit 1
+          fi
+          if [[ -z "$tag_sha" ]]; then
+            gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
+              -f ref="refs/tags/$RELEASE_TAG" \
+              -f sha="$GITHUB_SHA"
+          fi
+
+          gh release create "$RELEASE_TAG" \
             dist/blackforge* \
             dist/SHA256SUMS \
             --repo "$GITHUB_REPOSITORY" \
             --verify-tag \
-            --title "BlackForge ${GITHUB_REF_NAME#v}" \
+            --title "BlackForge ${RELEASE_TAG#v}" \
             --notes-file dist/RELEASE_NOTES.md
