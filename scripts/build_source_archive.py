@@ -44,7 +44,7 @@ class GitEntry:
 
 def _run_git(*args: str, binary: bool = False) -> bytes | str:
     result = subprocess.run(
-        ["git", *args],
+        ["git", "-c", f"safe.directory={ROOT}", *args],
         cwd=ROOT,
         check=False,
         capture_output=True,
@@ -102,7 +102,8 @@ def _tar_info(name: str, *, mode: int, mtime: int) -> tarfile.TarInfo:
 
 def _tar_bytes(tree: str, *, prefix: str, mtime: int) -> bytes:
     clean_prefix = prefix.rstrip("/")
-    if not clean_prefix or PurePosixPath(clean_prefix).is_absolute() or ".." in PurePosixPath(clean_prefix).parts:
+    prefix_path = PurePosixPath(clean_prefix)
+    if not clean_prefix or prefix_path.is_absolute() or ".." in prefix_path.parts:
         raise SourceArchiveError("Archive prefix must be a safe relative directory")
     entries = _git_entries(tree)
     if not entries:

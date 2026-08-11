@@ -136,3 +136,12 @@ def test_workflows_use_the_deterministic_source_archive_builder() -> None:
         workflow = _text(relative)
         assert "python scripts/build_source_archive.py" in workflow
         assert "git archive" not in workflow
+
+
+def test_source_archive_builder_is_executable_in_git() -> None:
+    stage = subprocess.check_output(
+        ["git", "ls-files", "--stage", "scripts/build_source_archive.py"],
+        cwd=ROOT,
+        text=True,
+    )
+    assert stage.startswith("100755 ")

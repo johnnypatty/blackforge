@@ -54,6 +54,28 @@ def test_safety_report_rejects_missing_failed_or_extra_scenarios() -> None:
         build_safety_report(failed)
 
 
+def test_safety_report_surfaces_failed_command_evidence() -> None:
+    failed = _fake_scenarios()
+    failed[4] = {
+        **failed[4],
+        "passed": False,
+        "commands": [
+            {
+                "argv": ["blackforge", "--yes", "install", "arch:extra/nmap"],
+                "exit_code": 4,
+                "stdout_tail": "",
+                "stderr_tail": "signature policy rejected the transaction",
+            }
+        ],
+    }
+
+    with pytest.raises(
+        SafetyGateError,
+        match="signature policy rejected the transaction",
+    ):
+        build_safety_report(failed)
+
+
 def test_native_safety_workflow_is_required_and_never_executes_tools() -> None:
     root = Path(__file__).resolve().parents[1]
     workflow = (root / ".github/workflows/ci.yml").read_text(encoding="utf-8")

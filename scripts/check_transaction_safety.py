@@ -41,7 +41,25 @@ def build_safety_report(
         raise SafetyGateError("Safety report must use the exact scenario order")
     for item in values:
         if item.get("passed") is not True:
-            raise SafetyGateError(f"Safety scenario failed: {item.get('id')}")
+            commands = item.get("commands")
+            command_values = commands if isinstance(commands, list) else []
+            failure = next(
+                (
+                    command
+                    for command in command_values
+                    if isinstance(command, Mapping)
+                    and command.get("exit_code") != 0
+                ),
+                None,
+            )
+            detail = ""
+            if isinstance(failure, Mapping):
+                argv = failure.get("argv")
+                output = failure.get("stderr_tail") or failure.get("stdout_tail")
+                detail = f"; command={argv!r}; output={str(output).strip()!r}"
+            raise SafetyGateError(
+                f"Safety scenario failed: {item.get('id')}{detail}"
+            )
         commands = item.get("commands")
         if not isinstance(commands, list):
             raise SafetyGateError("Safety scenario commands must be a list")
