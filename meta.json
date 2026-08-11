@@ -1,5 +1,7 @@
 {
   "catalog_tools": 2861,
+  "reviewed_arch_tools": 17,
+  "release": "0.6.0",
   "maintenance": {
     "current": 780,
     "stale": 680,

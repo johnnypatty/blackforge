@@ -65,5 +65,10 @@ search?.addEventListener('input', () => renderPresets(search.value));
 
 fetch('./meta.json', { credentials: 'same-origin' })
   .then((response) => response.json())
-  .then((value) => { const count = document.querySelector('#catalog-count'); if (count && Number.isInteger(value.catalog_tools)) count.textContent = value.catalog_tools.toLocaleString(); })
+  .then((value) => {
+    const count = document.querySelector('#catalog-count');
+    const archCount = document.querySelector('#arch-count');
+    if (count && Number.isInteger(value.catalog_tools)) count.textContent = value.catalog_tools.toLocaleString();
+    if (archCount && Number.isInteger(value.reviewed_arch_tools)) archCount.textContent = value.reviewed_arch_tools.toLocaleString();
+  })
   .catch(() => {});
