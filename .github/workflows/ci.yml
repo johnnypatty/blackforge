@@ -143,13 +143,11 @@ jobs:
         run: |
           version="$(sed -n 's/^pkgver=//p' packaging/aur/blackforge/PKGBUILD)"
           tree="$(git -c safe.directory="$GITHUB_WORKSPACE" show -s --format=%T "$GITHUB_SHA")"
-          git -c safe.directory="$GITHUB_WORKSPACE" archive \
-            --format=tar.gz \
-            -9 \
+          python scripts/build_source_archive.py \
+            --tree "$tree" \
             --prefix="blackforge_cli-${version}/" \
-            --mtime="@${SOURCE_DATE_EPOCH}" \
-            --output="packaging/aur/blackforge/blackforge_cli-${version}.tar.gz" \
-            "$tree"
+            --mtime="${SOURCE_DATE_EPOCH}" \
+            --output="packaging/aur/blackforge/blackforge_cli-${version}.tar.gz"
           sha256sum "packaging/aur/blackforge/blackforge_cli-${version}.tar.gz"
           chown -R builder:builder packaging/aur
           runuser -u builder -- bash -lc \

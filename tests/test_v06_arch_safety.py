@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -8,6 +9,7 @@ import pytest
 from scripts.check_transaction_safety import (
     REQUIRED_SCENARIOS,
     SafetyGateError,
+    _native_environment,
     build_safety_report,
 )
 
@@ -65,3 +67,12 @@ def test_native_safety_workflow_is_required_and_never_executes_tools() -> None:
 
 def test_report_is_json_serializable() -> None:
     assert json.loads(json.dumps(build_safety_report(_fake_scenarios())))["passed"]
+
+
+def test_native_scenarios_import_the_exact_checkout(tmp_path: Path) -> None:
+    environment = _native_environment(tmp_path, {"PATH": "/usr/bin"})
+
+    assert environment["PYTHONPATH"].split(os.pathsep)[0] == str(
+        Path(__file__).resolve().parents[1] / "src"
+    )
+    assert environment["XDG_STATE_HOME"] == str(tmp_path / "state")

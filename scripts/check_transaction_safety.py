@@ -159,6 +159,26 @@ def _download_failure_scenario() -> dict[str, object]:
     }
 
 
+def _native_environment(
+    work_root: Path,
+    base: Mapping[str, str] | None = None,
+) -> dict[str, str]:
+    env = dict(os.environ if base is None else base)
+    checkout_source = str(ROOT / "src")
+    current_pythonpath = env.get("PYTHONPATH")
+    env["PYTHONPATH"] = os.pathsep.join(
+        value for value in (checkout_source, current_pythonpath) if value
+    )
+    env.update(
+        {
+            "XDG_STATE_HOME": str(work_root / "state"),
+            "XDG_CACHE_HOME": str(work_root / "cache"),
+            "XDG_DATA_HOME": str(work_root / "data"),
+        }
+    )
+    return env
+
+
 def run_native_scenarios(work_root: Path) -> dict[str, object]:
     if not Path("/etc/arch-release").is_file() or shutil.which("pacman") is None:
         raise SafetyGateError("Native transaction safety requires Arch Linux and pacman")
@@ -171,14 +191,7 @@ def run_native_scenarios(work_root: Path) -> dict[str, object]:
     if blackforge is None or python is None:
         raise SafetyGateError("Installed blackforge and python commands are required")
     work_root.mkdir(parents=True, exist_ok=True)
-    env = dict(os.environ)
-    env.update(
-        {
-            "XDG_STATE_HOME": str(work_root / "state"),
-            "XDG_CACHE_HOME": str(work_root / "cache"),
-            "XDG_DATA_HOME": str(work_root / "data"),
-        }
-    )
+    env = _native_environment(work_root)
     scenarios: list[dict[str, object]] = [
         _collision_scenario(),
         _scenario(

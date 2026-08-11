@@ -1,6 +1,9 @@
 from __future__ import annotations
 
+import hashlib
 import re
+import subprocess
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -79,7 +82,7 @@ def test_linux_and_aur_installers_provision_the_shared_state_lock() -> None:
 
 
 def test_source_recipes_bind_the_exact_v060_archive() -> None:
-    expected = "a7527e203ea60105cdac3ef1ea51d1ca39d0dd23eeada379ea18208028c72f32"
+    expected = "4ac78c02beede7ed3063ebcbf0fd99d002eac5ef20291b6a8291efd6c1298074"
     for relative in (
         "packaging/arch/PKGBUILD",
         "packaging/aur/blackforge/PKGBUILD",
@@ -96,10 +99,40 @@ def test_release_first_run_uses_the_checkout_source_tree() -> None:
     assert "PYTHONPATH=src python -m pytest" in section
 
 
-def test_source_archive_uses_gits_cross_platform_gzip_writer() -> None:
+def test_source_archive_builder_is_byte_reproducible(tmp_path: Path) -> None:
+    tree = subprocess.check_output(
+        ["git", "show", "-s", "--format=%T", "HEAD"],
+        cwd=ROOT,
+        text=True,
+    ).strip()
+    first = tmp_path / "first.tar.gz"
+    second = tmp_path / "second.tar.gz"
+    for output in (first, second):
+        subprocess.run(
+            [
+                sys.executable,
+                "scripts/build_source_archive.py",
+                "--tree",
+                tree,
+                "--prefix",
+                "blackforge_cli-0.6.0/",
+                "--mtime",
+                "1786147200",
+                "--output",
+                str(output),
+            ],
+            cwd=ROOT,
+            check=True,
+        )
+
+    assert first.read_bytes() == second.read_bytes()
+    assert hashlib.sha256(first.read_bytes()).hexdigest() == (
+        "4ac78c02beede7ed3063ebcbf0fd99d002eac5ef20291b6a8291efd6c1298074"
+    )
+
+
+def test_workflows_use_the_deterministic_source_archive_builder() -> None:
     for relative in (".github/workflows/ci.yml", ".github/workflows/release.yml"):
         workflow = _text(relative)
-        assert " archive \\" in workflow
-        assert "--format=tar.gz" in workflow
-        assert "--output=" in workflow
-        assert "| gzip -n" not in workflow
+        assert "python scripts/build_source_archive.py" in workflow
+        assert "git archive" not in workflow

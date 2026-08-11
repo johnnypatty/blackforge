@@ -115,13 +115,11 @@ jobs:
           version="${RELEASE_TAG#v}"
           tree="$(git show -s --format=%T "$GITHUB_SHA")"
           python -m build --wheel
-          git archive \
-            --format=tar.gz \
-            -9 \
+          python scripts/build_source_archive.py \
+            --tree "$tree" \
             --prefix="blackforge_cli-${version}/" \
-            --mtime="@${SOURCE_DATE_EPOCH}" \
-            --output="dist/blackforge_cli-${version}.tar.gz" \
-            "$tree"
+            --mtime="${SOURCE_DATE_EPOCH}" \
+            --output="dist/blackforge_cli-${version}.tar.gz"
           python scripts/check_release.py \
             --tag "$RELEASE_TAG" \
             --archive "dist/blackforge_cli-${version}.tar.gz"
