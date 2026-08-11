@@ -13,6 +13,7 @@ from blackforge.operations import (
     execute_operation,
     open_state_lock_fd,
     prepare_operation,
+    resolve_stage_cache_dir,
 )
 from blackforge.plan_v2 import RepositorySignaturePolicy, StateFingerprint
 from blackforge.sources import InstallReferenceResolver, bundled_arch_catalog
@@ -36,6 +37,12 @@ def _state() -> StateFingerprint:
         ),
         keyring_sha256="c" * 64,
         keyring_ready=True,
+    )
+
+
+def test_default_staging_uses_pacmans_sandbox_ready_cache() -> None:
+    assert resolve_stage_cache_dir(None).as_posix().endswith(
+        "/var/cache/pacman/pkg"
     )
 
 

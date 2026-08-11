@@ -259,9 +259,7 @@ def _reject_symlink_components(path: Path) -> None:
 
 def resolve_stage_cache_dir(cache_dir: Path | None) -> Path:
     if cache_dir is None:
-        xdg_cache = os.environ.get("XDG_CACHE_HOME")
-        base = Path(xdg_cache) if xdg_cache else Path.home() / ".cache"
-        candidate = base / "blackforge" / "staging"
+        candidate = Path("/var/cache/pacman/pkg")
     else:
         candidate = cache_dir
     absolute = candidate.absolute()

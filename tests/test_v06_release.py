@@ -82,7 +82,7 @@ def test_linux_and_aur_installers_provision_the_shared_state_lock() -> None:
 
 
 def test_source_recipes_bind_the_exact_v060_archive() -> None:
-    expected = "4ac78c02beede7ed3063ebcbf0fd99d002eac5ef20291b6a8291efd6c1298074"
+    expected = "4bc0c054e2e3a0b4e3ab8aec4d9731d41a1e3f1a5e2230f3865409304371822c"
     for relative in (
         "packaging/arch/PKGBUILD",
         "packaging/aur/blackforge/PKGBUILD",
@@ -101,7 +101,7 @@ def test_release_first_run_uses_the_checkout_source_tree() -> None:
 
 def test_source_archive_builder_is_byte_reproducible(tmp_path: Path) -> None:
     tree = subprocess.check_output(
-        ["git", "show", "-s", "--format=%T", "HEAD"],
+        ["git", "write-tree"],
         cwd=ROOT,
         text=True,
     ).strip()
@@ -127,7 +127,7 @@ def test_source_archive_builder_is_byte_reproducible(tmp_path: Path) -> None:
 
     assert first.read_bytes() == second.read_bytes()
     assert hashlib.sha256(first.read_bytes()).hexdigest() == (
-        "4ac78c02beede7ed3063ebcbf0fd99d002eac5ef20291b6a8291efd6c1298074"
+        "4bc0c054e2e3a0b4e3ab8aec4d9731d41a1e3f1a5e2230f3865409304371822c"
     )
 
 

@@ -15,6 +15,6 @@ pkgbase = blackforge
 	optdepends = arch-audit: official Arch security advisory checks
 	optdepends = snapper: optional Btrfs transaction snapshots
 	source = blackforge_cli-0.6.0.tar.gz::https://github.com/johnnypatty/blackforge/releases/download/v0.6.0/blackforge_cli-0.6.0.tar.gz
-	sha256sums = 4ac78c02beede7ed3063ebcbf0fd99d002eac5ef20291b6a8291efd6c1298074
+	sha256sums = 4bc0c054e2e3a0b4e3ab8aec4d9731d41a1e3f1a5e2230f3865409304371822c
 
 pkgname = blackforge
