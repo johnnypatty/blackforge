@@ -93,3 +93,4 @@ def test_ci_requires_a_native_arch_first_run_job() -> None:
     assert "blackforge.tmpfiles" in section
     assert "--dry-run setup" in section
     assert "--dry-run install blackarch:amass" in section
+    assert "PYTHONPATH=src python -m pytest" in section

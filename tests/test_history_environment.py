@@ -261,6 +261,7 @@ def test_transaction_journal_tracks_failure_resume_and_completion(
     ("error", "expected"),
     [
         (TimeoutError("timed out"), True),
+        ("connection timed out", True),
         ("could not resolve host mirror.example", True),
         ("failed retrieving file package.pkg.tar.zst", True),
         ("invalid or corrupted package (PGP signature)", False),

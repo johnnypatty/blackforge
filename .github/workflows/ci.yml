@@ -49,7 +49,7 @@ jobs:
           "${HOME}/.local/bin/blackforge" --dry-run setup | grep -q "script was not executed"
           "${HOME}/.local/bin/blackforge" --dry-run install blackarch:amass | grep -q "Operation: install"
       - name: Run the fake-screen Install Center journey
-        run: python -m pytest -q tests/test_v06_tui_journey.py tests/test_v06_first_run.py
+        run: PYTHONPATH=src python -m pytest -q tests/test_v06_tui_journey.py tests/test_v06_first_run.py
 
   arch-transaction-safety:
     runs-on: ubuntu-latest
@@ -144,11 +144,12 @@ jobs:
           version="$(sed -n 's/^pkgver=//p' packaging/aur/blackforge/PKGBUILD)"
           tree="$(git -c safe.directory="$GITHUB_WORKSPACE" show -s --format=%T "$GITHUB_SHA")"
           git -c safe.directory="$GITHUB_WORKSPACE" archive \
-            --format=tar \
+            --format=tar.gz \
+            -9 \
             --prefix="blackforge_cli-${version}/" \
             --mtime="@${SOURCE_DATE_EPOCH}" \
-            "$tree" \
-            | gzip -n -9 > "packaging/aur/blackforge/blackforge_cli-${version}.tar.gz"
+            --output="packaging/aur/blackforge/blackforge_cli-${version}.tar.gz" \
+            "$tree"
           sha256sum "packaging/aur/blackforge/blackforge_cli-${version}.tar.gz"
           chown -R builder:builder packaging/aur
           runuser -u builder -- bash -lc \

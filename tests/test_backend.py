@@ -13,6 +13,7 @@ from blackforge.backend import (
     CommandResult,
     PacmanBackend,
     Runner,
+    _config_lines_and_digest,
     validate_package_names,
 )
 from blackforge.plan_v2 import StateFingerprint
@@ -148,6 +149,23 @@ def test_repo_configuration_follows_include_files(tmp_path: Path) -> None:
     config = tmp_path / "pacman.conf"
     config.write_text(f"Include = {included}\n", encoding="utf-8")
     assert PacmanBackend()._config_has_repository(config, "blackarch") is True
+
+
+def test_pacman_config_allows_the_same_mirrorlist_in_multiple_repositories(
+    tmp_path: Path,
+) -> None:
+    mirrors = tmp_path / "mirrorlist"
+    mirrors.write_text("Server = https://mirror.example/$repo/os/$arch\n", encoding="utf-8")
+    config = tmp_path / "pacman.conf"
+    config.write_text(
+        f"[core]\nInclude = {mirrors}\n[extra]\nInclude = {mirrors}\n",
+        encoding="utf-8",
+    )
+
+    lines, digest = _config_lines_and_digest(config)
+
+    assert lines.count("Server = https://mirror.example/$repo/os/$arch") == 2
+    assert len(digest) == 64
 
 
 def test_changed_strap_requires_exact_reviewed_sha256(

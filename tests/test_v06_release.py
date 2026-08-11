@@ -79,10 +79,27 @@ def test_linux_and_aur_installers_provision_the_shared_state_lock() -> None:
 
 
 def test_source_recipes_bind_the_exact_v060_archive() -> None:
-    expected = "8d2fb73ebdf894dbb4afbaa3ca2666f912055ff1164b6f8f2c9db62c67e0d537"
+    expected = "a7527e203ea60105cdac3ef1ea51d1ca39d0dd23eeada379ea18208028c72f32"
     for relative in (
         "packaging/arch/PKGBUILD",
         "packaging/aur/blackforge/PKGBUILD",
         "packaging/aur/blackforge/.SRCINFO",
     ):
         assert expected in _text(relative)
+
+
+def test_release_first_run_uses_the_checkout_source_tree() -> None:
+    workflow = _text(".github/workflows/release.yml")
+    section = workflow.split("  native-first-run:", 1)[1].split(
+        "\n  native-transaction-safety:", 1
+    )[0]
+    assert "PYTHONPATH=src python -m pytest" in section
+
+
+def test_source_archive_uses_gits_cross_platform_gzip_writer() -> None:
+    for relative in (".github/workflows/ci.yml", ".github/workflows/release.yml"):
+        workflow = _text(relative)
+        assert " archive \\" in workflow
+        assert "--format=tar.gz" in workflow
+        assert "--output=" in workflow
+        assert "| gzip -n" not in workflow

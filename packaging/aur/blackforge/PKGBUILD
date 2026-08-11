@@ -16,7 +16,7 @@ optdepends=(
   'snapper: optional Btrfs transaction snapshots'
 )
 source=("blackforge_cli-${pkgver}.tar.gz::${url}/releases/download/v${pkgver}/blackforge_cli-${pkgver}.tar.gz")
-sha256sums=('8d2fb73ebdf894dbb4afbaa3ca2666f912055ff1164b6f8f2c9db62c67e0d537')
+sha256sums=('a7527e203ea60105cdac3ef1ea51d1ca39d0dd23eeada379ea18208028c72f32')
 
 build() {
   cd "${srcdir}/${_python_name}-${pkgver}"

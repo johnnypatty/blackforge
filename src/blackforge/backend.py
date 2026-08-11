@@ -350,18 +350,18 @@ class _SigLevelState:
 def _config_lines_and_digest(path: Path) -> tuple[list[str], str]:
     root = path.resolve()
     allowed_root = root.parent
-    visited: set[Path] = set()
+    active: set[Path] = set()
     digest = hashlib.sha256()
 
     def read(current: Path) -> list[str]:
         resolved = current.resolve()
-        if resolved in visited:
+        if resolved in active:
             raise BackendError(f"Pacman configuration include cycle at {resolved}")
         if resolved != allowed_root and allowed_root not in resolved.parents:
             raise BackendError(
                 f"Pacman configuration include escapes {allowed_root}: {resolved}"
             )
-        visited.add(resolved)
+        active.add(resolved)
         try:
             data = resolved.read_bytes()
         except OSError as exc:
@@ -386,6 +386,7 @@ def _config_lines_and_digest(path: Path) -> tuple[list[str], str]:
                 raise BackendError(f"Pacman Include matched no files: {pattern}")
             for included in matches:
                 result.extend(read(included))
+        active.remove(resolved)
         return result
 
     lines = read(root)

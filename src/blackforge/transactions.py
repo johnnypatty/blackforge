@@ -92,6 +92,7 @@ _SECURITY_OR_LOCAL_FAILURES = (
 _NETWORK_FAILURES = (
     "connection refused",
     "connection reset",
+    "connection timed out",
     "could not connect",
     "could not resolve host",
     "host is unreachable",
