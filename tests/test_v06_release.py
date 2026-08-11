@@ -91,6 +91,12 @@ def test_source_recipes_bind_the_exact_v060_archive() -> None:
         assert expected in _text(relative)
 
 
+def test_binary_recipe_binds_the_ci_built_native_package() -> None:
+    expected = "30d2ebe6f40edfe30055d8040f832107007b3d091ce45db929cf3a4270ee4d2f"
+    assert expected in _text("packaging/aur/blackforge-bin/PKGBUILD")
+    assert expected in _text("packaging/aur/blackforge-bin/.SRCINFO")
+
+
 def test_release_first_run_uses_the_checkout_source_tree() -> None:
     workflow = _text(".github/workflows/release.yml")
     section = workflow.split("  native-first-run:", 1)[1].split(
