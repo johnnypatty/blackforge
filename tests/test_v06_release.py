@@ -82,7 +82,7 @@ def test_linux_and_aur_installers_provision_the_shared_state_lock() -> None:
 
 
 def test_source_recipes_bind_the_exact_v060_archive() -> None:
-    expected = "4bc0c054e2e3a0b4e3ab8aec4d9731d41a1e3f1a5e2230f3865409304371822c"
+    expected = "eaca15281cfd0dc7424534cccc8bb3d1ae16a06261e935bf2de7eca64aea7010"
     for relative in (
         "packaging/arch/PKGBUILD",
         "packaging/aur/blackforge/PKGBUILD",
@@ -127,7 +127,7 @@ def test_source_archive_builder_is_byte_reproducible(tmp_path: Path) -> None:
 
     assert first.read_bytes() == second.read_bytes()
     assert hashlib.sha256(first.read_bytes()).hexdigest() == (
-        "4bc0c054e2e3a0b4e3ab8aec4d9731d41a1e3f1a5e2230f3865409304371822c"
+        "eaca15281cfd0dc7424534cccc8bb3d1ae16a06261e935bf2de7eca64aea7010"
     )
 
 

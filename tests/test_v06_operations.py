@@ -47,12 +47,20 @@ def test_default_staging_uses_pacmans_sandbox_ready_cache() -> None:
 
 
 class _Backend:
-    def __init__(self, *, drift: bool = False, stage_failure: str = "") -> None:
+    def __init__(
+        self,
+        *,
+        drift: bool = False,
+        stage_failure: str = "",
+        staged_download_size: int | None = None,
+    ) -> None:
         self.resolver = InstallReferenceResolver(
             bundled_catalog(), bundled_arch_catalog()
         )
         self.drift = drift
         self.stage_failure = stage_failure
+        self.staged_download_size = staged_download_size
+        self.staged = False
         self.evidence_calls = 0
         self.apply_calls: list[tuple[str, tuple[str, ...], bool]] = []
         self.stage_calls: list[tuple[tuple[str, ...], Path]] = []
@@ -89,7 +97,11 @@ class _Backend:
                     "conflicts": [],
                     "replaces": [],
                     "removes": [],
-                    "download_size_bytes": 1,
+                    "download_size_bytes": (
+                        self.staged_download_size
+                        if self.staged and self.staged_download_size is not None
+                        else 1
+                    ),
                     "installed_size_bytes": None,
                     "filename": f"{name}-{version}-x86_64.pkg.tar.zst",
                     "sha256": "d" * 64,
@@ -137,6 +149,7 @@ class _Backend:
                 1,
                 stderr=self.stage_failure,
             )
+        self.staged = True
         return CommandResult(["pacman", "-Sw"], 0)
 
     def apply_transaction(self, operation, targets, *, purge=False):
@@ -289,6 +302,56 @@ def test_only_preapply_network_download_is_retried(tmp_path: Path):
     assert result.status == "completed"
     assert result.record is not None
     assert result.record.attempt == 2
+
+
+def test_staged_cache_size_drop_does_not_create_false_plan_drift(
+    tmp_path: Path,
+) -> None:
+    backend = _Backend(staged_download_size=0)
+    options = OperationOptions(
+        assume_yes=True,
+        stage_downloads=True,
+        cache_dir=tmp_path / "cache",
+    )
+    confirmed = prepare_operation(
+        "install", ["arch:extra/nmap"], backend, options
+    )
+
+    result = execute_operation(
+        confirmed,
+        backend,
+        TransactionJournal(tmp_path / "transactions.json"),
+        options,
+        confirmer=lambda _prompt: True,
+        state_lock=_Lock(),
+    )
+
+    assert result.status == "completed"
+    assert backend.apply_calls == [("install", ("extra/nmap",), False)]
+
+
+def test_staged_download_size_growth_remains_plan_drift(tmp_path: Path) -> None:
+    backend = _Backend(staged_download_size=2)
+    options = OperationOptions(
+        assume_yes=True,
+        stage_downloads=True,
+        cache_dir=tmp_path / "cache",
+    )
+    confirmed = prepare_operation(
+        "install", ["arch:extra/nmap"], backend, options
+    )
+
+    result = execute_operation(
+        confirmed,
+        backend,
+        TransactionJournal(tmp_path / "transactions.json"),
+        options,
+        confirmer=lambda _prompt: True,
+        state_lock=_Lock(),
+    )
+
+    assert result.status == "drifted"
+    assert backend.apply_calls == []
 
 
 def test_execution_options_must_match_digest_bound_plan(tmp_path: Path):

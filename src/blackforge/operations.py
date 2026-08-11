@@ -19,6 +19,7 @@ from .plan_v2 import (
     StateFingerprint,
     TransactionPlan,
     build_plan_v2,
+    compare_plans,
     revalidate_plan,
 )
 from .snapshots import SnapshotError, apply_snapshot, assess_snapshot
@@ -395,6 +396,32 @@ def stage_with_bounded_retry(
         )
 
 
+def _compare_after_staging(
+    confirmed: TransactionPlan,
+    current: TransactionPlan,
+) -> PlanDrift:
+    normalized_packages = []
+    for expected, observed in zip(
+        confirmed.packages,
+        current.packages,
+        strict=False,
+    ):
+        expected_size = expected.download_size_bytes
+        observed_size = observed.download_size_bytes
+        if (
+            expected_size is not None
+            and observed_size is not None
+            and observed_size <= expected_size
+        ):
+            observed = replace(
+                observed,
+                download_size_bytes=expected_size,
+            )
+        normalized_packages.append(observed)
+    normalized = replace(current, packages=tuple(normalized_packages))
+    return compare_plans(confirmed, normalized)
+
+
 def execute_operation(
     confirmed: TransactionPlan,
     backend: PacmanBackend,
@@ -450,6 +477,8 @@ def _execute_locked(
         if not staged.succeeded:
             return OperationResult.from_record(confirmed, record)
     current, drift = revalidate_plan(confirmed, backend)
+    if confirmed.stage_downloads:
+        drift = _compare_after_staging(confirmed, current)
     if not drift.safe:
         record = journal.fail_before_apply(
             record.transaction_id,
