@@ -6,6 +6,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from scripts.render_binary_aur import render_binary_aur_metadata
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -92,9 +94,33 @@ def test_source_recipes_bind_the_exact_v060_archive() -> None:
 
 
 def test_binary_recipe_binds_the_ci_built_native_package() -> None:
-    expected = "30d2ebe6f40edfe30055d8040f832107007b3d091ce45db929cf3a4270ee4d2f"
+    expected = "58e9c0a0bca75edf9a7e410f23dc3fb86698ec20cf661b100df5f18319faea9f"
     assert expected in _text("packaging/aur/blackforge-bin/PKGBUILD")
     assert expected in _text("packaging/aur/blackforge-bin/.SRCINFO")
+
+
+def test_release_renders_binary_aur_metadata_from_the_native_asset(
+    tmp_path: Path,
+) -> None:
+    package = tmp_path / "blackforge-0.6.0-1-any.pkg.tar.zst"
+    package.write_bytes(b"native-package")
+    digest = hashlib.sha256(package.read_bytes()).hexdigest()
+
+    pkgbuild, srcinfo = render_binary_aur_metadata(
+        package,
+        "sha256sums=('" + "0" * 64 + "')\n",
+        "\tsha256sums = " + "0" * 64 + "\n",
+    )
+
+    assert f"sha256sums=('{digest}')" in pkgbuild
+    assert f"\tsha256sums = {digest}" in srcinfo
+
+
+def test_existing_release_assets_are_replaced_after_revalidation() -> None:
+    workflow = _text(".github/workflows/release.yml")
+    assert "scripts/render_binary_aur.py" in workflow
+    assert 'gh release upload "$RELEASE_TAG"' in workflow
+    assert "--clobber" in workflow
 
 
 def test_release_first_run_uses_the_checkout_source_tree() -> None:
@@ -144,10 +170,14 @@ def test_workflows_use_the_deterministic_source_archive_builder() -> None:
         assert "git archive" not in workflow
 
 
-def test_source_archive_builder_is_executable_in_git() -> None:
-    stage = subprocess.check_output(
-        ["git", "ls-files", "--stage", "scripts/build_source_archive.py"],
-        cwd=ROOT,
-        text=True,
-    )
-    assert stage.startswith("100755 ")
+def test_release_builders_are_executable_in_git() -> None:
+    for relative in (
+        "scripts/build_source_archive.py",
+        "scripts/render_binary_aur.py",
+    ):
+        stage = subprocess.check_output(
+            ["git", "ls-files", "--stage", relative],
+            cwd=ROOT,
+            text=True,
+        )
+        assert stage.startswith("100755 ")

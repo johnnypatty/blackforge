@@ -19,7 +19,7 @@ conflicts=('blackforge')
 _asset="blackforge-${pkgver}-${pkgrel}-any.pkg.tar.zst"
 source=("${_asset}::${url}/releases/download/v${pkgver}/${_asset}")
 noextract=("${_asset}")
-sha256sums=('30d2ebe6f40edfe30055d8040f832107007b3d091ce45db929cf3a4270ee4d2f')
+sha256sums=('58e9c0a0bca75edf9a7e410f23dc3fb86698ec20cf661b100df5f18319faea9f')
 
 package() {
   bsdtar --extract --file "${srcdir}/${_asset}" --directory "${pkgdir}"
