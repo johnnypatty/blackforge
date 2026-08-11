@@ -8,6 +8,7 @@ from pathlib import Path
 from scripts.build_release_sbom import build_release_sbom
 from scripts.check_packaging import validate_packaging
 from scripts.check_release import _validate_bundle
+from scripts.render_binary_aur import render_binary_aur_metadata
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -133,9 +134,12 @@ def test_arch_container_workflows_install_git_before_checkout() -> None:
     ci = _text(".github/workflows/ci.yml")
     for section_name in ("arch-linux-smoke", "aur-packaging"):
         section = ci.split(f"  {section_name}:", 1)[1]
-        assert section.index("pacman -Syu --noconfirm git") < section.index(
-            "uses: actions/checkout@"
+        install_line = next(
+            line
+            for line in section.splitlines()
+            if "pacman -Syu --noconfirm" in line and "git" in line
         )
+        assert section.index(install_line) < section.index("uses: actions/checkout@")
     aur = ci.split("  aur-packaging:", 1)[1]
     assert 'chown -R builder:builder "$GITHUB_WORKSPACE"' not in aur
     assert "chown -R builder:builder packaging/aur" in aur
@@ -186,10 +190,21 @@ def test_release_bundle_validator_detects_tampered_asset(tmp_path: Path) -> None
     for name in (
         "blackforge-PKGBUILD",
         "blackforge.SRCINFO",
-        "blackforge-bin-PKGBUILD",
-        "blackforge-bin.SRCINFO",
     ):
         (tmp_path / name).write_text(name, encoding="utf-8")
+    binary_pkgbuild, binary_srcinfo = render_binary_aur_metadata(
+        artifacts[2],
+        "sha256sums=('" + "0" * 64 + "')\n",
+        "\tsha256sums = " + "0" * 64 + "\n",
+    )
+    (tmp_path / "blackforge-bin-PKGBUILD").write_text(
+        binary_pkgbuild,
+        encoding="utf-8",
+    )
+    (tmp_path / "blackforge-bin.SRCINFO").write_text(
+        binary_srcinfo,
+        encoding="utf-8",
+    )
     (tmp_path / "RELEASE_NOTES.md").write_text("notes", encoding="utf-8")
     checksum_paths = sorted(tmp_path.glob("blackforge*"), key=lambda path: path.name)
     (tmp_path / "SHA256SUMS").write_text(
@@ -200,6 +215,24 @@ def test_release_bundle_validator_detects_tampered_asset(tmp_path: Path) -> None
         encoding="utf-8",
     )
     _validate_bundle(tmp_path, "0.5.0")
+    (tmp_path / "blackforge-bin-PKGBUILD").write_text(
+        "sha256sums=('" + "0" * 64 + "')\n",
+        encoding="utf-8",
+    )
+    checksum_paths = sorted(tmp_path.glob("blackforge*"), key=lambda path: path.name)
+    (tmp_path / "SHA256SUMS").write_text(
+        "".join(
+            f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.name}\n"
+            for path in checksum_paths
+        ),
+        encoding="utf-8",
+    )
+    try:
+        _validate_bundle(tmp_path, "0.5.0")
+    except SystemExit as exc:
+        assert "binary aur pkgbuild" in str(exc).casefold()
+    else:
+        raise AssertionError("mismatched binary AUR metadata was accepted")
     artifacts[0].write_bytes(b"tampered")
     try:
         _validate_bundle(tmp_path, "0.5.0")

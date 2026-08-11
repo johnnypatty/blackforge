@@ -131,7 +131,7 @@ jobs:
     steps:
       - name: Install package build and inspection tools
         run: |
-          pacman -Syu --noconfirm git gzip namcap python python-build python-installer python-setuptools python-wheel
+          pacman -Syu --noconfirm curl git gzip namcap python python-build python-installer python-setuptools python-wheel
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
@@ -172,10 +172,31 @@ jobs:
       - name: Validate the binary AUR recipe
         shell: bash
         run: |
-          cp blackforge-*.pkg.tar.zst packaging/aur/blackforge-bin/
+          version="$(sed -n 's/^pkgver=//p' packaging/aur/blackforge-bin/PKGBUILD)"
+          asset="blackforge-${version}-1-any.pkg.tar.zst"
+          binary_dir="$GITHUB_WORKSPACE/packaging/aur/blackforge-bin"
+          release_url="https://github.com/${GITHUB_REPOSITORY}/releases/download/v${version}/${asset}"
+          if curl --fail --location --silent --show-error \
+            --output "${binary_dir}/${asset}" "$release_url"; then
+            echo "Validating committed metadata against published ${asset}"
+          else
+            rm -f "${binary_dir}/${asset}"
+            binary_dir="$(mktemp -d)"
+            cp packaging/aur/blackforge-bin/PKGBUILD "${binary_dir}/PKGBUILD"
+            cp packaging/aur/blackforge-bin/.SRCINFO "${binary_dir}/.SRCINFO"
+            cp blackforge-*.pkg.tar.zst "${binary_dir}/${asset}"
+            python scripts/render_binary_aur.py \
+              --package "${binary_dir}/${asset}" \
+              --pkgbuild-template "${binary_dir}/PKGBUILD" \
+              --srcinfo-template "${binary_dir}/.SRCINFO" \
+              --pkgbuild-output "${binary_dir}/PKGBUILD" \
+              --srcinfo-output "${binary_dir}/.SRCINFO"
+            chown -R builder:builder "$binary_dir"
+            echo "Release absent; validated rendered pre-release metadata"
+          fi
           runuser -u builder -- bash -lc \
-            "cd '$GITHUB_WORKSPACE/packaging/aur/blackforge-bin' && makepkg --noconfirm"
+            "cd '$binary_dir' && makepkg --noconfirm"
           runuser -u builder -- bash -lc \
-            "cd '$GITHUB_WORKSPACE/packaging/aur/blackforge-bin' && makepkg --printsrcinfo | diff - .SRCINFO"
-          namcap packaging/aur/blackforge-bin/PKGBUILD
-          namcap packaging/aur/blackforge-bin/blackforge-bin-*.pkg.tar.zst
+            "cd '$binary_dir' && makepkg --printsrcinfo | diff - .SRCINFO"
+          namcap "${binary_dir}/PKGBUILD"
+          namcap "${binary_dir}"/blackforge-bin-*.pkg.tar.zst

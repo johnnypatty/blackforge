@@ -202,8 +202,12 @@ jobs:
             "dist/blackforge-${version}-1-any.pkg.tar.zst"
           cp packaging/aur/blackforge/PKGBUILD dist/blackforge-PKGBUILD
           cp packaging/aur/blackforge/.SRCINFO dist/blackforge.SRCINFO
-          cp packaging/aur/blackforge-bin/PKGBUILD dist/blackforge-bin-PKGBUILD
-          cp packaging/aur/blackforge-bin/.SRCINFO dist/blackforge-bin.SRCINFO
+          python scripts/render_binary_aur.py \
+            --package "dist/blackforge-${version}-1-any.pkg.tar.zst" \
+            --pkgbuild-template packaging/aur/blackforge-bin/PKGBUILD \
+            --srcinfo-template packaging/aur/blackforge-bin/.SRCINFO \
+            --pkgbuild-output dist/blackforge-bin-PKGBUILD \
+            --srcinfo-output dist/blackforge-bin.SRCINFO
           cd dist
           sha256sum blackforge* > SHA256SUMS
       - name: Validate final release bundle
@@ -250,7 +254,16 @@ jobs:
         shell: bash
         run: |
           if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "$RELEASE_TAG is already published"
+            gh release upload "$RELEASE_TAG" \
+              dist/blackforge* \
+              dist/SHA256SUMS \
+              --repo "$GITHUB_REPOSITORY" \
+              --clobber
+            gh release edit "$RELEASE_TAG" \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "BlackForge ${RELEASE_TAG#v}" \
+              --notes-file dist/RELEASE_NOTES.md
+            echo "$RELEASE_TAG assets were revalidated and replaced"
             exit 0
           fi
 

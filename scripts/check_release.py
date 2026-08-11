@@ -216,6 +216,22 @@ def _validate_bundle(bundle: Path, version: str) -> None:
         actual_digest = hashlib.sha256((root / name).read_bytes()).hexdigest()
         if actual_digest != expected_digest:
             raise SystemExit(f"Release checksum mismatch: {name}")
+    native_name = f"blackforge-{version}-1-any.pkg.tar.zst"
+    native_digest = checksums[native_name]
+    binary_pkgbuild = (root / "blackforge-bin-PKGBUILD").read_text(
+        encoding="utf-8"
+    )
+    binary_srcinfo = (root / "blackforge-bin.SRCINFO").read_text(
+        encoding="utf-8"
+    )
+    if f"sha256sums=('{native_digest}')" not in binary_pkgbuild:
+        raise SystemExit(
+            "Binary AUR PKGBUILD does not match the native release package"
+        )
+    if f"sha256sums = {native_digest}" not in binary_srcinfo:
+        raise SystemExit(
+            "Binary AUR .SRCINFO does not match the native release package"
+        )
     sbom_path = root / f"blackforge-{version}.cdx.json"
     try:
         sbom = json.loads(sbom_path.read_text(encoding="utf-8"))
