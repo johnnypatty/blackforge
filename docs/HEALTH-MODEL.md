@@ -6,6 +6,20 @@ data, root access, credentials, a lab target, or a long-running service.
 
 BlackForge therefore reports observable layers:
 
+| Evidence layer | What BlackForge may claim | What it must not claim |
+| --- | --- | --- |
+| Catalog metadata | A reviewed source published a name, description, version, or project URL. | The package downloads, installs, or runs. |
+| Repository availability | A package exists in one exact signed repository snapshot. | Every mirror or architecture currently has it. |
+| Download | Pacman resolved and fetched the signed archive into an isolated cache. | The package installed or its programs work. |
+| Installation | Pacman records the package and version in the local database. | A service, GUI, device, credential, or assessment works. |
+| File | Pacman-declared executable paths exist and have executable mode. | Launching the program is safe or successful. |
+| Maintenance | A dated upstream activity source was observed. | Runtime quality, security, or future support. |
+| Runtime | Not automatically tested by BlackForge. | Any runtime success statement. |
+
+Plan v2 records available metadata, download, installation, file-list, and
+signature-policy evidence before confirmation. It never runs a security tool
+to manufacture runtime evidence.
+
 | Status | Proven fact |
 | --- | --- |
 | `available` | The package appears in the locally synced or remotely fetched BlackArch repository database. |

@@ -8,11 +8,17 @@ from subprocess import CompletedProcess
 import pytest
 
 from blackforge.backend import (
+    PACMAN_PLAN_SEPARATOR,
     BackendError,
     CommandResult,
     PacmanBackend,
     Runner,
     validate_package_names,
+)
+from blackforge.plan_v2 import StateFingerprint
+from blackforge.sources import (
+    InstallSource,
+    SourceQualifiedReference,
 )
 
 
@@ -173,3 +179,226 @@ def test_changed_strap_requires_exact_reviewed_sha256(
         assert matched is False
     finally:
         path.unlink()
+
+
+def _recording_transaction_backend(
+    monkeypatch: pytest.MonkeyPatch,
+) -> tuple[PacmanBackend, list[list[str]]]:
+    backend = PacmanBackend()
+    calls: list[list[str]] = []
+    monkeypatch.setattr(PacmanBackend, "supported", property(lambda _self: True))
+    monkeypatch.setattr(backend, "_privileged", lambda args: ["sudo", *args])
+
+    def run(args, **_kwargs):
+        calls.append(list(args))
+        return CommandResult(list(args), 0)
+
+    monkeypatch.setattr(backend.runner, "run", run)
+    return backend, calls
+
+
+def test_plan_evidence_and_stage_use_equivalent_needed_targets(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    backend, calls = _recording_transaction_backend(monkeypatch)
+
+    backend.plan_evidence("install", ["blackarch/amass", "extra/nmap"])
+    backend.stage(["blackarch/amass", "extra/nmap"], tmp_path / "cache")
+
+    assert calls[0][:4] == ["pacman", "-Sp", "--needed", "--print-format"]
+    assert calls[0][-3:] == ["--", "blackarch/amass", "extra/nmap"]
+    assert calls[1][-3:] == ["--", "blackarch/amass", "extra/nmap"]
+    assert "--downloadonly" in calls[1]
+    assert calls[1][0] == "sudo"
+
+
+def test_full_upgrade_never_refreshes_databases_after_confirmation(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    backend, calls = _recording_transaction_backend(monkeypatch)
+
+    backend.plan_evidence("upgrade", [])
+    backend.apply_transaction("upgrade", [])
+
+    assert calls[0][:2] == ["pacman", "-Sup"]
+    assert calls[1][1:3] == ["pacman", "-Su"]
+    assert all("-y" not in call for call in calls)
+
+
+def test_repository_refresh_is_one_noninteractive_operation(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    backend, calls = _recording_transaction_backend(monkeypatch)
+
+    evidence = backend.plan_evidence("refresh", [])
+    result = backend.apply_transaction("refresh", [])
+
+    assert evidence["packages"] == []
+    assert result.args[-3:] == ["pacman", "-Sy", "--noconfirm"]
+    assert calls == [["sudo", "pacman", "-Sy", "--noconfirm"]]
+
+
+def test_remove_translates_reviewed_identity_to_installed_name() -> None:
+    backend = PacmanBackend()
+    reference = SourceQualifiedReference(
+        source=InstallSource.OFFICIAL_ARCH,
+        repository="extra",
+        name="nmap",
+    )
+
+    assert backend.operation_targets("remove", [reference]) == ("nmap",)
+    assert backend.transaction_argv("remove", ["nmap"], purge=True) == (
+        "pacman",
+        "-Rns",
+        "--noconfirm",
+        "--",
+        "nmap",
+    )
+
+
+def test_state_fingerprint_binds_config_databases_and_signature_policy(
+    tmp_path: Path,
+) -> None:
+    config = tmp_path / "pacman.conf"
+    config.write_text(
+        "[options]\n"
+        "Architecture = x86_64\n"
+        "SigLevel = Required TrustedOnly DatabaseOptional\n"
+        "[core]\n"
+        "Server = https://mirror.example/$repo/os/$arch\n"
+        "[extra]\n"
+        "Server = https://mirror.example/$repo/os/$arch\n"
+        "[blackarch]\n"
+        "SigLevel = PackageRequired PackageTrustedOnly DatabaseOptional\n"
+        "Server = https://blackarch.example/$repo/os/$arch\n",
+        encoding="utf-8",
+    )
+    sync = tmp_path / "sync"
+    sync.mkdir()
+    (sync / "extra.db").write_bytes(b"extra")
+    (sync / "blackarch.db").write_bytes(b"blackarch")
+    keyring = tmp_path / "gnupg"
+    keyring.mkdir()
+    (keyring / "pubring.kbx").write_bytes(b"trusted keyring")
+    backend = PacmanBackend()
+    backend.pacman_config = config
+    backend.sync_database_root = sync
+    backend.keyring_root = keyring
+
+    value = backend.state_fingerprint()
+
+    assert list(value) == [
+        "architecture",
+        "database_sha256",
+        "keyring_ready",
+        "keyring_sha256",
+        "pacman_config_sha256",
+        "repository_order",
+        "signature_policies",
+    ]
+    assert value["repository_order"] == ["core", "extra", "blackarch"]
+    assert value["database_sha256"] == sorted(value["database_sha256"])
+    assert all(
+        policy["package_required"] and policy["package_trusted_only"]
+        for policy in value["signature_policies"]
+    )
+
+
+def test_plan_evidence_parses_pacman_security_fields(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    backend = PacmanBackend()
+    monkeypatch.setattr(PacmanBackend, "supported", property(lambda _self: True))
+    output = PACMAN_PLAN_SEPARATOR.join(
+        (
+            "nmap",
+            "7.99-3",
+            "extra",
+            "x86_64",
+            "1234",
+            "nmap-7.99-3-x86_64.pkg.tar.zst",
+            "a" * 64,
+            "base64-signature",
+            "glibc libpcap",
+            "nmap-git",
+            "nmap-old",
+        )
+    )
+    monkeypatch.setattr(
+        backend.runner,
+        "run",
+        lambda args, **_kwargs: CommandResult(list(args), 0, stdout=output),
+    )
+
+    package = backend.plan_evidence("install", ["extra/nmap"])["packages"][0]
+
+    assert package["reference"] == "arch:extra/nmap"
+    assert package["dependencies"] == ("glibc", "libpcap")
+    assert package["conflicts"] == ("nmap-git",)
+    assert package["replaces"] == ("nmap-old",)
+    assert package["sha256"] == "a" * 64
+
+
+@pytest.mark.parametrize("siglevel", ["Never", "Required TrustAll"])
+def test_untrusted_signature_policy_fails_before_mutation(
+    tmp_path: Path,
+    siglevel: str,
+) -> None:
+    config = tmp_path / "pacman.conf"
+    config.write_text(
+        f"[options]\nArchitecture = x86_64\nSigLevel = {siglevel}\n"
+        "[extra]\nServer = https://mirror.example/$repo/os/$arch\n",
+        encoding="utf-8",
+    )
+    sync = tmp_path / "sync"
+    sync.mkdir()
+    (sync / "extra.db").write_bytes(b"extra")
+    keyring = tmp_path / "gnupg"
+    keyring.mkdir()
+    (keyring / "pubring.kbx").write_bytes(b"trusted keyring")
+    backend = PacmanBackend()
+    backend.pacman_config = config
+    backend.sync_database_root = sync
+    backend.keyring_root = keyring
+    reference = SourceQualifiedReference(
+        InstallSource.OFFICIAL_ARCH,
+        "extra",
+        "nmap",
+    )
+    state = StateFingerprint.from_mapping(backend.state_fingerprint())
+
+    with pytest.raises(BackendError, match="trusted package signatures"):
+        backend.require_signature_policy("install", [reference], state)
+
+
+def test_repository_override_cannot_weaken_global_trusted_policy(
+    tmp_path: Path,
+) -> None:
+    config = tmp_path / "pacman.conf"
+    config.write_text(
+        "[options]\nArchitecture = x86_64\n"
+        "SigLevel = Required TrustedOnly DatabaseOptional\n"
+        "[extra]\nSigLevel = PackageTrustAll\n"
+        "Server = https://mirror.example/$repo/os/$arch\n",
+        encoding="utf-8",
+    )
+    sync = tmp_path / "sync"
+    sync.mkdir()
+    (sync / "extra.db").write_bytes(b"extra")
+    keyring = tmp_path / "gnupg"
+    keyring.mkdir()
+    (keyring / "pubring.kbx").write_bytes(b"trusted keyring")
+    backend = PacmanBackend()
+    backend.pacman_config = config
+    backend.sync_database_root = sync
+    backend.keyring_root = keyring
+    state = StateFingerprint.from_mapping(backend.state_fingerprint())
+    reference = SourceQualifiedReference(
+        InstallSource.OFFICIAL_ARCH,
+        "extra",
+        "nmap",
+    )
+
+    with pytest.raises(BackendError, match="trusted package signatures"):
+        backend.require_signature_policy("install", [reference], state)

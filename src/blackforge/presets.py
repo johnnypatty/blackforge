@@ -6,15 +6,12 @@ from functools import lru_cache
 
 from .catalog import Catalog, bundled_catalog
 from .sources import (
-    ARCH_SOURCE_ID,
     ArchToolCatalog,
+    InstallReferenceResolver,
     SourceError,
     bundled_arch_catalog,
-    resolve_arch_tool,
-    validate_package_name,
 )
 
-BLACKARCH_SOURCE_ID = "blackarch"
 _PRESET_ID = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 _PRESET_CATEGORY = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 
@@ -190,32 +187,19 @@ def _resolve_package(
     blackarch: Catalog,
     arch: ArchToolCatalog,
 ) -> PresetPackage:
-    if reference.startswith("arch:") or "/" in reference:
-        try:
-            tool = resolve_arch_tool(reference, catalog=arch)
-        except SourceError as exc:
-            raise PresetError(str(exc)) from exc
-        return PresetPackage(
-            reference=reference,
-            source=ARCH_SOURCE_ID,
-            repository=tool.repository,
-            name=tool.name,
-            package_target=tool.package_target,
-        )
-
-    candidate = reference.removeprefix("blackarch:")
     try:
-        validate_package_name(candidate)
+        resolved = InstallReferenceResolver(blackarch=blackarch, arch=arch).resolve_many(
+            (reference,),
+            allow_legacy_bare_blackarch=True,
+        )[0]
     except SourceError as exc:
         raise PresetError(str(exc)) from exc
-    if candidate not in blackarch.by_name:
-        raise PresetError(f"Unknown BlackArch package in preset: {candidate}")
     return PresetPackage(
         reference=reference,
-        source=BLACKARCH_SOURCE_ID,
-        repository="blackarch",
-        name=candidate,
-        package_target=candidate,
+        source=resolved.source.value,
+        repository=resolved.repository,
+        name=resolved.name,
+        package_target=resolved.package_target,
     )
 
 

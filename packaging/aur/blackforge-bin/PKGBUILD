@@ -1,7 +1,7 @@
 # Maintainer: johnnypatty <126328003+johnnypatty@users.noreply.github.com> (GitHub: @johnnypatty)
 
 pkgname=blackforge-bin
-pkgver=0.5.0
+pkgver=0.6.0
 pkgrel=1
 pkgdesc='Prebuilt safety-minded manager for BlackArch and curated Arch security tools'
 arch=('any')

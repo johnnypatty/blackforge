@@ -5,7 +5,7 @@ from __future__ import annotations
 import platform
 import re
 import shutil
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from .backend import CommandResult, Runner, validate_package_names
@@ -41,6 +41,30 @@ class SnapshotStatus:
         }
 
 
+@dataclass(frozen=True, slots=True)
+class SnapshotAssessment:
+    policy: str
+    ready: bool | None
+    may_apply: bool
+    coverage: str
+    reason: str
+
+    def to_dict(self) -> dict[str, object]:
+        return asdict(self)
+
+
+@dataclass(frozen=True, slots=True)
+class SnapshotOutcome:
+    policy: str
+    outcome: str
+    coverage: str
+    reason: str
+    snapshot_id: str | None = None
+
+    def to_dict(self) -> dict[str, object]:
+        return asdict(self)
+
+
 def snapshot_status(runner: Runner | None = None) -> SnapshotStatus:
     active = runner or Runner()
     linux = platform.system() == "Linux"
@@ -58,6 +82,99 @@ def snapshot_status(runner: Runner | None = None) -> SnapshotStatus:
         )
         configured = result.returncode == 0
     return SnapshotStatus(linux, btrfs, snapper, configured)
+
+
+def assess_snapshot(
+    policy: str,
+    *,
+    runner: Runner | None = None,
+) -> SnapshotAssessment:
+    if policy not in {"off", "optional", "required"}:
+        raise SnapshotError(f"Unsupported snapshot policy: {policy!r}")
+    if policy == "off":
+        return SnapshotAssessment(
+            policy="off",
+            ready=None,
+            may_apply=True,
+            coverage="none",
+            reason="Snapshot policy is disabled",
+        )
+    status = snapshot_status(runner)
+    if status.ready:
+        return SnapshotAssessment(
+            policy=policy,
+            ready=True,
+            may_apply=True,
+            coverage=(
+                "Snapper root filesystem, including the pacman database when it "
+                "is not a separate mount; /boot and separate subvolumes are not claimed"
+            ),
+            reason="Btrfs root and the Snapper root configuration are ready",
+        )
+    missing: list[str] = []
+    if not status.linux:
+        missing.append("Linux")
+    if not status.btrfs_root:
+        missing.append("a Btrfs root filesystem")
+    if not status.snapper_installed:
+        missing.append("Snapper")
+    if not status.snapper_root_configured:
+        missing.append("the Snapper root configuration")
+    reason = "Snapshot unavailable: " + ", ".join(missing)
+    return SnapshotAssessment(
+        policy=policy,
+        ready=False,
+        may_apply=policy == "optional",
+        coverage="none",
+        reason=reason,
+    )
+
+
+def apply_snapshot(
+    assessment: SnapshotAssessment,
+    description: str,
+    *,
+    runner: Runner | None = None,
+) -> SnapshotOutcome:
+    if assessment.policy == "off":
+        return SnapshotOutcome(
+            policy="off",
+            outcome="disabled",
+            coverage=assessment.coverage,
+            reason=assessment.reason,
+        )
+    if not assessment.ready:
+        if assessment.policy == "required":
+            raise SnapshotError(
+                f"A required snapshot cannot be created: {assessment.reason}"
+            )
+        return SnapshotOutcome(
+            policy=assessment.policy,
+            outcome="skipped",
+            coverage=assessment.coverage,
+            reason=assessment.reason,
+        )
+    try:
+        result = create_snapshot(description, apply=True, runner=runner)
+        snapshot_id = result.stdout.strip().splitlines()[0]
+        if not snapshot_id or not snapshot_id.isdigit():
+            raise SnapshotError("Snapper did not return a numeric snapshot ID")
+    except SnapshotError as exc:
+        if assessment.policy == "required":
+            raise
+        return SnapshotOutcome(
+            policy=assessment.policy,
+            outcome="skipped",
+            coverage=assessment.coverage,
+            reason=str(exc),
+        )
+    return SnapshotOutcome(
+        policy=assessment.policy,
+        outcome="created",
+        coverage=assessment.coverage,
+        reason=assessment.reason,
+        snapshot_id=snapshot_id,
+    )
 
 
 def create_snapshot(

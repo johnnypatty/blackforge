@@ -4,6 +4,37 @@ All notable BlackForge changes are recorded here.
 
 ## Unreleased
 
+## 0.6.0 - 2026-08-11
+
+### Added
+
+- Added a goal-complete Install Center for readiness, search, inspection,
+  source-qualified selection, Plan v2 review, install, workspace save, plan
+  export, results, and recovery guidance.
+- Added ten primary goal commands while preserving every v0.5 root spelling as
+  a hidden compatibility route and generated shell completion entry.
+- Added seven reviewed official-Arch packages: AppArmor, Audit, cargo-audit,
+  ClamAV, Gitleaks, Lynis, and Trivy, for an exact 17-entry reviewed catalog.
+- Added workspace schema-v2 migrations and immutable application artifact
+  generations linked to exact plan and transaction identities.
+
+### Security
+
+- Added canonical digest-bound Plan v2, trusted-signature policy checks, a
+  shared system-wide package-state lock, pre-apply revalidation, bounded staged
+  downloads, durable phase journals, and crash reconciliation.
+- Centralized install-source validation across the CLI, Install Center, TUI,
+  built-in/community presets, and workspace v1/v2 readers. AUR remains
+  metadata-only.
+
+### Verification
+
+- Added required disposable Arch first-run and ten-scenario transaction-safety
+  jobs. They install/remove packages with pacman but never execute an installed
+  security tool.
+- Added deterministic official-Arch catalog generation and a fail-closed live
+  metadata freshness gate for publication.
+
 ## 0.5.0 - 2026-08-08
 
 ### Added

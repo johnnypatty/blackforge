@@ -1,17 +1,42 @@
 from __future__ import annotations
 
-COMMANDS = (
-    "help version setup sync update-catalog list names search show info categories "
-    "doctor status check "
-    "install get add remove rm uninstall upgrade repo profile export "
-    "completion interactive tui plan history resume mirror updates self-update "
-    "env maintenance collection community audit lock snapshot workspace aur dashboard integration"
-)
+from .commands import LEGACY_ROUTES, PRIMARY_COMMAND_SPECS
+
+PRIMARY_COMMANDS = tuple(spec.name for spec in PRIMARY_COMMAND_SPECS)
+LEGACY_COMMANDS = tuple(route.alias for route in LEGACY_ROUTES)
+COMMANDS = " ".join((*PRIMARY_COMMANDS, *LEGACY_COMMANDS))
+_PRIMARY_HELP = {spec.name: spec.help for spec in PRIMARY_COMMAND_SPECS}
+_LEGACY_HELP = {
+    route.alias: f"legacy alias for {' '.join(route.destination)}"
+    for route in LEGACY_ROUTES
+}
+
+
+def _zsh_command_entries() -> str:
+    return " ".join(
+        f"'{name}:{_PRIMARY_HELP[name]}'" for name in PRIMARY_COMMANDS
+    ) + " " + " ".join(
+        f"'{name}:{_LEGACY_HELP[name]}'" for name in LEGACY_COMMANDS
+    )
+
+
+def _fish_command_lines() -> str:
+    entries = [
+        f"complete -c blackforge -n '__fish_use_subcommand' -a '{name}' -d '{_PRIMARY_HELP[name]}'"
+        for name in PRIMARY_COMMANDS
+    ]
+    entries.extend(
+        f"complete -c blackforge -n '__fish_use_subcommand' -a '{name}' -d '{_LEGACY_HELP[name]}'"
+        for name in LEGACY_COMMANDS
+    )
+    return "\n".join(entries)
 
 
 def script(shell: str) -> str:
     if shell == "bash":
         return f"""# bash completion for BlackForge
+# Primary commands come first; legacy aliases remain completable.
+# legacy aliases: {' '.join(LEGACY_COMMANDS)}
 _blackforge_complete() {{
     local current command
     current="${{COMP_WORDS[COMP_CWORD]}}"
@@ -36,7 +61,7 @@ complete -F _blackforge_complete blackforge
         return f"""#compdef blackforge
 _blackforge() {{
     local -a commands packages
-    commands=({COMMANDS})
+    commands=({_zsh_command_entries()})
     if (( CURRENT == 2 )); then
         _describe 'command' commands
         return
@@ -53,7 +78,7 @@ compdef _blackforge blackforge
     if shell == "fish":
         return f"""# fish completion for BlackForge
 complete -c blackforge -f
-complete -c blackforge -n '__fish_use_subcommand' -a '{COMMANDS}'
+{_fish_command_lines()}
 complete -c blackforge -n '__fish_seen_subcommand_from install get add remove rm uninstall show info status check upgrade' -a '(blackforge names --prefix (commandline -ct))'
 """
     raise ValueError(f"Unsupported shell: {shell}")

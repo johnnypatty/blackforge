@@ -3,6 +3,59 @@
 This reference matches the current BlackForge parser. For the shorter
 installation and workflow guide, start with the [README](../README.md).
 
+BlackForge v0.6 is maintained by
+[@johnnypatty](https://github.com/johnnypatty). Run `blackforge tui` for the
+complete **Install Center**, or use the ten primary commands directly:
+
+| Primary command | Goal |
+| --- | --- |
+| `setup` | Check readiness and perform a separately confirmed repair or repository setup. |
+| `search` | Discover BlackArch, reviewed official-Arch, and opt-in AUR metadata. |
+| `show` | Inspect one package's source and available evidence. |
+| `install` | Review and install signed, source-qualified repository packages. |
+| `remove` | Review and conservatively remove installed packages. |
+| `update` | Separately update packages, repositories, catalog metadata, or BlackForge. |
+| `status` | Inspect system, repository, package, and maintenance state. |
+| `workspace` | Create, migrate, apply, capture, and export reproducible environments. |
+| `history` | Inspect transaction phases and explicit recovery guidance. |
+| `tui` | Open the readiness-to-result Install Center. |
+
+## Install Center
+
+```bash
+blackforge tui
+```
+
+The Install Center follows readiness -> discover -> inspect -> select ->
+review -> result. Selection is allowed only for references revalidated against
+the BlackArch or reviewed official-Arch catalog. AUR results are explicitly
+**metadata-only** and have no install action. Review shows the Plan v2 digest,
+exact normalized pacman argv, dependency/conflict/replacement evidence, sizes,
+snapshot policy, and warnings. Install, workspace save, plan export, and cancel
+are distinct actions.
+
+## v0.5 compatibility
+
+Every v0.5 root command and option spelling remains accepted in v0.6. Aliases
+are omitted from short root help but remain in Bash, Zsh, and Fish completion.
+Examples include `get` -> `install`, `rm` -> `remove`, `upgrade` -> `update
+packages`, `sync` -> website catalog refresh, and `interactive` -> `tui`.
+Same-name v0.5 forms such as `install --category`, `install --profile`,
+`install --setup-repo`, `status --all --remote`, `history undo`, and the five
+workspace commands retain their argument grammar. Compatibility does not allow
+an AUR package, URL, archive, or local `PKGBUILD` to cross the install boundary.
+
+Workspace schema v1 stays readable without a rewrite. Use explicit migration:
+
+```bash
+blackforge workspace migrate PATH          # preview
+blackforge --yes workspace migrate PATH    # apply the hash-bound migration
+```
+
+All v0.6 package changes bind options into Plan v2, confirm the exact digest,
+acquire `/run/lock/blackforge/transaction.lock`, revalidate under the lock, and
+journal the observed result.
+
 ```text
 blackforge [GLOBAL OPTIONS] COMMAND [COMMAND OPTIONS]
 ```
@@ -632,6 +685,7 @@ blackforge workspace show PATH
 blackforge workspace plan PATH
 blackforge workspace apply PATH [--apply]
 blackforge workspace verify PATH
+blackforge workspace migrate PATH
 ```
 
 A workspace is a strict, data-only manifest of source-qualified BlackArch and
@@ -642,11 +696,14 @@ Artifact paths must resolve inside the workspace.
 - `create` refuses to overwrite a manifest unless `--force` is supplied.
 - `show` validates the manifest before displaying it.
 - `plan` prints the exact non-mutating pacman plan.
-- `apply` is plan-only unless its explicit `--apply` flag is supplied. After a
-  successful package operation, it atomically writes an exact lock and
-  CycloneDX SBOM; a failed operation preserves previous artifacts.
+- `apply` shows the plan and follows normal confirmation. The v0.5 `--apply`
+  flag remains accepted as a no-op compatibility spelling. After a successful
+  package operation, schema v2 commits one linked artifact generation; a failed
+  operation preserves previous artifacts.
 - `verify` compares the saved lock with installed versions and exits `3` on
   missing packages or version drift.
+- `migrate` previews and explicitly applies a hash-bound schema-v1 to schema-v2
+  migration; reading or applying a v1 workspace never rewrites it implicitly.
 
 Use global `--dry-run` for a no-write preview and global `--json` for one
 machine-readable document. `snapshot-policy=when-available` creates a Snapper

@@ -14,6 +14,7 @@ from typing import Any
 
 from . import __version__
 from .presets import Preset, PresetError, PresetPackage, validate_preset
+from .sources import SourceError, parse_source_qualified_reference
 
 COMMUNITY_SCHEMA_VERSION = 2
 MAX_PRESET_BYTES = 64 * 1024
@@ -161,15 +162,12 @@ class CommunityPreset:
                 f"Preset {self.id!r} contains duplicate packages"
             )
         for reference in self.packages:
-            if not (
-                reference.startswith("blackarch:")
-                or re.fullmatch(
-                    r"arch:[a-z0-9][a-z0-9._-]*/[A-Za-z0-9@._+-]+", reference
-                )
-            ):
+            try:
+                parse_source_qualified_reference(reference)
+            except SourceError as exc:
                 raise CommunityPresetError(
-                    f"Preset {self.id!r} contains an unqualified package: {reference!r}"
-                )
+                    f"Preset {self.id!r} contains an untrusted package: {reference!r}"
+                ) from exc
         if self.license not in _LICENSES:
             raise CommunityPresetError(
                 f"Preset {self.id!r} license must be one of {sorted(_LICENSES)}"

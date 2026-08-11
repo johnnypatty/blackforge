@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
   "source": "https://archlinux.org/packages/",
-  "fetched_at": "2026-08-01T00:00:00+00:00",
+  "fetched_at": "2026-08-11T14:46:43+00:00",
   "label": "Official Arch Linux repositories (curated)",
-  "tool_count": 10,
+  "tool_count": 17,
   "tools": [
     {
       "name": "aircrack-ng",
@@ -25,6 +25,25 @@
       ]
     },
     {
+      "name": "apparmor",
+      "version": "4.1.7-1",
+      "description": "Mandatory Access Control (MAC) using Linux Security Module (LSM)",
+      "repository": "extra",
+      "architecture": "x86_64",
+      "website": "https://gitlab.com/apparmor/apparmor",
+      "official_url": "https://archlinux.org/packages/extra/x86_64/apparmor/",
+      "categories": [
+        "application-confinement",
+        "system-hardening"
+      ],
+      "commands": [
+        "aa-status",
+        "aa-enforce",
+        "aa-complain",
+        "apparmor_parser"
+      ]
+    },
+    {
       "name": "arch-audit",
       "version": "0.2.0-5",
       "description": "Audit installed Arch packages against official security advisories.",
@@ -38,6 +57,75 @@
       ],
       "commands": [
         "arch-audit"
+      ]
+    },
+    {
+      "name": "audit",
+      "version": "4.2.1-1",
+      "description": "Userspace components of the audit framework",
+      "repository": "core",
+      "architecture": "x86_64",
+      "website": "https://github.com/linux-audit/audit-userspace",
+      "official_url": "https://archlinux.org/packages/core/x86_64/audit/",
+      "categories": [
+        "system-auditing",
+        "compliance"
+      ],
+      "commands": [
+        "auditctl",
+        "ausearch",
+        "aureport",
+        "auditd"
+      ]
+    },
+    {
+      "name": "cargo-audit",
+      "version": "0.22.2-1",
+      "description": "Audit Cargo.lock for crates with security vulnerabilities",
+      "repository": "extra",
+      "architecture": "x86_64",
+      "website": "https://github.com/RustSec/cargo-audit",
+      "official_url": "https://archlinux.org/packages/extra/x86_64/cargo-audit/",
+      "categories": [
+        "dependency-auditing",
+        "vulnerability-auditing"
+      ],
+      "commands": [
+        "cargo-audit"
+      ]
+    },
+    {
+      "name": "clamav",
+      "version": "1.5.3-1",
+      "description": "Anti-virus toolkit for Unix",
+      "repository": "extra",
+      "architecture": "x86_64",
+      "website": "https://www.clamav.net/",
+      "official_url": "https://archlinux.org/packages/extra/x86_64/clamav/",
+      "categories": [
+        "malware-scanning"
+      ],
+      "commands": [
+        "clamscan",
+        "clamdscan",
+        "freshclam",
+        "sigtool"
+      ]
+    },
+    {
+      "name": "gitleaks",
+      "version": "8.30.1-1",
+      "description": "Audit Git repos for secrets and keys",
+      "repository": "extra",
+      "architecture": "x86_64",
+      "website": "https://github.com/gitleaks/gitleaks",
+      "official_url": "https://archlinux.org/packages/extra/x86_64/gitleaks/",
+      "categories": [
+        "secret-scanning",
+        "code-auditing"
+      ],
+      "commands": [
+        "gitleaks"
       ]
     },
     {
@@ -68,6 +156,22 @@
       ],
       "commands": [
         "john"
+      ]
+    },
+    {
+      "name": "lynis",
+      "version": "3.1.7-1",
+      "description": "Security and system auditing tool to harden Unix/Linux systems",
+      "repository": "extra",
+      "architecture": "any",
+      "website": "https://cisofy.com/lynis/",
+      "official_url": "https://archlinux.org/packages/extra/any/lynis/",
+      "categories": [
+        "system-auditing",
+        "system-hardening"
+      ],
+      "commands": [
+        "lynis"
       ]
     },
     {
@@ -135,6 +239,23 @@
       ],
       "commands": [
         "tcpdump"
+      ]
+    },
+    {
+      "name": "trivy",
+      "version": "0.73.0-1",
+      "description": "A Simple and Comprehensive Vulnerability Scanner for Containers, Suitable for CI",
+      "repository": "extra",
+      "architecture": "x86_64",
+      "website": "https://github.com/aquasecurity/trivy",
+      "official_url": "https://archlinux.org/packages/extra/x86_64/trivy/",
+      "categories": [
+        "vulnerability-scanning",
+        "container-security",
+        "supply-chain"
+      ],
+      "commands": [
+        "trivy"
       ]
     },
     {

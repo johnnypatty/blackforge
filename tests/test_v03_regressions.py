@@ -83,31 +83,56 @@ def test_successful_resume_records_before_and_after_history(
     monkeypatch.setattr(cli, "HistoryStore", lambda: history)
 
     class Backend:
-        def __init__(self) -> None:
-            self.installed_calls = 0
-            self.installed_targets: list[str] = []
-
         def require_supported(self) -> None:
             pass
 
-        def installed_packages(self) -> dict[str, str]:
-            self.installed_calls += 1
-            return {} if self.installed_calls == 1 else {"nmap": "7.99-3"}
-
-        def install(self, targets) -> CommandResult:
-            self.installed_targets = list(targets)
-            return CommandResult(["pacman"], 0)
+        def install(self, _targets) -> CommandResult:
+            raise AssertionError("resume bypassed the reviewed v0.6 operation pipeline")
 
     backend = Backend()
+    plan = SimpleNamespace(digest="a" * 64)
+    captured: dict[str, object] = {}
+
+    def prepare(operation, references, observed_backend, options):
+        captured.update(
+            operation=operation,
+            references=tuple(references),
+            backend=observed_backend,
+            options=options,
+        )
+        return plan
+
+    resumed_record = SimpleNamespace(
+        transaction_id="safe-resume-attempt",
+        installed_before=(),
+        installed_after=(("nmap", "7.99-3"),),
+        result=SimpleNamespace(returncode=0, error=""),
+    )
+
+    def execute(confirmed, observed_backend, observed_journal, options, *, confirmer):
+        assert confirmed is plan
+        assert observed_backend is backend
+        assert observed_journal is journal
+        assert confirmer("already confirmed") is True
+        return SimpleNamespace(status="completed", record=resumed_record)
+
+    monkeypatch.setattr(cli, "prepare_operation", prepare)
+    monkeypatch.setattr(cli, "execute_operation", execute)
+    monkeypatch.setattr(cli, "render_confirmation", lambda _plan: "safe resume?")
+    monkeypatch.setattr(cli, "_display_plan_v2", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(cli, "_confirm", lambda prompt: prompt == "safe resume?")
     args = SimpleNamespace(
         transaction_id=transaction.transaction_id,
         apply=True,
         dry_run=False,
         json=False,
+        yes=False,
     )
 
     assert cli._handle_resume(args, backend) == 0
-    assert backend.installed_targets == ["extra/nmap"]
+    assert captured["operation"] == "install"
+    assert captured["references"] == ("arch:extra/nmap",)
+    assert captured["backend"] is backend
     assert journal.get(transaction.transaction_id).status == "completed"
     saved = history.get(transaction.transaction_id)
     assert saved.action == "install"
@@ -143,17 +168,24 @@ def test_resume_interruption_cannot_leave_transaction_pending(
         def require_supported(self) -> None:
             pass
 
-        def installed_packages(self) -> dict[str, str]:
-            return {}
-
         def install(self, _targets) -> CommandResult:
-            raise interruption
+            raise AssertionError("resume bypassed the reviewed v0.6 operation pipeline")
+
+    plan = SimpleNamespace(digest="b" * 64)
+    monkeypatch.setattr(cli, "prepare_operation", lambda *_args, **_kwargs: plan)
+    monkeypatch.setattr(cli, "_display_plan_v2", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(
+        cli,
+        "execute_operation",
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(interruption),
+    )
 
     args = SimpleNamespace(
         transaction_id=transaction.transaction_id,
         apply=True,
         dry_run=False,
         json=False,
+        yes=True,
     )
     with pytest.raises(expected_type):
         cli._handle_resume(args, Backend())

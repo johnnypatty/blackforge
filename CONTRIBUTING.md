@@ -5,6 +5,7 @@ Do not hand-edit `src/blackforge/data/tools.json`.
 
 ```bash
 python scripts/update_catalog.py
+python scripts/update_arch_catalog.py --metadata tests/fixtures/arch_packages_v06.json --check
 python -m pip install -e .
 pytest
 ```
@@ -12,6 +13,13 @@ pytest
 Keep package operations list-form (never `shell=True`). New health checks must
 state exactly what they prove; a package or executable-file check must not be
 described as a successful runtime test.
+
+v0.6 package mutations must go through the source resolver, canonical Plan v2,
+one confirmation, the shared package-state lock, and the transaction journal.
+Do not add a direct pacman mutation to an alias, TUI action, preset, or
+workspace adapter. The release-owned official-Arch additions are exactly the
+reviewed 10+7 catalog; refresh the official metadata fixture and run the live
+freshness check instead of hand-editing generated package facts.
 
 ## Community preset contributions
 
@@ -40,7 +48,7 @@ fresh source and binary checksums plus regenerated `.SRCINFO`:
 ```bash
 makepkg --printsrcinfo > .SRCINFO
 namcap PKGBUILD
-python scripts/check_packaging.py --version 0.5.0
+python scripts/check_packaging.py --version 0.6.0
 ```
 
 Each directory under `packaging/aur` is designed to become a separate AUR Git

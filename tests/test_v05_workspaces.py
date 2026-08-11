@@ -24,7 +24,7 @@ def test_workspace_create_merges_preset_and_explicit_packages(tmp_path: Path) ->
         ["arch:extra/nmap"],
         preset_id="network-observation",
     )
-    assert manifest.schema_version == 1
+    assert manifest.schema_version == 2
     assert manifest.preset == {"id": "network-observation", "version": "1.0.0"}
     assert manifest.packages == tuple(sorted(set(manifest.packages)))
     assert "arch:extra/nmap" in manifest.packages
@@ -67,7 +67,7 @@ def test_workspace_targets_preserve_source_identity(tmp_path: Path) -> None:
         tmp_path / "lab",
         ["blackarch:amass", "arch:extra/nmap"],
     )
-    assert workspace_targets(manifest) == ("extra/nmap", "amass")
+    assert workspace_targets(manifest) == ("extra/nmap", "blackarch/amass")
     assert workspace_artifact_path(tmp_path / "lab", "blackforge.lock.json") == (
         tmp_path / "lab" / "blackforge.lock.json"
     ).resolve()
@@ -143,7 +143,8 @@ def test_workspace_apply_writes_lock_and_sbom_after_success(
         lambda names, **_kwargs: plan_install(names),
     )
     monkeypatch.setattr(cli, "_recorded_package_operation", lambda *_a, **_k: 0)
-    assert cli.run(["--yes", "workspace", "apply", str(root), "--apply"]) == 0
+    # v0.6 applies after normal confirmation; the old --apply flag remains a no-op.
+    assert cli.run(["--yes", "workspace", "apply", str(root)]) == 0
     assert (root / "blackforge.lock.json").exists()
     assert json.loads((root / "blackforge.sbom.cdx.json").read_text())["bomFormat"] == (
         "CycloneDX"

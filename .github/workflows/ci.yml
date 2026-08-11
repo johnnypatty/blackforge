@@ -30,6 +30,54 @@ jobs:
       - run: blackforge search network mapper --limit 5
       - run: blackforge --json plan install arch:extra/nmap
 
+  arch-first-run:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    steps:
+      - name: Install first-run prerequisites
+        run: pacman -Syu --noconfirm git python python-pip python-pytest curl gnupg sudo
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Install BlackForge and provision the package-state lock
+        run: |
+          bash install.sh
+          install -Dm644 packaging/systemd/blackforge.tmpfiles /usr/lib/tmpfiles.d/blackforge.conf
+          systemd-tmpfiles --create /usr/lib/tmpfiles.d/blackforge.conf
+          test -f /run/lock/blackforge/transaction.lock
+      - name: Check readiness and complete the two-command safe preview
+        run: |
+          "${HOME}/.local/bin/blackforge" --json setup check | python -m json.tool >/dev/null
+          "${HOME}/.local/bin/blackforge" --dry-run setup | grep -q "script was not executed"
+          "${HOME}/.local/bin/blackforge" --dry-run install blackarch:amass | grep -q "Operation: install"
+      - name: Run the fake-screen Install Center journey
+        run: python -m pytest -q tests/test_v06_tui_journey.py tests/test_v06_first_run.py
+
+  arch-transaction-safety:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    env:
+      BLACKFORGE_DISPOSABLE_ARCH: "1"
+    steps:
+      - name: Install native safety prerequisites
+        run: pacman -Syu --noconfirm git python python-pip python-pytest curl gnupg sudo
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Install BlackForge and provision the shared state lock
+        run: |
+          bash install.sh
+          install -Dm644 packaging/systemd/blackforge.tmpfiles /usr/lib/tmpfiles.d/blackforge.conf
+          systemd-tmpfiles --create /usr/lib/tmpfiles.d/blackforge.conf
+      - name: Run all disposable Arch transaction scenarios
+        run: |
+          export PATH="${HOME}/.local/bin:${PATH}"
+          python scripts/check_transaction_safety.py --output transaction-safety.json
+          python -m json.tool transaction-safety.json >/dev/null
+          grep -q '"runtime_tools_executed": false' transaction-safety.json
+      - name: Upload transaction evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: arch-transaction-safety
+          path: transaction-safety.json
+          if-no-files-found: error
+
   arch-linux-smoke:
     runs-on: ubuntu-latest
     container: archlinux:base-devel
@@ -55,7 +103,6 @@ jobs:
       - name: Install and remove a curated official Arch tool
         run: |
           "${HOME}/.local/bin/blackforge" -y install arch:extra/nmap
-          nmap --version
           pacman -Q nmap
           "${HOME}/.local/bin/blackforge" -y remove arch:extra/nmap
       - name: Enable BlackArch, install a package, and remove it

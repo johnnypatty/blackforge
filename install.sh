@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+blackforge_release_version='0.6.0'
+
 if [[ "$(uname -s)" != "Linux" ]]; then
     printf 'BlackForge installation requires Linux.\n' >&2
     exit 1
@@ -18,6 +20,34 @@ if sys.version_info < (3, 10):
 PY
 
 project_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+tmpfiles_rule="${project_dir}/packaging/systemd/blackforge.tmpfiles"
+state_lock='/run/lock/blackforge/transaction.lock'
+if [[ ! -f "$tmpfiles_rule" || -L "$tmpfiles_rule" ]]; then
+    printf 'The BlackForge package-state lock rule is missing or unsafe.\n' >&2
+    exit 1
+fi
+if [[ -L "$state_lock" ]]; then
+    printf 'Refusing a symbolic-link package-state lock: %s\n' "$state_lock" >&2
+    exit 1
+fi
+if [[ ! -f "$state_lock" ]]; then
+    printf 'Provisioning the shared package-state safety lock...\n'
+    if [[ "${EUID}" -eq 0 ]]; then
+        install -Dm644 -- "$tmpfiles_rule" /usr/lib/tmpfiles.d/blackforge.conf
+        systemd-tmpfiles --create /usr/lib/tmpfiles.d/blackforge.conf
+    elif command -v sudo >/dev/null 2>&1; then
+        sudo install -Dm644 -- "$tmpfiles_rule" /usr/lib/tmpfiles.d/blackforge.conf
+        sudo systemd-tmpfiles --create /usr/lib/tmpfiles.d/blackforge.conf
+    else
+        printf 'sudo is required once to provision %s.\n' "$state_lock" >&2
+        exit 1
+    fi
+fi
+if [[ ! -f "$state_lock" || -L "$state_lock" ]]; then
+    printf 'The shared package-state lock was not safely provisioned: %s\n' \
+        "$state_lock" >&2
+    exit 1
+fi
 data_home="${XDG_DATA_HOME:-${HOME}/.local/share}"
 config_home="${XDG_CONFIG_HOME:-${HOME}/.config}"
 if [[ "$HOME" != /* || "$data_home" != /* || "$config_home" != /* ]]; then
@@ -88,7 +118,7 @@ mkdir -p -- "$bash_completion" "$zsh_completion" "$fish_completion" "$man_dir"
 "${venv}/bin/blackforge" completion fish > "${fish_completion}/blackforge.fish"
 install -m 0644 -- "${project_dir}/docs/blackforge.1" "${man_dir}/blackforge.1"
 
-printf '\nBlackForge installed: %s\n' "$launcher"
+printf '\nBlackForge %s installed: %s\n' "$blackforge_release_version" "$launcher"
 case ":${PATH}:" in
     *":${bin_dir}:"*) ;;
     *)

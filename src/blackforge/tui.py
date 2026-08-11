@@ -1,10 +1,19 @@
 from __future__ import annotations
 
-from collections.abc import Iterable
-from dataclasses import dataclass, field
+from collections.abc import Iterable, Sequence
+from dataclasses import dataclass, field, replace
+from pathlib import Path
 from typing import TypeAlias
 
+from .install_center import (
+    InstallCandidate,
+    InstallCenterController,
+    InstallCenterError,
+    InstallCenterStage,
+    InstallCenterState,
+)
 from .models import Tool
+from .operations import OperationOptions
 from .sources import ArchTool
 
 
@@ -349,3 +358,523 @@ def _wrap(value: str, width: int) -> list[str]:
     if current:
         lines.append(current)
     return lines
+
+
+MIN_INSTALL_CENTER_HEIGHT = 24
+MIN_INSTALL_CENTER_WIDTH = 80
+ENTER_KEYS = frozenset({10, 13, 343})
+UP_KEYS = frozenset({259, ord("k")})
+DOWN_KEYS = frozenset({258, ord("j")})
+ESCAPE = 27
+
+HELP_BY_STAGE = {
+    InstallCenterStage.READINESS: "Enter continue  s setup  ? help  q quit",
+    InstallCenterStage.DISCOVER: (
+        "/ search  arrows move  Space select  Enter inspect  f filter  "
+        "c clear  r review"
+    ),
+    InstallCenterStage.INSPECT: "Space select  b back  r review  ? help",
+    InstallCenterStage.REVIEW: "i install  w workspace  e export  b back  q cancel",
+    InstallCenterStage.RESULT: "Enter return to search  q quit",
+}
+
+KEY_BINDINGS = {
+    InstallCenterStage.READINESS: ("enter", "s", "?", "q"),
+    InstallCenterStage.DISCOVER: (
+        "/",
+        "up",
+        "down",
+        "space",
+        "enter",
+        "f",
+        "c",
+        "r",
+        "?",
+        "q",
+    ),
+    InstallCenterStage.INSPECT: ("space", "b", "r", "?", "q"),
+    InstallCenterStage.REVIEW: ("i", "w", "e", "b", "?", "q"),
+    InstallCenterStage.RESULT: ("enter", "?", "q"),
+}
+
+FILTER_OPTIONS = {
+    "source": ("all", "blackarch", "official-arch", "aur-metadata"),
+    "category": ("all",),
+    "installed": ("all", "yes", "no", "unknown"),
+    "available": ("all", "yes", "no", "unknown"),
+    "maintenance": ("all", "current", "stale", "archived", "unknown"),
+}
+
+
+def filter_options(
+    field: str, candidates: Sequence[InstallCandidate]
+) -> tuple[str, ...]:
+    if field == "category":
+        categories = {
+            category for candidate in candidates for category in candidate.categories
+        }
+        return ("all", *sorted(categories))
+    if field not in FILTER_OPTIONS:
+        raise InstallCenterError(f"Unknown filter: {field}")
+    return FILTER_OPTIONS[field]
+
+
+def safe_addstr(
+    screen,
+    row: int,
+    column: int,
+    value: object,
+    attributes: int = 0,
+) -> None:
+    height, width = screen.getmaxyx()
+    if row < 0 or row >= height or column < 0 or column >= width:
+        return
+    text = str(value).replace("\n", " ")
+    limit = max(0, width - column - 1)
+    if not limit:
+        return
+    try:
+        screen.addnstr(row, column, text, limit, attributes)
+    except TypeError:
+        screen.addnstr(row, column, text, limit)
+    except Exception as exc:
+        if exc.__class__.__module__ != "_curses":
+            raise
+
+
+def _boolean_label(value: bool | None) -> str:
+    if value is None:
+        return "unknown"
+    return "yes" if value else "no"
+
+
+def _candidate_at(state: InstallCenterState) -> InstallCandidate | None:
+    if not state.candidates:
+        return None
+    index = min(max(0, state.cursor), len(state.candidates) - 1)
+    return state.candidates[index]
+
+
+def _draw_readiness(screen, state: InstallCenterState) -> None:
+    safe_addstr(screen, 0, 0, "BlackForge Install Center - readiness")
+    if state.readiness is None:
+        safe_addstr(screen, 2, 0, "Readiness has not been checked.")
+        return
+    row = 2
+    for item in state.readiness.items:
+        safe_addstr(
+            screen,
+            row,
+            0,
+            f"[{item.status:<7}] {item.key}: {item.summary}",
+        )
+        row += 1
+    if state.readiness.actions:
+        safe_addstr(screen, row + 1, 0, "Available setup actions:")
+        for number, action in enumerate(state.readiness.actions, start=1):
+            marker = "confirmation required" if action.requires_confirmation else "safe"
+            safe_addstr(
+                screen,
+                row + 1 + number,
+                2,
+                f"{number}. {action.label} ({marker})",
+            )
+
+
+def _draw_discovery(screen, state: InstallCenterState) -> None:
+    safe_addstr(
+        screen,
+        0,
+        0,
+        f"BlackForge Install Center - {len(state.candidates)} results / "
+        f"{len(state.cart.items)} selected",
+    )
+    filters = ", ".join(f"{key}={value}" for key, value in state.filters) or "none"
+    safe_addstr(screen, 1, 0, f"Search: {state.query or '*'} | Filters: {filters}")
+    height, _width = screen.getmaxyx()
+    page_height = max(1, height - 4)
+    start = max(
+        0,
+        min(state.cursor - page_height + 1, len(state.candidates) - page_height),
+    )
+    selected = set(state.cart.references)
+    for row, candidate in enumerate(
+        state.candidates[start : start + page_height], start=2
+    ):
+        index = start + row - 2
+        marker = "[x]" if candidate.identity in selected else "[ ]"
+        pointer = ">" if index == state.cursor else " "
+        safe_addstr(
+            screen,
+            row,
+            0,
+            f"{pointer}{marker} {candidate.identity:<32} "
+            f"installed={_boolean_label(candidate.installed):<7} "
+            f"available={_boolean_label(candidate.available):<7} "
+            f"maintenance={candidate.maintenance_status}",
+        )
+    if not state.candidates:
+        safe_addstr(screen, 3, 0, "No matching reviewed packages or metadata.")
+
+
+def _draw_inspect(screen, state: InstallCenterState) -> None:
+    candidate = next(
+        (
+            item
+            for item in state.candidates
+            if item.identity == state.selected_reference
+        ),
+        None,
+    )
+    safe_addstr(screen, 0, 0, "BlackForge Install Center - package details")
+    if candidate is None:
+        safe_addstr(screen, 2, 0, "The selected package is no longer available.")
+        return
+    rows = (
+        ("Identity", candidate.identity),
+        ("Source", f"{candidate.source}/{candidate.repository}"),
+        ("Version", candidate.version or "unknown"),
+        ("Download size", candidate.download_size_bytes or "unknown"),
+        ("Installed size", candidate.installed_size_bytes or "unknown"),
+        ("Commands", ", ".join(candidate.commands) or "unknown"),
+        ("Categories", ", ".join(candidate.categories) or "unknown"),
+        ("Maintenance", candidate.maintenance_status),
+        ("File evidence", candidate.file_evidence),
+        ("Runtime evidence", candidate.runtime_evidence),
+        ("Health", candidate.health_summary),
+        ("Description", candidate.description),
+    )
+    for row, (label, value) in enumerate(rows, start=2):
+        safe_addstr(screen, row, 0, f"{label}: {value}")
+
+
+def _draw_review(screen, state: InstallCenterState) -> None:
+    safe_addstr(screen, 0, 0, "BlackForge Install Center - reviewed transaction")
+    plan = state.plan
+    if plan is None:
+        safe_addstr(screen, 2, 0, "No reviewed plan is available.")
+        return
+    packages = tuple(getattr(plan, "packages", ()))
+    download = sum(
+        item.download_size_bytes or 0
+        for item in packages
+        if getattr(item, "download_size_bytes", None) is not None
+    )
+    installed = sum(
+        item.installed_size_bytes or 0
+        for item in packages
+        if getattr(item, "installed_size_bytes", None) is not None
+    )
+    dependencies = sorted(
+        {value for item in packages for value in getattr(item, "dependencies", ())}
+    )
+    conflicts = sorted(
+        {value for item in packages for value in getattr(item, "conflicts", ())}
+    )
+    replaces = sorted(
+        {value for item in packages for value in getattr(item, "replaces", ())}
+    )
+    removals = sorted(
+        {value for item in packages for value in getattr(item, "removes", ())}
+    )
+    rows = (
+        ("Requested", ", ".join(plan.requested)),
+        ("Pacman targets", ", ".join(plan.requested_targets)),
+        ("Resolved packages", len(packages)),
+        ("Download bytes", download if packages else "unknown"),
+        ("Installed bytes", installed if packages else "unknown"),
+        ("Dependencies", ", ".join(dependencies) or "none"),
+        ("Conflicts", ", ".join(conflicts) or "none"),
+        ("Replacements", ", ".join(replaces) or "none"),
+        ("Removals", ", ".join(removals) or "none"),
+        (
+            "Snapshot",
+            f"{plan.snapshot.policy}; ready={plan.snapshot.ready}",
+        ),
+        ("Command", " ".join(plan.apply_argv)),
+        ("Warnings", "; ".join(plan.warnings) or "none"),
+        ("Digest", plan.digest),
+    )
+    for row, (label, value) in enumerate(rows, start=2):
+        safe_addstr(screen, row, 0, f"{label}: {value}")
+
+
+def _draw_result(screen, state: InstallCenterState) -> None:
+    safe_addstr(screen, 0, 0, "BlackForge Install Center - result")
+    result = state.result
+    if result is None:
+        safe_addstr(screen, 2, 0, "No result is available.")
+        return
+    safe_addstr(screen, 2, 0, f"Result: {result.kind}")
+    safe_addstr(screen, 3, 0, result.message)
+    if result.path is not None:
+        safe_addstr(screen, 4, 0, f"Path: {result.path}")
+    if result.setup is not None:
+        safe_addstr(screen, 5, 0, f"Setup status: {result.setup.status}")
+    operation = result.operation
+    if operation is not None:
+        safe_addstr(screen, 5, 0, f"Operation status: {operation.status}")
+        if operation.record is not None:
+            safe_addstr(
+                screen,
+                6,
+                0,
+                f"Transaction: {operation.record.transaction_id}",
+            )
+            safe_addstr(screen, 7, 0, f"Phase: {operation.record.phase}")
+            safe_addstr(
+                screen,
+                8,
+                0,
+                f"Actual changes: {len(operation.record.actual_changes)}",
+            )
+            if operation.record.phase in {"diverged", "needs-review"}:
+                safe_addstr(
+                    screen,
+                    9,
+                    0,
+                    "Recovery: inspect transaction history; BlackForge will not guess.",
+                )
+
+
+def _draw_status_line(screen, message: str) -> None:
+    height, _width = screen.getmaxyx()
+    safe_addstr(screen, height - 1, 0, message)
+
+
+INSTALL_CENTER_DRAWERS = {
+    InstallCenterStage.READINESS: _draw_readiness,
+    InstallCenterStage.DISCOVER: _draw_discovery,
+    InstallCenterStage.INSPECT: _draw_inspect,
+    InstallCenterStage.REVIEW: _draw_review,
+    InstallCenterStage.RESULT: _draw_result,
+}
+
+
+def _draw_install_center(screen, state: InstallCenterState) -> None:
+    screen.erase()
+    INSTALL_CENTER_DRAWERS[state.stage](screen, state)
+    _draw_status_line(screen, state.error or HELP_BY_STAGE[state.stage])
+    screen.refresh()
+
+
+def _read_text(screen, label: str) -> str:
+    value: list[str] = []
+    while True:
+        _draw_status_line(screen, f"{label}{''.join(value)}")
+        screen.refresh()
+        key = screen.getch()
+        if key in ENTER_KEYS:
+            return "".join(value).strip()
+        if key in {ESCAPE}:
+            return ""
+        if key in {8, 127, 263}:
+            if value:
+                value.pop()
+        elif 32 <= key <= 126:
+            value.append(chr(key))
+
+
+def _screen_confirmer(screen, prompt: str) -> bool:
+    _draw_status_line(screen, f"{prompt} [y/N]")
+    screen.refresh()
+    return screen.getch() in {ord("y"), ord("Y")}
+
+
+def _set_visible_error(controller: InstallCenterController, message: str) -> None:
+    controller.state = replace(controller.state, error=message)
+
+
+def _handle_readiness_input(
+    screen, controller: InstallCenterController, key: int
+) -> bool:
+    if key in ENTER_KEYS:
+        controller.continue_to_discovery()
+    elif key == ord("s"):
+        report = controller.state.readiness
+        actions = report.actions if report is not None else ()
+        if not actions:
+            _set_visible_error(controller, "No setup action is required")
+        else:
+            selected = actions[0]
+            if len(actions) > 1:
+                raw = _read_text(screen, f"Setup action 1-{len(actions)}: ")
+                try:
+                    selected = actions[int(raw) - 1]
+                except (ValueError, IndexError):
+                    raise InstallCenterError("Invalid setup action number") from None
+            controller.apply_setup(
+                selected.key,
+                lambda prompt: _screen_confirmer(screen, prompt),
+            )
+    elif key in {ord("q"), ESCAPE}:
+        controller.cancel()
+        return True
+    return False
+
+
+def _handle_discovery_input(
+    screen,
+    controller: InstallCenterController,
+    key: int,
+    options: OperationOptions,
+) -> bool:
+    candidate = _candidate_at(controller.state)
+    if key in UP_KEYS:
+        controller.move(-1)
+    elif key in DOWN_KEYS:
+        controller.move(1)
+    elif key == ord("/"):
+        controller.search(_read_text(screen, "Search: "))
+    elif key == ord(" ") and candidate is not None:
+        controller.toggle(candidate.identity)
+    elif key in ENTER_KEYS and candidate is not None:
+        controller.inspect(candidate.identity)
+    elif key == ord("r"):
+        controller.review(options)
+    elif key == ord("f"):
+        field = _read_text(
+            screen,
+            "Filter (source/category/installed/available/maintenance): ",
+        )
+        values = filter_options(field, controller.state.candidates)
+        value = _read_text(screen, f"{field} ({'/'.join(values)}): ")
+        controller.set_filter(field, value)
+    elif key == ord("c"):
+        field = _read_text(screen, "Clear filter: ")
+        controller.clear_filter(field)
+    elif key == ord("F"):
+        expression = _read_text(screen, "Legacy filter field=value: ")
+        if "=" not in expression:
+            raise InstallCenterError("A legacy filter must use field=value")
+        field, value = expression.split("=", maxsplit=1)
+        controller.set_filter(field.strip(), value.strip())
+    elif key in {ord("q"), ESCAPE}:
+        controller.cancel()
+        return True
+    return False
+
+
+def _handle_inspect_input(
+    controller: InstallCenterController,
+    key: int,
+    options: OperationOptions,
+) -> bool:
+    selected = controller.state.selected_reference
+    if key == ord(" ") and selected is not None:
+        controller.toggle(selected)
+    elif key == ord("r"):
+        controller.review(options)
+    elif key in {ord("b"), ESCAPE}:
+        controller.search(controller.state.query)
+    elif key == ord("q"):
+        controller.cancel()
+        return True
+    return False
+
+
+def _handle_review_input(
+    screen,
+    controller: InstallCenterController,
+    key: int,
+    options: OperationOptions,
+) -> bool:
+    if key == ord("i"):
+        controller.install(
+            options,
+            lambda prompt: _screen_confirmer(screen, prompt),
+        )
+        return controller.state.stage is InstallCenterStage.RESULT
+    if key == ord("w"):
+        path = _read_text(screen, "Workspace path: ")
+        if not path:
+            raise InstallCenterError("A workspace path is required")
+        controller.save_workspace(Path(path))
+        return True
+    if key == ord("e"):
+        path = _read_text(screen, "Plan export path: ")
+        if not path:
+            raise InstallCenterError("A plan export path is required")
+        controller.export_plan(Path(path))
+        return True
+    if key in {ord("b"), ESCAPE}:
+        controller.search(controller.state.query)
+    elif key == ord("q"):
+        controller.cancel()
+        return True
+    return False
+
+
+def _handle_result_input(
+    controller: InstallCenterController, key: int
+) -> bool:
+    if key in {ord("q"), ESCAPE}:
+        return True
+    if key in ENTER_KEYS:
+        controller.search(controller.state.query)
+    return False
+
+
+def run_install_center(
+    controller: InstallCenterController,
+    screen_factory=None,
+) -> InstallCenterState:
+    """Run the goal-complete Install Center without putting logic in curses."""
+
+    if screen_factory is None:
+        try:
+            import curses
+        except ImportError as exc:
+            raise TuiError(
+                "The full-screen interface requires curses on Linux; use "
+                "`blackforge search` and `blackforge install` instead"
+            ) from exc
+        screen_factory = curses.wrapper
+    options = OperationOptions()
+
+    def application(screen) -> InstallCenterState:
+        height, width = screen.getmaxyx()
+        if height < MIN_INSTALL_CENTER_HEIGHT or width < MIN_INSTALL_CENTER_WIDTH:
+            raise TuiError(
+                "The Install Center needs an 80x24 terminal; use `blackforge search` "
+                "and `blackforge install` in this terminal"
+            )
+        try:
+            screen.keypad(True)
+        except AttributeError:
+            pass
+        controller.start()
+        while True:
+            _draw_install_center(screen, controller.state)
+            key = screen.getch()
+            try:
+                if controller.state.stage is InstallCenterStage.READINESS:
+                    done = _handle_readiness_input(screen, controller, key)
+                elif controller.state.stage is InstallCenterStage.DISCOVER:
+                    done = _handle_discovery_input(
+                        screen, controller, key, options
+                    )
+                elif controller.state.stage is InstallCenterStage.INSPECT:
+                    done = _handle_inspect_input(controller, key, options)
+                elif controller.state.stage is InstallCenterStage.REVIEW:
+                    done = _handle_review_input(screen, controller, key, options)
+                else:
+                    done = _handle_result_input(controller, key)
+            except InstallCenterError as exc:
+                _set_visible_error(controller, str(exc))
+                done = False
+            if done:
+                _draw_install_center(screen, controller.state)
+                return controller.state
+
+    try:
+        return screen_factory(application)
+    except TuiError:
+        raise
+    except Exception as exc:
+        if exc.__class__.__module__ == "_curses":
+            raise TuiError(
+                "Unable to open the Install Center; use `blackforge search` and "
+                "`blackforge install` instead"
+            ) from exc
+        raise

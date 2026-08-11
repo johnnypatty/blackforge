@@ -31,6 +31,9 @@ def main() -> int:
         json.dumps(preset_index, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
     catalog = json.loads((ROOT / "src/blackforge/data/tools.json").read_text(encoding="utf-8"))
+    arch_catalog = json.loads(
+        (ROOT / "src/blackforge/data/arch_tools.json").read_text(encoding="utf-8")
+    )
     maintenance = json.loads(
         (ROOT / "src/blackforge/data/maintenance.json").read_text(encoding="utf-8")
     )
@@ -41,6 +44,8 @@ def main() -> int:
         counts[status if status in counts else "unknown"] += 1
     meta = {
         "catalog_tools": len(catalog.get("tools", [])),
+        "reviewed_arch_tools": len(arch_catalog.get("tools", [])),
+        "release": "0.6.0",
         "maintenance": counts,
         "community_presets": len(preset_index.get("presets", [])),
     }
