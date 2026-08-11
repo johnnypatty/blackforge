@@ -27,6 +27,7 @@ from .catalog import (
     load_catalog,
     resolve_names,
 )
+from .commands import CliUsageError
 from .community import (
     CommunityPresetError,
     bundled_community_presets,
@@ -52,6 +53,15 @@ from .environment import (
 )
 from .health import audit_repository_snapshot, audit_tools
 from .history import HistoryError, HistoryStore, make_history_record, plan_undo
+from .install_center import (
+    InstallCandidate,
+    InstallCenterController,
+    InstallCenterServices,
+    ReadinessReport,
+    SetupAction,
+    SetupOutcome,
+    probe_readiness,
+)
 from .integrations import packagekit_status, write_systemd_units
 from .lockfiles import (
     LockfileError,
@@ -69,6 +79,13 @@ from .mirrors import (
     list_mirrors,
     recommend_mirror,
     test_mirrors,
+)
+from .operations import (
+    OperationOptions,
+    PackageStateLock,
+    execute_operation,
+    prepare_operation,
+    render_confirmation,
 )
 from .output import command_preview, emit_json, error, table
 from .planner import PlannerError, plan_install, plan_remove, plan_upgrade
@@ -89,21 +106,28 @@ from .snapshots import (
 )
 from .sources import (
     ArchTool,
+    InstallReferenceResolver,
+    InstallSource,
     SourceError,
+    SourceQualifiedReference,
     bundled_arch_catalog,
     is_curated_arch_tool,
     list_arch_tools,
     resolve_arch_tool,
 )
-from .storage import atomic_write_json, atomic_write_text
+from .storage import atomic_write_json, atomic_write_json_durable, atomic_write_text
 from .transactions import TransactionError, TransactionJournal
-from .tui import TuiError, TuiMetadata, run_tui
+from .tui import TuiError, TuiMetadata, run_install_center
 from .updates import UpdateError, compare_catalogs, read_report, save_report
 from .workspaces import (
     WORKSPACE_FILENAME,
+    WorkspaceApplyServices,
     WorkspaceError,
+    apply_workspace,
+    apply_workspace_migration,
     build_workspace_manifest,
     create_workspace,
+    plan_workspace_migration,
     read_workspace,
     workspace_artifact_path,
     workspace_targets,
@@ -132,8 +156,37 @@ def _retry_count(value: str) -> int:
     return result
 
 
+class _BlackForgeArgumentParser(argparse.ArgumentParser):
+    def error(self, message: str) -> None:
+        raise CliUsageError(message=message, usage=self.format_usage())
+
+
+class _BlackForgeRootParser(_BlackForgeArgumentParser):
+    def format_help(self) -> str:
+        return (
+            "usage: blackforge [GLOBAL OPTIONS] COMMAND ...\n\n"
+            "Safely discover, review, install, and manage Arch security tools.\n\n"
+            "commands:\n"
+            "  setup      check readiness and perform separately confirmed setup\n"
+            "  search     discover reviewed packages and metadata\n"
+            "  show       inspect one source-qualified package\n"
+            "  install    review and install signed packages\n"
+            "  remove     review and remove installed packages\n"
+            "  update     update packages, repositories, catalog, or BlackForge\n"
+            "  status     inspect system, package, maintenance, or security state\n"
+            "  workspace  create and apply reproducible tool workspaces\n"
+            "  history    inspect transactions and recovery guidance\n"
+            "  tui        open the guided full-screen Install Center\n\n"
+            "global options:\n"
+            "  -h, --help  show help   --version  show version   --json  JSON output\n"
+            "  --dry-run   validate and preview without writes   -y, --yes  confirm\n"
+            "  --catalog PATH  use a catalog file   --no-color  disable color\n\n"
+            "Use `blackforge COMMAND --help` for command options and examples.\n"
+        )
+
+
 def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
+    parser = _BlackForgeRootParser(
         prog="blackforge",
         description="Navigate and manage the official BlackArch tool repository.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -164,7 +217,16 @@ def _parser() -> argparse.ArgumentParser:
         action="store_true",
         help="skip confirmation and pass --noconfirm to pacman",
     )
-    commands = parser.add_subparsers(dest="command", metavar="COMMAND")
+    parser.add_argument(
+        "--no-color",
+        action="store_true",
+        help="disable terminal color",
+    )
+    commands = parser.add_subparsers(
+        dest="command",
+        metavar="COMMAND",
+        parser_class=_BlackForgeArgumentParser,
+    )
 
     help_command = commands.add_parser(
         "help",
@@ -195,6 +257,12 @@ def _parser() -> argparse.ArgumentParser:
     setup = commands.add_parser(
         "setup",
         help="enable and initialize the official BlackArch repository",
+    )
+    setup.add_argument(
+        "setup_command",
+        nargs="?",
+        choices=("check", "repair", "repository", "completions"),
+        help="readiness/setup scope (default: repository)",
     )
     setup.add_argument(
         "--strap-sha256",
@@ -244,13 +312,28 @@ def _parser() -> argparse.ArgumentParser:
     search = commands.add_parser(
         "search", help="search names, descriptions, and categories"
     )
-    search.add_argument("query", nargs="+", help="one or more search terms")
+    search.add_argument("query", nargs="*", help="zero or more search terms")
     search.add_argument("--category", help="restrict results to one category")
     search.add_argument(
         "--source",
-        choices=("all", "blackarch", "arch"),
+        choices=("all", "blackarch", "arch", "official-arch", "aur-metadata"),
         default="all",
         help="select BlackArch, curated official Arch, or both",
+    )
+    search.add_argument(
+        "--installed",
+        choices=("all", "yes", "no", "unknown"),
+        default="all",
+    )
+    search.add_argument(
+        "--available",
+        choices=("all", "yes", "no", "unknown"),
+        default="all",
+    )
+    search.add_argument(
+        "--maintenance",
+        choices=("all", "current", "stale", "archived", "unknown"),
+        default="all",
     )
     search.add_argument(
         "--limit",
@@ -357,6 +440,17 @@ def _parser() -> argparse.ArgumentParser:
         action="store_true",
         help="create a Snapper snapshot immediately before installation",
     )
+    install.add_argument(
+        "--stage-downloads",
+        action="store_true",
+        help="download and verify packages before the final drift check",
+    )
+    install.add_argument(
+        "--snapshot-policy",
+        choices=("off", "optional", "required"),
+        default=None,
+        help="bind an explicit snapshot policy into the reviewed plan",
+    )
 
     remove = commands.add_parser(
         "remove",
@@ -373,6 +467,12 @@ def _parser() -> argparse.ArgumentParser:
         action="store_true",
         help="also remove now-unused dependencies and config backups (-Rns)",
     )
+    remove.add_argument(
+        "--snapshot-policy",
+        choices=("off", "optional", "required"),
+        default="off",
+        help="bind an explicit snapshot policy into the reviewed plan",
+    )
 
     upgrade = commands.add_parser(
         "upgrade", help="upgrade the system or selected packages"
@@ -387,6 +487,32 @@ def _parser() -> argparse.ArgumentParser:
         action="store_true",
         help="create a Snapper snapshot immediately before upgrading",
     )
+
+    update = commands.add_parser(
+        "update",
+        help="update packages, repositories, catalog metadata, or BlackForge",
+    )
+    update_commands = update.add_subparsers(dest="update_command", required=True)
+    update_packages = update_commands.add_parser(
+        "packages", help="upgrade packages using already synchronized databases"
+    )
+    update_packages.add_argument("names", nargs="*")
+    update_packages.add_argument(
+        "--snapshot-policy",
+        choices=("off", "optional", "required"),
+        default="off",
+    )
+    update_commands.add_parser(
+        "repositories",
+        help="separately confirm and record a pacman database refresh",
+    )
+    update_catalog = update_commands.add_parser(
+        "catalog", help="refresh BlackForge website/tool metadata only"
+    )
+    update_catalog.add_argument("--url", default=CATALOG_URL)
+    update_catalog.add_argument("--output", type=Path)
+    update_app = update_commands.add_parser("app", help="check or update BlackForge")
+    update_app.add_argument("--apply", action="store_true")
 
     repo = commands.add_parser(
         "repo", help="inspect or enable the official BlackArch repository"
@@ -872,6 +998,11 @@ def _parser() -> argparse.ArgumentParser:
     workspace_apply.add_argument(
         "--apply", action="store_true", help="install after review; plan-only by default"
     )
+    workspace_migrate = workspace_commands.add_parser(
+        "migrate",
+        help="preview and explicitly migrate a schema-v1 workspace",
+    )
+    workspace_migrate.add_argument("path", type=Path)
     return parser
 
 
@@ -884,7 +1015,14 @@ def _confirm(prompt: str) -> bool:
 
 def _normalize_global_options(argv: Sequence[str]) -> list[str]:
     values = list(argv)
-    global_flags = {"--json", "--dry-run", "-y", "--yes"}
+    global_flags = {
+        "--json",
+        "--dry-run",
+        "-y",
+        "--yes",
+        "--no-color",
+        "--version",
+    }
     hoisted: list[str] = []
     remaining: list[str] = []
     index = 0
@@ -1086,9 +1224,220 @@ def _build_tui_metadata(
     return result
 
 
+def _build_install_center_controller(
+    catalog: Catalog,
+    backend: PacmanBackend,
+) -> InstallCenterController:
+    arch_catalog = bundled_arch_catalog()
+
+    def readiness() -> ReadinessReport:
+        return probe_readiness(backend)
+
+    def apply_setup(action: SetupAction, confirmer) -> SetupOutcome:
+        if action.key != "enable-blackarch":
+            raise TuiError(f"Unsupported setup action: {action.key}")
+        if backend.repo_enabled:
+            return SetupOutcome(action.key, "unchanged", "BlackArch is already enabled")
+        backend.require_supported()
+        script, digest, _sha1, checksum_matched = backend.download_strap()
+        try:
+            if not checksum_matched:
+                raise BackendError("The official BlackArch strap checksum did not match")
+            prompt = (
+                "Enable the official BlackArch repository using verified strap.sh "
+                f"SHA-256 {digest}?"
+            )
+            if action.requires_confirmation and not confirmer(prompt):
+                return SetupOutcome(action.key, "cancelled", "Setup cancelled")
+            result = backend.enable_repo(script)
+            if result.returncode != 0:
+                detail = result.stderr.strip() or result.stdout.strip()
+                return SetupOutcome(
+                    action.key,
+                    "failed",
+                    detail or f"Setup exited with status {result.returncode}",
+                )
+            return SetupOutcome(
+                action.key,
+                "completed",
+                "The official BlackArch repository is now enabled",
+            )
+        finally:
+            try:
+                script.unlink()
+            except OSError:
+                pass
+
+    def search(
+        query: str,
+        filters: dict[str, str],
+    ) -> tuple[InstallCandidate, ...]:
+        installed: dict[str, str] | None = None
+        available: dict[str, str] | None = None
+        if backend.supported:
+            try:
+                installed = backend.installed_packages()
+                available = backend.available_packages()
+            except BackendError:
+                installed = None
+                available = None
+        maintenance = load_bundled_maintenance(required=True)
+        terms = query.casefold().split()
+        candidates: list[InstallCandidate] = []
+        for tool in catalog.tools:
+            reference = SourceQualifiedReference(
+                InstallSource.BLACKARCH,
+                "blackarch",
+                tool.name,
+            )
+            evidence = maintenance.for_tool(tool.name)
+            available_state = (
+                None
+                if available is None or not backend.repo_enabled
+                else tool.name in available
+            )
+            candidates.append(
+                InstallCandidate(
+                    identity=reference.identity,
+                    install_ref=reference,
+                    name=tool.name,
+                    source="blackarch",
+                    repository="blackarch",
+                    description=tool.description,
+                    categories=(tool.category,),
+                    commands=(),
+                    version=tool.version or None,
+                    download_size_bytes=None,
+                    installed_size_bytes=None,
+                    installed=None if installed is None else tool.name in installed,
+                    available=available_state,
+                    maintenance_group=evidence.top_group,
+                    maintenance_status=evidence.status.value,
+                    file_evidence="Package file list is collected during planning",
+                    runtime_evidence="Security tools are never executed by BlackForge",
+                    health_summary=(
+                        "Catalog and upstream-maintenance metadata only; runtime "
+                        "compatibility is not claimed"
+                    ),
+                    installable=True,
+                )
+            )
+        for tool in arch_catalog.tools:
+            reference = SourceQualifiedReference(
+                InstallSource.OFFICIAL_ARCH,
+                tool.repository,
+                tool.name,
+            )
+            candidates.append(
+                InstallCandidate(
+                    identity=reference.identity,
+                    install_ref=reference,
+                    name=tool.name,
+                    source="official-arch",
+                    repository=tool.repository,
+                    description=tool.description,
+                    categories=tool.categories,
+                    commands=tool.commands,
+                    version=tool.version,
+                    download_size_bytes=None,
+                    installed_size_bytes=None,
+                    installed=None if installed is None else tool.name in installed,
+                    available=None if available is None else tool.name in available,
+                    maintenance_group="current",
+                    maintenance_status="current",
+                    file_evidence=(
+                        "Reviewed official Arch package metadata; the exact file list "
+                        "is collected during planning"
+                    ),
+                    runtime_evidence="Security tools are never executed by BlackForge",
+                    health_summary=(
+                        "Signed reviewed package metadata; runtime compatibility is "
+                        "not claimed"
+                    ),
+                    installable=True,
+                )
+            )
+
+        def matches(candidate: InstallCandidate) -> bool:
+            searchable = " ".join(
+                (
+                    candidate.identity,
+                    candidate.name,
+                    candidate.description,
+                    *candidate.categories,
+                )
+            ).casefold()
+            if terms and not all(term in searchable for term in terms):
+                return False
+            if filters.get("source") not in {None, candidate.source}:
+                return False
+            if filters.get("category") not in {None, *candidate.categories}:
+                return False
+            for field in ("installed", "available"):
+                expected = filters.get(field)
+                if expected is not None:
+                    actual = _boolean_filter(getattr(candidate, field))
+                    if actual != expected:
+                        return False
+            return filters.get("maintenance") in {
+                None,
+                candidate.maintenance_status,
+            }
+
+        return tuple(
+            sorted(
+                (candidate for candidate in candidates if matches(candidate)),
+                key=lambda item: item.identity,
+            )
+        )
+
+    def save_workspace(
+        path: Path,
+        items: Sequence[SourceQualifiedReference],
+        force: bool,
+    ):
+        return create_workspace(
+            path,
+            [item.identity for item in items],
+            force=force,
+            blackarch=catalog,
+            arch=arch_catalog,
+        )
+
+    def export_plan(path: Path, plan) -> Path:
+        destination = path.absolute()
+        atomic_write_json_durable(destination, plan.to_dict())
+        return destination
+
+    resolver = InstallReferenceResolver(blackarch=catalog, arch=arch_catalog)
+
+    return InstallCenterController(
+        InstallCenterServices(
+            backend=backend,
+            journal=TransactionJournal(),
+            readiness=readiness,
+            apply_setup=apply_setup,
+            search=search,
+            save_workspace=save_workspace,
+            export_plan=export_plan,
+            resolve_reference=lambda identity: resolver.resolve_many((identity,))[0],
+        )
+    )
+
+
+def _boolean_filter(value: bool | None) -> str:
+    return "unknown" if value is None else "yes" if value else "no"
+
+
 def _resolve_package_target(catalog: Catalog, reference: str) -> str:
-    if reference.startswith("blackarch:"):
-        reference = reference.removeprefix("blackarch:")
+    if reference.startswith(("blackarch:", "arch:")):
+        try:
+            return InstallReferenceResolver(
+                blackarch=catalog,
+                arch=bundled_arch_catalog(),
+            ).resolve_many((reference,))[0].package_target
+        except SourceError as exc:
+            raise CatalogError(str(exc)) from exc
     if reference in catalog.by_name:
         return reference
     try:
@@ -1194,6 +1543,45 @@ def _target_ref(target: str) -> str:
     return f"arch:{_target_name(target)}" if "/" in target else f"blackarch:{target}"
 
 
+def _v2_reference(target: str) -> str:
+    if target.startswith(("arch:", "blackarch:")):
+        return target
+    if target.startswith("blackarch/"):
+        return f"blackarch:{target.removeprefix('blackarch/')}"
+    if "/" in target:
+        return f"arch:{target}"
+    arch_tool = bundled_arch_catalog().by_name.get(target)
+    blackarch_tool = bundled_catalog().by_name.get(target)
+    if arch_tool and blackarch_tool:
+        raise BackendError(
+            f"Bare package name {target!r} is ambiguous; qualify its source"
+        )
+    if arch_tool:
+        return arch_tool.id
+    return f"blackarch:{target}"
+
+
+def _requires_blackarch(targets: Sequence[str]) -> bool:
+    return any(
+        "/" not in target or target.startswith("blackarch/") for target in targets
+    )
+
+
+def _supports_plan_v2(backend: object) -> bool:
+    return all(
+        callable(getattr(backend, name, None))
+        for name in (
+            "resolve_references",
+            "operation_targets",
+            "plan_evidence",
+            "state_fingerprint",
+            "require_signature_policy",
+            "transaction_argv",
+            "apply_transaction",
+        )
+    )
+
+
 def _operation_versions(
     installed: dict[str, str],
     targets: Sequence[str],
@@ -1210,7 +1598,58 @@ def _recorded_package_operation(
     execute,
     *,
     retries: int = 0,
+    purge: bool = False,
+    snapshot_policy: str = "off",
 ) -> int:
+    if isinstance(backend, PacmanBackend):
+        if retries > 2:
+            raise BackendError("--retries cannot exceed 2 in the safe transaction path")
+        operation = {
+            "environment-import": "install",
+            "install": "install",
+            "remove": "remove",
+            "undo": "remove",
+            "upgrade": "upgrade",
+        }.get(action)
+        if operation is None:
+            raise BackendError(f"Unsupported package transaction action: {action}")
+        options = OperationOptions(
+            assume_yes=True,
+            stage_downloads=retries > 0,
+            snapshot_policy=snapshot_policy,
+            purge=purge,
+            max_download_attempts=retries + 1,
+        )
+        references = [_v2_reference(target) for target in targets]
+        plan = prepare_operation(operation, references, backend, options)
+        outcome = execute_operation(
+            plan,
+            backend,
+            TransactionJournal(),
+            options,
+            confirmer=lambda _prompt: True,
+        )
+        if outcome.status == "completed" and outcome.record is not None:
+            try:
+                HistoryStore().append(
+                    make_history_record(
+                        outcome.record.transaction_id,
+                        action,
+                        _operation_versions(dict(outcome.record.installed_before), targets),
+                        _operation_versions(dict(outcome.record.installed_after), targets),
+                    )
+                )
+            except HistoryError as exc:
+                print(
+                    "Warning: package operation succeeded but history was not saved: "
+                    f"{exc}"
+                )
+            return 0
+        if outcome.status in {"drifted", "diverged", "needs-review"}:
+            return 3
+        if outcome.record and outcome.record.result.returncode is not None:
+            return outcome.record.result.returncode
+        return 1
     if retries > 9:
         raise BackendError("--retries cannot exceed 9")
     before = backend.installed_packages()
@@ -1273,11 +1712,171 @@ def _recorded_package_operation(
     return 0
 
 
+def _operation_result_exit_code(outcome) -> int:
+    if outcome.status in {"completed", "preview", "cancelled"}:
+        return 0
+    if outcome.status in {"drifted", "diverged", "needs-review"}:
+        return 1
+    if outcome.record and outcome.record.result.returncode is not None:
+        return 0 if outcome.record.result.returncode == 0 else 1
+    return 1
+
+
+def _display_plan_v2(plan, *, as_json: bool) -> None:
+    if as_json:
+        emit_json(plan.to_dict())
+        return
+    table(
+        ["Plan", "Value"],
+        (
+            ("operation", plan.operation),
+            ("requested", len(plan.requested)),
+            ("resolved", len(plan.packages)),
+            ("snapshot", plan.snapshot.policy),
+            ("staged downloads", plan.stage_downloads),
+            ("command", command_preview(plan.apply_argv)),
+            ("digest", plan.digest),
+        ),
+    )
+    for warning in plan.warnings:
+        print(f"Warning: {warning}")
+
+
+def _execute_primary_plan(
+    operation: str,
+    references: Sequence[str],
+    backend: PacmanBackend,
+    options: OperationOptions,
+    *,
+    as_json: bool,
+) -> int:
+    plan = prepare_operation(operation, references, backend, options)
+    if not as_json or options.dry_run:
+        _display_plan_v2(plan, as_json=as_json)
+    if options.dry_run:
+        return 0
+    outcome = execute_operation(
+        plan,
+        backend,
+        TransactionJournal(),
+        options,
+        confirmer=_confirm,
+    )
+    if as_json:
+        payload: dict[str, object] = {
+            "status": outcome.status,
+            "plan_schema": plan.schema_version,
+            "plan_digest": plan.digest,
+        }
+        if outcome.record is not None:
+            payload.update(
+                {
+                    "transaction_id": outcome.record.transaction_id,
+                    "transaction_phase": outcome.record.phase,
+                    "actual_changes": [
+                        change.to_dict() for change in outcome.record.actual_changes
+                    ],
+                }
+            )
+        if outcome.drift is not None:
+            payload["drift"] = {
+                "confirmed_digest": plan.digest,
+                "current_digest": (
+                    outcome.current_plan.digest if outcome.current_plan else None
+                ),
+                "changed_fields": list(outcome.drift.changed_fields),
+            }
+        emit_json(payload)
+    elif outcome.status != "completed":
+        print(f"Operation result: {outcome.status}")
+    return _operation_result_exit_code(outcome)
+
+
+def _run_primary_update(
+    args: argparse.Namespace,
+    catalog: Catalog,
+    backend: PacmanBackend,
+) -> int:
+    if args.update_command == "catalog":
+        refreshed = download_catalog(args.url)
+        destination = args.output or default_cache_path()
+        if not args.dry_run:
+            refreshed.write(destination)
+        payload = {
+            "operation": "catalog-update",
+            "path": str(destination),
+            "tools": len(refreshed.tools),
+            "saved": not args.dry_run,
+        }
+        emit_json(payload) if args.json else table(["Field", "Value"], payload.items())
+        return 0
+    if args.update_command == "app":
+        release = check_latest()
+        if not args.apply or args.dry_run:
+            emit_json(release.to_dict()) if args.json else table(
+                ["Field", "Value"], release.to_dict().items()
+            )
+            return 0
+        if not args.yes and not _confirm(
+            f"Update BlackForge {__version__} to {release.version}?"
+        ):
+            return 0
+        print(apply_release(release))
+        return 0
+    backend.require_supported()
+    if args.update_command == "repositories":
+        return _execute_primary_plan(
+            "refresh",
+            (),
+            backend,
+            OperationOptions(dry_run=args.dry_run, assume_yes=args.yes),
+            as_json=args.json,
+        )
+    targets = _resolve_package_targets(catalog, args.names) if args.names else []
+    references = [_v2_reference(target) for target in targets]
+    return _execute_primary_plan(
+        "upgrade",
+        references,
+        backend,
+        OperationOptions(
+            dry_run=args.dry_run,
+            assume_yes=args.yes,
+            snapshot_policy=args.snapshot_policy,
+        ),
+        as_json=args.json,
+    )
+
+
 def _run_install(
     args: argparse.Namespace, catalog: Catalog, backend: PacmanBackend
 ) -> int:
     names = _select_package_targets(args, catalog)
-    needs_blackarch = any("/" not in name for name in names)
+    needs_blackarch = _requires_blackarch(names)
+    can_prepare_v2 = (
+        _supports_plan_v2(backend)
+        and backend.supported
+        and (not needs_blackarch or backend.repo_enabled)
+    )
+    if can_prepare_v2:
+        return _execute_primary_plan(
+            "install",
+            [_v2_reference(name) for name in names],
+            backend,
+            OperationOptions(
+                dry_run=args.dry_run,
+                assume_yes=args.yes,
+                stage_downloads=(
+                    bool(getattr(args, "stage_downloads", False))
+                    or getattr(args, "retries", 0) > 0
+                ),
+                snapshot_policy=(
+                    getattr(args, "snapshot_policy", None)
+                    or ("required" if getattr(args, "snapshot", False) else "off")
+                ),
+                max_download_attempts=min(3, getattr(args, "retries", 0) + 1),
+            ),
+            as_json=args.json,
+        )
     planning_backend = (
         backend
         if backend.supported and (not needs_blackarch or backend.repo_enabled)
@@ -1287,7 +1886,7 @@ def _run_install(
     if args.dry_run:
         setup_required = (
             getattr(args, "setup_repo", False)
-            and any("/" not in name for name in names)
+            and _requires_blackarch(names)
             and not backend.repo_enabled
         )
         if args.json:
@@ -1313,6 +1912,8 @@ def _run_install(
             setup_result = _repo_enable(setup_args, backend)
             if setup_result != 0:
                 return setup_result
+            args.setup_repo = False
+            return _run_install(args, catalog, backend)
         else:
             raise BackendError(
                 "The [blackarch] repository is not enabled. Run `blackforge setup` "
@@ -1323,23 +1924,31 @@ def _run_install(
     if not args.yes and not _confirm(f"Install {len(names)} package(s) with pacman?"):
         print("Cancelled.")
         return 1
-    _maybe_create_transaction_snapshot(args, "BlackForge package installation")
     return _recorded_package_operation(
         backend,
         "install",
         names,
         lambda: backend.install(names),
         retries=getattr(args, "retries", 0),
+        snapshot_policy=(
+            getattr(args, "snapshot_policy", None)
+            or ("required" if getattr(args, "snapshot", False) else "off")
+        ),
     )
 
 
 def _workspace_payload(root: Path) -> dict[str, object]:
     manifest = read_workspace(root)
-    return {
-        **manifest.to_dict(),
-        "path": str(root.resolve()),
-        "manifest": str(root.resolve() / "blackforge.workspace.json"),
-    }
+    payload = manifest.to_dict()
+    payload.setdefault("packages", list(manifest.packages))
+    payload.setdefault("preset", manifest.preset)
+    payload.update(
+        {
+            "path": str(root.resolve()),
+            "manifest": str(root.resolve() / "blackforge.workspace.json"),
+        }
+    )
+    return payload
 
 
 def _handle_workspace(args: argparse.Namespace, backend: PacmanBackend) -> int:
@@ -1357,6 +1966,8 @@ def _handle_workspace(args: argparse.Namespace, backend: PacmanBackend) -> int:
             )
             payload = {
                 **manifest.to_dict(),
+                "packages": list(manifest.packages),
+                "preset": manifest.preset,
                 "operation": "workspace-create",
                 "path": str(root),
                 "saved": False,
@@ -1372,6 +1983,41 @@ def _handle_workspace(args: argparse.Namespace, backend: PacmanBackend) -> int:
         )
         payload = _workspace_payload(root)
         emit_json(payload) if args.json else print(f"Created workspace: {root}")
+        return 0
+
+    if args.workspace_command == "migrate":
+        migration = plan_workspace_migration(root)
+        payload = {
+            "operation": "workspace-migrate",
+            "path": str(root),
+            "source_sha256": migration.source_sha256,
+            "changed_fields": list(migration.changed_fields),
+            "before": migration.before.to_dict(),
+            "after": migration.after.to_dict(),
+            "applied": False,
+        }
+        if args.dry_run:
+            emit_json(payload) if args.json else table(
+                ["Field", "Value"],
+                (
+                    ("Workspace", root),
+                    ("Source SHA-256", migration.source_sha256),
+                    ("Changed fields", ", ".join(migration.changed_fields)),
+                    ("New schema", migration.after.schema_version),
+                    ("Snapshot policy", migration.after.snapshot_policy),
+                    ("Applied", False),
+                ),
+            )
+            return 0
+        if not args.yes and not _confirm(
+            f"Migrate workspace {root} from schema 1 to schema 2?"
+        ):
+            print("Cancelled.")
+            return 0
+        migrated = apply_workspace_migration(root, migration)
+        payload["after"] = migrated.to_dict()
+        payload["applied"] = True
+        emit_json(payload) if args.json else print(f"Migrated workspace: {root}")
         return 0
 
     manifest = read_workspace(root)
@@ -1410,14 +2056,14 @@ def _handle_workspace(args: argparse.Namespace, backend: PacmanBackend) -> int:
         return 0 if result["matches"] else 3
 
     targets = list(workspace_targets(manifest))
-    needs_blackarch = any("/" not in target for target in targets)
+    needs_blackarch = _requires_blackarch(targets)
     planning_backend = (
         backend
         if backend.supported and (not needs_blackarch or backend.repo_enabled)
         else None
     )
     plan = plan_install(targets, backend=planning_backend, assume_yes=args.yes)
-    if args.workspace_command == "plan" or not args.apply or args.dry_run:
+    if args.workspace_command == "plan" or args.dry_run:
         _display_plan(plan, args.json)
         return 0
 
@@ -1426,6 +2072,62 @@ def _handle_workspace(args: argparse.Namespace, backend: PacmanBackend) -> int:
         raise BackendError(
             "The [blackarch] repository is not enabled. Run `blackforge setup` first."
         )
+    if _supports_plan_v2(backend) and shutil.which("pacman") is not None:
+        lock_cache: dict[str, object] = {}
+        names = [target.rsplit("/", 1)[-1] for target in targets]
+
+        def build_lock_artifact(_operation):
+            value = create_lock(backend, names)
+            lock_cache.clear()
+            lock_cache.update(value)
+            return value
+
+        def build_sbom_artifact(_operation, format_name: str):
+            value = lock_cache or build_lock_artifact(_operation)
+            return sbom_from_lock(value, format_name)
+
+        outcome = apply_workspace(
+            root,
+            services=WorkspaceApplyServices(
+                backend=backend,
+                journal=TransactionJournal(),
+                state_lock=PackageStateLock(
+                    OperationOptions().state_lock_path
+                ),
+                build_lock=build_lock_artifact,
+                build_cyclonedx=lambda operation: build_sbom_artifact(
+                    operation, "cyclonedx"
+                ),
+                build_spdx=lambda operation, workspace: (
+                    build_sbom_artifact(operation, "spdx")
+                    if workspace.artifacts.spdx_sbom is not None
+                    else None
+                ),
+            ),
+            options=OperationOptions(
+                assume_yes=args.yes,
+                snapshot_policy={
+                    "when-available": "optional",
+                    "optional": "optional",
+                    "required": "required",
+                }.get(manifest.snapshot_policy, "off"),
+            ),
+            confirmer=_confirm,
+        )
+        if outcome.status != "completed":
+            return _operation_result_exit_code(outcome)
+        loaded = read_workspace(root)
+        payload = {
+            "operation": "workspace-apply",
+            "packages": len(targets),
+            "plan_schema": outcome.plan.schema_version,
+            "plan_digest": outcome.plan.digest,
+            "transaction_phase": outcome.record.phase if outcome.record else None,
+            "lockfile": str(workspace_artifact_path(root, loaded.lockfile)),
+            "sbom": str(workspace_artifact_path(root, loaded.sbom)),
+        }
+        emit_json(payload) if args.json else table(["Artifact", "Path"], payload.items())
+        return 0
     if not args.json:
         _display_plan(plan, False)
     if not args.yes and not _confirm(
@@ -1433,18 +2135,16 @@ def _handle_workspace(args: argparse.Namespace, backend: PacmanBackend) -> int:
     ):
         print("Cancelled.")
         return 1
-    if manifest.snapshot_policy == "when-available":
-        status = snapshot_status()
-        if status.ready:
-            create_snapshot(
-                f"BlackForge workspace: {manifest.name}",
-                apply=True,
-            )
     result = _recorded_package_operation(
         backend,
         "install",
         targets,
         lambda: backend.install(targets),
+        snapshot_policy={
+            "when-available": "optional",
+            "optional": "optional",
+            "required": "required",
+        }.get(manifest.snapshot_policy, "off"),
     )
     if result != 0:
         return result
@@ -1844,56 +2544,71 @@ def _handle_resume(args: argparse.Namespace, backend: PacmanBackend) -> int:
         return 0 if metadata.can_resume else 3
     backend.require_supported()
     targets = [_ref_target(ref) for ref in metadata.remaining_packages]
-    before = backend.installed_packages()
+    operation = {
+        "environment-import": "install",
+        "install": "install",
+        "remove": "remove",
+        "undo": "remove",
+        "upgrade": "upgrade",
+    }.get(failed.action)
+    if operation is None:
+        raise TransactionError(
+            f"Automatic resume is unsupported for {failed.action!r}"
+        )
+    references = [_v2_reference(target) for target in targets]
+    options = OperationOptions(
+        assume_yes=True,
+        max_download_attempts=1,
+    )
+    plan = prepare_operation(operation, references, backend, options)
+    _display_plan_v2(plan, as_json=False)
+    if not getattr(args, "yes", False) and not _confirm(render_confirmation(plan)):
+        print("Cancelled.")
+        return 1
     pending = journal.resume(failed.transaction_id)
     try:
-        if pending.action in {"install", "environment-import"}:
-            result = backend.install(targets)
-        elif pending.action in {"remove", "undo"}:
-            result = backend.remove([_target_name(target) for target in targets])
-        elif pending.action == "upgrade":
-            result = backend.upgrade(targets)
-        else:
-            raise TransactionError(
-                f"Automatic resume is unsupported for {pending.action!r}"
-            )
+        outcome = execute_operation(
+            plan,
+            backend,
+            journal,
+            options,
+            confirmer=lambda _prompt: True,
+        )
     except BaseException as exc:
         journal.mark_failed(pending.transaction_id, exc)
         raise
-    if result.returncode == 0:
+    if outcome.status == "completed" and outcome.record is not None:
         journal.mark_completed(pending.transaction_id)
         try:
-            after = backend.installed_packages()
-        except BackendError as exc:
-            print(
-                "Warning: the resumed package operation succeeded, but its final "
-                f"installed versions could not be recorded: {exc}"
+            HistoryStore().append(
+                make_history_record(
+                    pending.transaction_id,
+                    pending.action,
+                    _operation_versions(
+                        dict(outcome.record.installed_before), targets
+                    ),
+                    _operation_versions(
+                        dict(outcome.record.installed_after), targets
+                    ),
+                )
             )
-        else:
-            try:
-                HistoryStore().append(
-                    make_history_record(
-                        pending.transaction_id,
-                        pending.action,
-                        _operation_versions(before, targets),
-                        _operation_versions(after, targets),
-                    )
-                )
-            except HistoryError as exc:
-                print(
-                    "Warning: resumed package operation succeeded but history was "
-                    f"not saved: {exc}"
-                )
+        except HistoryError as exc:
+            print(
+                "Warning: resumed package operation succeeded but history was "
+                f"not saved: {exc}"
+            )
         print(f"Transaction {pending.transaction_id} completed.")
         return 0
-    detail = (result.stderr or result.stdout).strip() or (
-        f"pacman exited with status {result.returncode}"
+    result = outcome.record.result if outcome.record is not None else None
+    detail = (
+        result.error
+        if result is not None and result.error
+        else f"Safe resume ended in {outcome.status!r}; no blind retry was attempted"
     )
-    journal.mark_failed(
-        pending.transaction_id,
-        detail,
-    )
-    return result.returncode
+    journal.mark_failed(pending.transaction_id, detail)
+    if result is not None and result.returncode is not None:
+        return result.returncode
+    return 3 if outcome.status in {"drifted", "diverged", "needs-review"} else 1
 
 
 def _handle_mirror(args: argparse.Namespace) -> int:
@@ -2241,31 +2956,18 @@ def _handle_collection(
     if not args.apply or args.dry_run:
         return 0
     backend.require_supported()
-    if any("/" not in target for target in targets) and not backend.repo_enabled:
+    if _requires_blackarch(targets) and not backend.repo_enabled:
         raise BackendError("Enable BlackArch first with `blackforge setup`")
     if not args.yes and not _confirm(f"Install collection {preset.name}?"):
         print("Cancelled.")
         return 1
-    _maybe_create_transaction_snapshot(args, f"BlackForge collection: {preset.id}")
     return _recorded_package_operation(
         backend,
         "install",
         targets,
         lambda: backend.install(targets),
+        snapshot_policy="required" if getattr(args, "snapshot", False) else "off",
     )
-
-
-def _maybe_create_transaction_snapshot(
-    args: argparse.Namespace, description: str
-) -> None:
-    if not getattr(args, "snapshot", False):
-        return
-    result = create_snapshot(description, apply=not args.dry_run)
-    if result.planned:
-        print("Would create Snapper snapshot: " + command_preview(result.args))
-    else:
-        snapshot_id = result.stdout.strip() or "created"
-        print(f"Snapper snapshot: {snapshot_id}")
 
 
 def _handle_community(args: argparse.Namespace, backend: PacmanBackend) -> int:
@@ -2350,18 +3052,19 @@ def _handle_community(args: argparse.Namespace, backend: PacmanBackend) -> int:
     if not args.apply or args.dry_run:
         return 0
     backend.require_supported()
-    if any("/" not in target for target in targets) and not backend.repo_enabled:
+    if _requires_blackarch(targets) and not backend.repo_enabled:
         raise BackendError("Enable BlackArch first with `blackforge setup`")
     if not args.yes and not _confirm(
         f"Install reviewed community preset {preset.name}?"
     ):
         print("Cancelled.")
         return 1
-    _maybe_create_transaction_snapshot(
-        args, f"BlackForge community preset: {preset.id}"
-    )
     return _recorded_package_operation(
-        backend, "install", targets, lambda: backend.install(targets)
+        backend,
+        "install",
+        targets,
+        lambda: backend.install(targets),
+        snapshot_policy="required" if getattr(args, "snapshot", False) else "off",
     )
 
 
@@ -2500,7 +3203,26 @@ def _handle_aur(args: argparse.Namespace) -> int:
 def run(argv: Sequence[str] | None = None) -> int:
     parser = _parser()
     raw_argv = list(argv) if argv is not None else sys.argv[1:]
-    args = parser.parse_args(_normalize_global_options(raw_argv))
+    json_requested = "--json" in raw_argv
+    try:
+        args = parser.parse_args(_normalize_global_options(raw_argv))
+    except CliUsageError as exc:
+        if json_requested:
+            emit_json(
+                {
+                    "error": {
+                        "kind": "usage",
+                        "message": exc.message,
+                        "exit_code": 2,
+                    }
+                }
+            )
+            print(f"blackforge: {exc.message}", file=sys.stderr)
+        else:
+            print(exc.usage, file=sys.stderr, end="")
+            print(f"blackforge: error: {exc.message}", file=sys.stderr)
+            raise SystemExit(2) from exc
+        return 2
     if not args.command:
         if sys.stdin.isatty():
             args.command = "interactive"
@@ -2599,6 +3321,16 @@ def run(argv: Sequence[str] | None = None) -> int:
     if args.command == "aur":
         return _handle_aur(args)
     if args.command == "setup":
+        if args.setup_command in {"check", "repair", "completions"}:
+            setup_catalog = load_catalog(args.catalog)
+            return _doctor(
+                backend,
+                setup_catalog,
+                args.json,
+                fix=args.setup_command in {"repair", "completions"},
+                dry_run=args.dry_run,
+                install_completions=args.setup_command == "completions",
+            )
         return _repo_enable(args, backend)
     if args.command == "repo":
         if args.repo_command == "status":
@@ -2613,6 +3345,18 @@ def run(argv: Sequence[str] | None = None) -> int:
         return 0
 
     catalog = load_catalog(args.catalog)
+    configure_reference_resolver = getattr(
+        backend, "configure_reference_resolver", None
+    )
+    if configure_reference_resolver is not None:
+        configure_reference_resolver(
+            InstallReferenceResolver(
+                blackarch=catalog,
+                arch=bundled_arch_catalog(),
+            )
+        )
+    if args.command == "update":
+        return _run_primary_update(args, catalog, backend)
     if args.command == "env":
         return _handle_environment(args, catalog, backend)
     if args.command == "maintenance":
@@ -2674,23 +3418,20 @@ def run(argv: Sequence[str] | None = None) -> int:
         emit_json(packagekit_status(backend, catalog, bundled_arch_catalog()))
         return 0
     if args.command == "tui":
-        tui_tools = [*catalog.tools, *bundled_arch_catalog().tools]
-        selected = run_tui(
-            tui_tools,
-            metadata=_build_tui_metadata(tui_tools, backend),
-        )
-        if not selected:
-            print("No packages selected.")
+        controller = _build_install_center_controller(catalog, backend)
+        state = run_install_center(controller)
+        result = state.result
+        if result is None or result.kind in {"workspace", "export", "setup"}:
             return 0
-        targets = _resolve_package_targets(catalog, selected)
-        value = plan_install(
-            targets,
-            backend=backend if backend.supported else None,
-            assume_yes=args.yes,
-        )
-        _display_plan(value, args.json)
-        print("Review the plan, then run: blackforge install " + " ".join(selected))
-        return 0
+        if result.kind == "cancelled":
+            return 1
+        if result.operation is None:
+            return 0
+        if result.operation.status in {"completed", "preview"}:
+            return 0
+        if result.operation.status in {"drifted", "diverged", "needs-review"}:
+            return 3
+        return 1
     if args.command == "list":
         tools: list = []
         if args.source in {"all", "blackarch"}:
@@ -2745,35 +3486,98 @@ def run(argv: Sequence[str] | None = None) -> int:
         return 0
     if args.command == "search":
         query = " ".join(args.query)
-        tools = []
-        if args.source in {"all", "blackarch"} and (
-            not args.category or args.category in catalog.categories
-        ):
-            tools.extend(
-                catalog.search(query, category=args.category, limit=args.limit)
-            )
-        if args.source in {"all", "arch"} and (
-            not args.category or args.category in bundled_arch_catalog().categories
-        ):
-            tools.extend(list_arch_tools(query=query, category=args.category))
-        tools.sort(
-            key=lambda tool: (
-                0 if tool.name.casefold() == query.casefold() else 1,
-                tool.name.casefold(),
-            )
-        )
-        tools = tools[: args.limit]
         if (
             args.category
-            and not tools
-            and (
-                args.category not in catalog.categories
-                and args.category not in bundled_arch_catalog().categories
-            )
+            and args.category not in catalog.categories
+            and args.category not in bundled_arch_catalog().categories
         ):
             raise CatalogError(f"Unknown category: {args.category}")
-        _display_tools(tools, args.json)
-        return 0 if tools else 1
+        if args.source == "aur-metadata":
+            if not query:
+                raise CatalogError("A search query is required for AUR metadata")
+            values = search_aur(query, limit=args.limit)
+            payload = [
+                {
+                    **item,
+                    "identity": f"aur-metadata:{item['name']}",
+                    "source": "AUR metadata only",
+                    "installable": False,
+                }
+                for item in values
+            ]
+            if args.json:
+                emit_json(payload)
+            else:
+                table(
+                    ["Name", "Version", "Source", "Installable", "Description"],
+                    (
+                        (
+                            item["name"],
+                            item["version"],
+                            item["source"],
+                            "no",
+                            item["description"],
+                        )
+                        for item in payload
+                    ),
+                )
+            return 0 if payload else 1
+        filters = {
+            key: value
+            for key, value in (
+                (
+                    "source",
+                    "official-arch" if args.source == "arch" else args.source,
+                ),
+                ("category", args.category or "all"),
+                ("installed", args.installed),
+                ("available", args.available),
+                ("maintenance", args.maintenance),
+            )
+            if value != "all"
+        }
+        controller = _build_install_center_controller(catalog, backend)
+        candidates = list(controller.services.search(query, filters))[: args.limit]
+        payload = [
+            {
+                "name": item.name,
+                "identity": item.identity,
+                "version": item.version or "",
+                "source": (
+                    f"Arch/{item.repository}"
+                    if item.source == "official-arch"
+                    else "BlackArch"
+                ),
+                "source_id": item.source,
+                "repository": item.repository,
+                "package_target": f"{item.repository}/{item.name}",
+                "category": ", ".join(item.categories),
+                "description": item.description,
+                "installed": item.installed,
+                "available": item.available,
+                "maintenance": item.maintenance_status,
+                "installable": item.installable,
+            }
+            for item in candidates
+        ]
+        if args.json:
+            emit_json(payload)
+        else:
+            table(
+                ["Identity", "Version", "Installed", "Available", "Maintenance", "Description"],
+                (
+                    (
+                        item["identity"],
+                        item["version"],
+                        _boolean_filter(item["installed"]),
+                        _boolean_filter(item["available"]),
+                        item["maintenance"],
+                        item["description"],
+                    )
+                    for item in payload
+                ),
+            )
+        return 0 if payload else 1
     if args.command in {"show", "info"}:
         return _show_tool_info(args.name, catalog, backend, args.json)
     if args.command == "categories":
@@ -2859,6 +3663,26 @@ def run(argv: Sequence[str] | None = None) -> int:
         return _run_install(args, catalog, backend)
     if args.command in {"remove", "rm", "uninstall"}:
         names = _resolve_removal_names(catalog, args.names)
+        if _supports_plan_v2(backend) and backend.supported:
+            if not args.dry_run:
+                installed = backend.installed_packages()
+                missing = [name for name in names if name not in installed]
+                if missing:
+                    raise BackendError(
+                        "Package is not installed: " + ", ".join(missing)
+                    )
+            return _execute_primary_plan(
+                "remove",
+                [_v2_reference(reference) for reference in args.names],
+                backend,
+                OperationOptions(
+                    dry_run=args.dry_run,
+                    assume_yes=args.yes,
+                    snapshot_policy=getattr(args, "snapshot_policy", "off"),
+                    purge=args.purge,
+                ),
+                as_json=args.json,
+            )
         plan = plan_remove(
             names,
             backend=backend if backend.supported else None,
@@ -2880,11 +3704,27 @@ def run(argv: Sequence[str] | None = None) -> int:
         return _recorded_package_operation(
             backend,
             "remove",
-            names,
+            args.names,
             lambda: backend.remove(names, purge=args.purge),
+            purge=args.purge,
+            snapshot_policy=getattr(args, "snapshot_policy", "off"),
         )
     if args.command == "upgrade":
         targets = _resolve_package_targets(catalog, args.names) if args.names else []
+        if _supports_plan_v2(backend) and backend.supported:
+            return _execute_primary_plan(
+                "upgrade",
+                [_v2_reference(target) for target in targets],
+                backend,
+                OperationOptions(
+                    dry_run=args.dry_run,
+                    assume_yes=args.yes,
+                    snapshot_policy=(
+                        "required" if getattr(args, "snapshot", False) else "off"
+                    ),
+                ),
+                as_json=args.json,
+            )
         plan = plan_upgrade(
             targets,
             backend=backend if backend.supported else None,
@@ -2900,14 +3740,24 @@ def run(argv: Sequence[str] | None = None) -> int:
         ):
             print("Cancelled.")
             return 1
-        _maybe_create_transaction_snapshot(args, "BlackForge system upgrade")
         if not targets:
-            return backend.upgrade().returncode
+            return _recorded_package_operation(
+                backend,
+                "upgrade",
+                (),
+                lambda: backend.upgrade(),
+                snapshot_policy=(
+                    "required" if getattr(args, "snapshot", False) else "off"
+                ),
+            )
         return _recorded_package_operation(
             backend,
             "upgrade",
             targets,
             lambda: backend.upgrade(targets),
+            snapshot_policy=(
+                "required" if getattr(args, "snapshot", False) else "off"
+            ),
         )
     if args.command == "profile":
         if args.profile_command == "create":

@@ -224,9 +224,12 @@ def test_collection_dry_run_is_json_and_never_installs(
     assert payload["operation"] == "install"
     assert payload["dry_run"] is True
     assert payload["command"][:3] == ["pacman", "-S", "--needed"]
-    assert {"extra/nmap", "extra/masscan", "extra/tcpdump", "amass"} <= set(
-        payload["requested"]
-    )
+    assert {
+        "extra/nmap",
+        "extra/masscan",
+        "extra/tcpdump",
+        "blackarch/amass",
+    } <= set(payload["requested"])
     assert state_home.exists() is False
 
 

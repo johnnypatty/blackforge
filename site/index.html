@@ -31,7 +31,7 @@
       <div class="hero-copy reveal">
         <p class="eyebrow"><span></span> UNOFFICIAL · OPEN SOURCE · ARCH LINUX</p>
         <h1>Shape your security toolkit.<br><em>Keep control.</em></h1>
-        <p class="lede">Search, inspect, install, remove, audit, lock, and reproduce BlackArch tools without turning your terminal into a guessing game.</p>
+        <p class="lede">Use the BlackForge 0.6 Install Center to check readiness, search, inspect, review, install, and reproduce Arch security-tool environments without turning your terminal into a guessing game.</p>
         <div class="actions">
           <a class="button primary" href="wiki/#install">Install BlackForge</a>
           <a class="button ghost" href="https://github.com/johnnypatty/blackforge">View source <span aria-hidden="true">↗</span></a>
@@ -50,7 +50,7 @@ nmap       Arch/extra   available
 masscan    Arch/extra   available
 netmask    BlackArch    available
 
-<span class="dim">$</span> blackforge --dry-run install nmap
+<span class="dim">$</span> blackforge --dry-run install arch:extra/nmap
 <span class="ok">✓</span> source qualified: extra/nmap
 <span class="ok">✓</span> signature handled by pacman
 <span class="ok">✓</span> no changes made
@@ -62,25 +62,25 @@ netmask    BlackArch    available
     <section class="trust-strip" aria-label="Project principles">
       <div><strong id="catalog-count">2,800+</strong><span>cataloged tools</span></div>
       <div><strong>0</strong><span>arbitrary preset scripts</span></div>
-      <div><strong>3</strong><span>trusted package sources</span></div>
+      <div><strong id="arch-count">17</strong><span>reviewed official-Arch tools</span></div>
       <div><strong>100%</strong><span>plan before apply</span></div>
     </section>
 
     <section id="features" class="section shell">
       <div class="section-heading reveal">
-        <p class="eyebrow"><span></span> BlackForge 0.5 TOOLKIT</p>
+        <p class="eyebrow"><span></span> BlackForge 0.6 INSTALL CENTER</p>
         <h2>More than an installer.</h2>
         <p>BlackForge adds guardrails and evidence around pacman. Pacman remains the final package authority.</p>
       </div>
       <div class="feature-grid">
-        <article class="feature wide reveal"><span class="number">01</span><h3>Security audit</h3><p>Separate outdated, vulnerable, unavailable, and upstream-maintenance states. Optionally reads official Arch advisories through <code>arch-audit</code>.</p><code>blackforge audit</code></article>
+        <article class="feature wide reveal"><span class="number">01</span><h3>Install Center</h3><p>Move from six readiness checks through reviewed discovery, inspection, source-qualified selection, Plan v2 review, installation, workspace save, export, and results.</p><code>blackforge tui</code></article>
         <article class="feature reveal"><span class="number">02</span><h3>Locks + SBOMs</h3><p>Capture exact versions and cached archive checksums. Export CycloneDX or SPDX JSON.</p><code>blackforge lock sbom</code></article>
         <article class="feature reveal"><span class="number">03</span><h3>Rollback planning</h3><p>Detect Btrfs/Snapper, take opt-in snapshots, and locate exact packages in pacman's cache.</p><code>--snapshot</code></article>
         <article class="feature reveal"><span class="number">04</span><h3>Reproducible workspaces</h3><p>Keep source-qualified package intent, review the pacman plan, then write an exact lock and CycloneDX SBOM.</p><code>blackforge workspace</code></article>
         <article class="feature reveal"><span class="number">05</span><h3>AUR discovery</h3><p>Opt in to official AUR metadata. BlackForge never downloads or executes a PKGBUILD.</p><code>aur --enable-aur</code></article>
         <article class="feature wide reveal"><span class="number">06</span><h3>Maintenance dashboard</h3><p>Create a portable HTML report with historical catalog observations, availability, stale and archived evidence.</p><code>blackforge dashboard build</code></article>
         <article class="feature reveal"><span class="number">07</span><h3>Safe local repair</h3><p>Preview and repair BlackForge-owned user paths without editing pacman configuration or installing packages.</p><code>doctor --fix</code></article>
-        <article class="feature reveal"><span class="number">08</span><h3>Verified releases</h3><p>Native Arch package, checksums, release SBOM, AUR-ready metadata, and provenance attestations.</p><code>v0.5 release bundle</code></article>
+        <article class="feature reveal"><span class="number">08</span><h3>Verified releases</h3><p>Native Arch package, checksums, release SBOM, AUR-ready metadata, and provenance attestations.</p><code>v0.6 release bundle</code></article>
       </div>
     </section>
 

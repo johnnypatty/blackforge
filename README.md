@@ -36,7 +36,13 @@ of well-known security packages from official Arch repositories, such as
 It does **not** vendor thousands of upstream projects, run arbitrary project
 installers, install from the AUR, or claim that every listed program executes
 correctly. The opt-in AUR command reads metadata only and never downloads or
-executes a `PKGBUILD`.
+executes a `PKGBUILD`; AUR support is strictly **metadata-only**.
+
+BlackForge v0.6 is built and maintained by
+[@johnnypatty](https://github.com/johnnypatty). The new **Install Center** guides
+you from readiness checks to source-qualified discovery, inspection, plan
+review, installation, workspace export, and recovery without copying commands
+between separate menus.
 
 **[Open the project website](https://johnnypatty.github.io/blackforge/)** ·
 **[Read the searchable wiki](https://johnnypatty.github.io/blackforge/wiki/)** ·
@@ -50,7 +56,7 @@ executes a `PKGBUILD`.
 | Published in the audited x86-64 repository | **2,858** | Package appeared in the refreshed 2026-07-29 repository database check |
 | Website-listed but absent from that snapshot | **3** | `rtl`, `sr`, and `vega`; not proof their upstreams are dead |
 | BlackArch functional categories | **49** | Scanner, webapp, forensic, wireless, and other BlackArch categories |
-| Curated official Arch packages | **10** | Reviewed metadata from official repositories, including `arch-audit` |
+| Curated official Arch packages | **17** | Reviewed metadata from official repositories; seven are new in v0.6 |
 | Reviewed community presets | **3** | Data-only, source-qualified package sets; no commands or hooks |
 
 **Published is not the same as runtime-tested.** Repository presence proves that
@@ -64,7 +70,7 @@ with every device, desktop, service, credential, target, or code path.
 - [Install on Arch Linux](#install-on-arch-linux)
 - [Two package sources](#two-package-sources)
 - [Maintenance evidence](#maintenance-evidence)
-- [What is new in v0.5](#what-is-new-in-v05)
+- [Install Center and v0.6](#install-center-and-v06)
 - [Twelve feature areas](#twelve-feature-areas)
 - [Safety feature map](#safety-feature-map)
 - [Community presets](#community-presets)
@@ -137,7 +143,8 @@ export PATH="$HOME/.local/bin:$PATH"
 
 ```bash
 blackforge version
-blackforge doctor
+blackforge setup check
+blackforge tui
 ```
 
 `doctor` returns a nonzero readiness status until Arch/pacman and, for
@@ -176,6 +183,45 @@ cd packaging/arch
 makepkg -si
 ```
 
+## Install Center and v0.6
+
+Start the complete terminal interface with:
+
+```bash
+blackforge tui
+```
+
+The Install Center shows six readiness checks, searches both reviewed package
+sources, keeps same-name source collisions distinct, displays package and
+health evidence, builds a source-qualified cart, and presents the exact Plan v2
+digest and pacman argv before confirmation. From the review screen you can
+install, save a workspace, export the plan, or cancel with no package change.
+
+The ten primary commands are `setup`, `search`, `show`, `install`, `remove`,
+`update`, `status`, `workspace`, `history`, and `tui`. Existing v0.5 commands
+remain compatible but are hidden from the short root help.
+
+Every package mutation now uses the same safety sequence:
+
+1. resolve only source-qualified, reviewed catalog entries;
+2. collect pacman dependency, conflict, replacement, size, file, signature,
+   snapshot, and state evidence into Plan v2;
+3. confirm that exact digest once;
+4. acquire the shared `/run/lock/blackforge/transaction.lock`;
+5. revalidate, journal, apply with noninteractive pacman, and reconcile the
+   observed result.
+
+Workspace v1 files stay readable and are never silently rewritten. Preview and
+apply an explicit schema upgrade with:
+
+```bash
+blackforge workspace migrate ./lab
+blackforge workspace migrate ./lab --yes
+```
+
+See the [v0.6.0 release notes](docs/releases/v0.6.0.md) for the complete change
+and verification record.
+
 ## Two package sources
 
 BlackForge deliberately keeps the sources separate.
@@ -183,12 +229,13 @@ BlackForge deliberately keeps the sources separate.
 | Source | Scope | Example reference | Installed by |
 | --- | --- | --- | --- |
 | **BlackArch** | All 2,861 bundled website entries | `amass` or `blackarch:amass` | `pacman` from `[blackarch]` |
-| **Official Arch, curated** | Ten reviewed packages from official repositories | `arch:extra/nmap` | `pacman` from `core`/`extra`/`multilib` |
+| **Official Arch, curated** | 17 reviewed packages from official repositories | `arch:extra/nmap` | `pacman` from `core`/`extra`/`multilib` |
 
 The curated official Arch list currently contains:
 
-`aircrack-ng`, `arch-audit`, `hashcat`, `john`, `masscan`, `nmap`, `sqlmap`, `tcpdump`,
-`wireshark-cli`, and `wireshark-qt`.
+`aircrack-ng`, `apparmor`, `arch-audit`, `audit`, `cargo-audit`, `clamav`,
+`gitleaks`, `hashcat`, `john`, `lynis`, `masscan`, `nmap`, `sqlmap`, `tcpdump`,
+`trivy`, `wireshark-cli`, and `wireshark-qt`.
 
 Use explicit references in scripts and shared profiles:
 

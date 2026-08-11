@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "reviews": [
+    {
+      "name": "apparmor",
+      "categories": ["application-confinement", "system-hardening"],
+      "commands": ["aa-status", "aa-enforce", "aa-complain", "apparmor_parser"],
+      "website": "https://gitlab.com/apparmor/apparmor"
+    },
+    {
+      "name": "audit",
+      "categories": ["system-auditing", "compliance"],
+      "commands": ["auditctl", "ausearch", "aureport", "auditd"],
+      "website": "https://github.com/linux-audit/audit-userspace"
+    },
+    {
+      "name": "cargo-audit",
+      "categories": ["dependency-auditing", "vulnerability-auditing"],
+      "commands": ["cargo-audit"],
+      "website": "https://github.com/RustSec/cargo-audit"
+    },
+    {
+      "name": "clamav",
+      "categories": ["malware-scanning"],
+      "commands": ["clamscan", "clamdscan", "freshclam", "sigtool"],
+      "website": "https://www.clamav.net/"
+    },
+    {
+      "name": "gitleaks",
+      "categories": ["secret-scanning", "code-auditing"],
+      "commands": ["gitleaks"],
+      "website": "https://github.com/gitleaks/gitleaks"
+    },
+    {
+      "name": "lynis",
+      "categories": ["system-auditing", "system-hardening"],
+      "commands": ["lynis"],
+      "website": "https://cisofy.com/lynis/"
+    },
+    {
+      "name": "trivy",
+      "categories": ["vulnerability-scanning", "container-security", "supply-chain"],
+      "commands": ["trivy"],
+      "website": "https://github.com/aquasecurity/trivy"
+    }
+  ]
+}

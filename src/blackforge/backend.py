@@ -15,17 +15,28 @@ import tempfile
 import threading
 import urllib.parse
 import urllib.request
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
 from . import __version__
+from .catalog import bundled_catalog
+from .plan_v2 import RepositorySignaturePolicy, StateFingerprint
+from .sources import (
+    InstallReferenceResolver,
+    SourceQualifiedReference,
+    bundled_arch_catalog,
+)
 
 BLACKARCH_STRAP_URL = "https://blackarch.org/strap.sh"
 EXPECTED_STRAP_SHA1 = "00688950aaf5e5804d2abebb8d3d3ea1d28525ed"
 PACKAGE_NAME = re.compile(r"^[a-zA-Z0-9@._+][a-zA-Z0-9@._+-]*$")
 REPOSITORY_NAME = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9._-]*$")
 MAX_STRAP_BYTES = 1024 * 1024
+PACMAN_PLAN_SEPARATOR = "\x1f"
+PACMAN_PLAN_FORMAT = PACMAN_PLAN_SEPARATOR.join(
+    ("%n", "%v", "%r", "%a", "%s", "%f", "%h", "%g", "%D", "%H", "%R")
+)
 
 
 class BackendError(RuntimeError):
@@ -192,10 +203,544 @@ def validate_package_targets(names: Sequence[str]) -> list[str]:
     return targets
 
 
+def _split_relation_field(value: str) -> tuple[str, ...]:
+    if not value.strip() or value.strip().casefold() == "none":
+        return ()
+    return tuple(sorted(set(value.split())))
+
+
+def _parse_plan_evidence(
+    stdout: str,
+    operation: str,
+) -> dict[str, object]:
+    if operation == "remove":
+        return {
+            "packages": [],
+            "warnings": [
+                (
+                    "Removal uses the installed package name because pacman's local "
+                    "database does not retain repository provenance."
+                )
+            ],
+        }
+    packages: list[dict[str, object]] = []
+    for line in stdout.splitlines():
+        fields = line.split(PACMAN_PLAN_SEPARATOR)
+        if len(fields) != 11:
+            continue
+        (
+            name,
+            version,
+            repository,
+            architecture,
+            raw_size,
+            filename,
+            sha256,
+            signature,
+            dependencies,
+            conflicts,
+            replaces,
+        ) = fields
+        if not PACKAGE_NAME.fullmatch(name) or not REPOSITORY_NAME.fullmatch(
+            repository
+        ):
+            continue
+        try:
+            size: int | None = int(raw_size)
+        except ValueError:
+            size = None
+        reference = (
+            f"blackarch:{name}"
+            if repository == "blackarch"
+            else f"arch:{repository}/{name}"
+        )
+        packages.append(
+            {
+                "reference": reference,
+                "target": f"{repository}/{name}",
+                "name": name,
+                "repository": repository,
+                "current_version": "",
+                "target_version": version,
+                "architecture": architecture,
+                "dependencies": _split_relation_field(dependencies),
+                "conflicts": _split_relation_field(conflicts),
+                "replaces": _split_relation_field(replaces),
+                "removes": (),
+                "download_size_bytes": size,
+                "installed_size_bytes": None,
+                "filename": filename,
+                "sha256": sha256,
+                "signature": signature,
+            }
+        )
+    return {
+        "packages": packages,
+        "warnings": [
+            (
+                "Pacman print metadata is planning evidence; pacman remains the final "
+                "transaction authority."
+            )
+        ],
+    }
+
+
+@dataclass(slots=True)
+class _SigLevelState:
+    package_check: str = "required"
+    database_check: str = "required"
+    package_trust: str = "trusted-only"
+    database_trust: str = "trusted-only"
+
+    def copy(self) -> _SigLevelState:
+        return _SigLevelState(
+            self.package_check,
+            self.database_check,
+            self.package_trust,
+            self.database_trust,
+        )
+
+    def apply(self, tokens: Sequence[str]) -> None:
+        for token in tokens:
+            folded = token.casefold()
+            target = "both"
+            if folded.startswith("package"):
+                target = "package"
+                folded = folded.removeprefix("package")
+            elif folded.startswith("database"):
+                target = "database"
+                folded = folded.removeprefix("database")
+            if folded in {"never", "optional", "required"}:
+                if target in {"both", "package"}:
+                    self.package_check = folded
+                if target in {"both", "database"}:
+                    self.database_check = folded
+            elif folded in {"trustedonly", "trustall"}:
+                trust = "trusted-only" if folded == "trustedonly" else "trust-all"
+                if target in {"both", "package"}:
+                    self.package_trust = trust
+                if target in {"both", "database"}:
+                    self.database_trust = trust
+            else:
+                raise BackendError(f"Unsupported pacman SigLevel token: {token!r}")
+
+    def policy(self, repository: str) -> dict[str, object]:
+        return {
+            "repository": repository,
+            "package_required": self.package_check == "required",
+            "package_trusted_only": self.package_trust == "trusted-only",
+            "database_required": self.database_check == "required",
+            "effective_siglevel": [
+                f"Package{self.package_check.title().replace('-', '')}",
+                (
+                    "PackageTrustedOnly"
+                    if self.package_trust == "trusted-only"
+                    else "PackageTrustAll"
+                ),
+                f"Database{self.database_check.title().replace('-', '')}",
+                (
+                    "DatabaseTrustedOnly"
+                    if self.database_trust == "trusted-only"
+                    else "DatabaseTrustAll"
+                ),
+            ],
+        }
+
+
+def _config_lines_and_digest(path: Path) -> tuple[list[str], str]:
+    root = path.resolve()
+    allowed_root = root.parent
+    active: set[Path] = set()
+    digest = hashlib.sha256()
+
+    def read(current: Path) -> list[str]:
+        resolved = current.resolve()
+        if resolved in active:
+            raise BackendError(f"Pacman configuration include cycle at {resolved}")
+        if resolved != allowed_root and allowed_root not in resolved.parents:
+            raise BackendError(
+                f"Pacman configuration include escapes {allowed_root}: {resolved}"
+            )
+        active.add(resolved)
+        try:
+            data = resolved.read_bytes()
+        except OSError as exc:
+            raise BackendError(f"Unable to read pacman configuration {resolved}: {exc}") from exc
+        digest.update(str(resolved).encode("utf-8"))
+        digest.update(b"\0")
+        digest.update(data)
+        try:
+            source_lines = data.decode("utf-8").splitlines()
+        except UnicodeDecodeError as exc:
+            raise BackendError(f"Pacman configuration is not UTF-8: {resolved}") from exc
+        result: list[str] = []
+        for raw_line in source_lines:
+            line = raw_line.split("#", 1)[0].strip()
+            match = re.fullmatch(r"Include\s*=\s*(.+)", line)
+            if not match:
+                result.append(line)
+                continue
+            pattern = match.group(1).strip()
+            matches = sorted(Path(item) for item in glob.glob(pattern))
+            if not matches:
+                raise BackendError(f"Pacman Include matched no files: {pattern}")
+            for included in matches:
+                result.extend(read(included))
+        active.remove(resolved)
+        return result
+
+    lines = read(root)
+    return lines, digest.hexdigest()
+
+
+def _parse_pacman_config(
+    path: Path,
+) -> tuple[str, list[str], list[dict[str, object]], str]:
+    lines, digest = _config_lines_and_digest(path)
+    architecture = platform.machine()
+    global_state = _SigLevelState()
+    repository_states: dict[str, _SigLevelState] = {}
+    repository_order: list[str] = []
+    section = "options"
+    for line in lines:
+        if not line:
+            continue
+        match = re.fullmatch(r"\[([^]]+)\]", line)
+        if match:
+            section = match.group(1)
+            if section.casefold() != "options":
+                if not REPOSITORY_NAME.fullmatch(section):
+                    raise BackendError(f"Invalid pacman repository name: {section!r}")
+                if section in repository_states:
+                    raise BackendError(f"Duplicate pacman repository: {section}")
+                repository_order.append(section)
+                repository_states[section] = global_state.copy()
+            continue
+        key, separator, raw_value = line.partition("=")
+        if not separator:
+            continue
+        key = key.strip()
+        raw_value = raw_value.strip()
+        if key == "Architecture" and section.casefold() == "options":
+            architecture = (
+                platform.machine() if raw_value.casefold() == "auto" else raw_value.split()[0]
+            )
+        elif key == "SigLevel":
+            state = (
+                global_state
+                if section.casefold() == "options"
+                else repository_states[section]
+            )
+            state.apply(raw_value.split())
+        elif key in {"Server", "CacheServer"}:
+            parsed = urllib.parse.urlsplit(raw_value)
+            if parsed.username or parsed.password:
+                raise BackendError("Pacman repository URLs cannot contain credentials")
+    policies = [
+        repository_states[name].policy(name) for name in sorted(repository_states)
+    ]
+    return architecture, repository_order, policies, digest
+
+
+def _directory_digest(path: Path) -> tuple[str, bool]:
+    digest = hashlib.sha256()
+    ready = False
+    if not path.is_dir() or path.is_symlink():
+        return digest.hexdigest(), False
+    for candidate in sorted(path.rglob("*"), key=lambda item: str(item)):
+        if candidate.is_symlink():
+            raise BackendError(f"Keyring contains a symlink: {candidate}")
+        if not candidate.is_file():
+            continue
+        data = candidate.read_bytes()
+        digest.update(str(candidate.relative_to(path)).encode("utf-8"))
+        digest.update(b"\0")
+        digest.update(data)
+        ready = ready or bool(data)
+    return digest.hexdigest(), ready
+
+
+def _fingerprint_pacman_state(
+    pacman_config: Path,
+    sync_database_root: Path,
+    keyring_root: Path,
+) -> dict[str, object]:
+    architecture, repository_order, policies, config_digest = _parse_pacman_config(
+        pacman_config
+    )
+    databases: list[list[str]] = []
+    try:
+        candidates = sorted(sync_database_root.glob("*.db"), key=lambda item: item.name)
+    except OSError as exc:
+        raise BackendError(f"Unable to enumerate pacman databases: {exc}") from exc
+    for candidate in candidates:
+        if candidate.is_symlink() or not candidate.is_file():
+            raise BackendError(f"Pacman sync database is not a regular file: {candidate}")
+        databases.append([candidate.stem, hashlib.sha256(candidate.read_bytes()).hexdigest()])
+    keyring_digest, keyring_ready = _directory_digest(keyring_root)
+    return {
+        "architecture": architecture,
+        "database_sha256": databases,
+        "keyring_ready": keyring_ready,
+        "keyring_sha256": keyring_digest,
+        "pacman_config_sha256": config_digest,
+        "repository_order": repository_order,
+        "signature_policies": policies,
+    }
+
+
+def _validated_cache_dir(cache_dir: Path, *, dry_run: bool) -> Path:
+    candidate = cache_dir.absolute()
+    if not candidate.is_absolute():
+        raise BackendError("The staging cache directory must be absolute")
+    cursor = candidate
+    existing: list[Path] = []
+    while True:
+        if cursor.exists() or cursor.is_symlink():
+            existing.append(cursor)
+        if cursor.parent == cursor:
+            break
+        cursor = cursor.parent
+    if any(path.is_symlink() for path in existing):
+        raise BackendError("The staging cache path cannot contain symlinks")
+    if candidate.exists() and not candidate.is_dir():
+        raise BackendError("The staging cache path must be a directory")
+    if not dry_run:
+        candidate.mkdir(parents=True, exist_ok=True)
+    return candidate
+
+
+def _require_signature_policy(
+    operation: str,
+    references: Sequence[SourceQualifiedReference],
+    state: StateFingerprint,
+) -> None:
+    if operation not in {"install", "upgrade"}:
+        return
+    if not state.keyring_ready:
+        raise BackendError("A ready pacman package-signing keyring is required")
+    policies: Mapping[str, RepositorySignaturePolicy] = {
+        policy.repository: policy for policy in state.signature_policies
+    }
+    required_repositories = set(state.repository_order)
+    required_repositories.update(reference.repository for reference in references)
+    for repository in sorted(required_repositories):
+        policy = policies.get(repository)
+        if (
+            policy is None
+            or not policy.package_required
+            or not policy.package_trusted_only
+            or any("trustall" in token.casefold() for token in policy.effective_siglevel)
+            or any("never" in token.casefold() for token in policy.effective_siglevel)
+        ):
+            raise BackendError(
+                f"Repository {repository!r} does not require trusted package signatures"
+            )
+
+
 class PacmanBackend:
     def __init__(self, *, dry_run: bool = False, assume_yes: bool = False) -> None:
         self.runner = Runner(dry_run=dry_run)
         self.assume_yes = assume_yes
+        self.pacman_config = Path("/etc/pacman.conf")
+        self.sync_database_root = Path("/var/lib/pacman/sync")
+        self.keyring_root = Path("/etc/pacman.d/gnupg")
+        self._reference_resolver = InstallReferenceResolver(
+            blackarch=bundled_catalog(),
+            arch=bundled_arch_catalog(),
+        )
+
+    @property
+    def dry_run(self) -> bool:
+        return self.runner.dry_run
+
+    def configure_reference_resolver(
+        self, resolver: InstallReferenceResolver
+    ) -> None:
+        if not isinstance(resolver, InstallReferenceResolver):
+            raise BackendError("A complete install reference resolver is required")
+        self._reference_resolver = resolver
+
+    def resolve_references(
+        self, references: Sequence[str]
+    ) -> tuple[SourceQualifiedReference, ...]:
+        try:
+            return self._reference_resolver.resolve_many(references)
+        except RuntimeError as exc:
+            raise BackendError(str(exc)) from exc
+
+    def operation_targets(
+        self,
+        operation: str,
+        references: Sequence[SourceQualifiedReference],
+    ) -> tuple[str, ...]:
+        if operation not in {"install", "remove", "upgrade", "refresh"}:
+            raise BackendError(f"Unsupported package operation: {operation!r}")
+        if operation == "refresh":
+            if references:
+                raise BackendError("Repository refresh does not accept packages")
+            return ()
+        if operation == "upgrade" and not references:
+            return ()
+        if not references:
+            raise BackendError(f"{operation} requires at least one package")
+        if operation == "remove":
+            names = tuple(reference.name for reference in references)
+            if len(names) != len(set(names)):
+                raise BackendError(
+                    "Two source identities resolve to the same installed package name"
+                )
+            return names
+        return tuple(reference.package_target for reference in references)
+
+    def _transaction_argv(
+        self,
+        operation: str,
+        targets: Sequence[str],
+        *,
+        purge: bool = False,
+        mode: str,
+    ) -> list[str]:
+        if mode not in {"print", "apply"}:
+            raise BackendError(f"Unsupported transaction mode: {mode!r}")
+        if operation == "refresh":
+            if targets or purge or mode != "apply":
+                raise BackendError("Repository refresh has one apply-only command")
+            return ["pacman", "-Sy", "--noconfirm"]
+        if operation not in {"install", "remove", "upgrade"}:
+            raise BackendError(f"Unsupported package operation: {operation!r}")
+        if purge and operation != "remove":
+            raise BackendError("purge is valid only for remove operations")
+        if operation == "upgrade" and not targets:
+            return (
+                ["pacman", "-Sup", "--print-format", PACMAN_PLAN_FORMAT]
+                if mode == "print"
+                else ["pacman", "-Su", "--noconfirm"]
+            )
+        if operation in {"install", "upgrade"}:
+            packages = validate_package_targets(targets)
+            if mode == "print":
+                return [
+                    "pacman",
+                    "-Sp",
+                    "--needed",
+                    "--print-format",
+                    PACMAN_PLAN_FORMAT,
+                    "--",
+                    *packages,
+                ]
+            return [
+                "pacman",
+                "-S",
+                "--needed",
+                "--noconfirm",
+                "--",
+                *packages,
+            ]
+        packages = validate_package_names(targets)
+        if mode == "print":
+            return [
+                "pacman",
+                "-Rnsp" if purge else "-Rp",
+                "--print-format",
+                PACMAN_PLAN_FORMAT,
+                "--",
+                *packages,
+            ]
+        return [
+            "pacman",
+            "-Rns" if purge else "-R",
+            "--noconfirm",
+            "--",
+            *packages,
+        ]
+
+    def plan_evidence(
+        self,
+        operation: str,
+        targets: Sequence[str],
+        *,
+        purge: bool = False,
+    ) -> dict[str, object]:
+        if operation == "refresh":
+            if targets or purge:
+                raise BackendError("Repository refresh does not accept targets")
+            return {
+                "packages": [],
+                "warnings": [
+                    "Repository databases will change; packages will not"
+                ],
+            }
+        self.require_supported()
+        argv = self._transaction_argv(
+            operation,
+            targets,
+            purge=purge,
+            mode="print",
+        )
+        result = self.runner.run(argv, capture=True, mutating=False)
+        if result.returncode != 0:
+            raise BackendError(result.stderr.strip() or "pacman planning failed")
+        return _parse_plan_evidence(result.stdout, operation)
+
+    def state_fingerprint(self) -> dict[str, object]:
+        return _fingerprint_pacman_state(
+            self.pacman_config,
+            self.sync_database_root,
+            self.keyring_root,
+        )
+
+    def require_signature_policy(
+        self,
+        operation: str,
+        references: Sequence[SourceQualifiedReference],
+        state: StateFingerprint,
+    ) -> None:
+        _require_signature_policy(operation, references, state)
+
+    def stage(self, targets: Sequence[str], cache_dir: Path) -> CommandResult:
+        contained = _validated_cache_dir(cache_dir, dry_run=self.dry_run)
+        packages = validate_package_targets(targets)
+        argv = [
+            "pacman",
+            "-Sw",
+            "--downloadonly",
+            "--needed",
+            "--noconfirm",
+            "--cachedir",
+            str(contained),
+            "--",
+            *packages,
+        ]
+        self.require_supported()
+        return self.runner.run(self._privileged(argv), tee=True, mutating=True)
+
+    def transaction_argv(
+        self,
+        operation: str,
+        targets: Sequence[str],
+        *,
+        purge: bool = False,
+    ) -> tuple[str, ...]:
+        return tuple(
+            self._transaction_argv(
+                operation,
+                targets,
+                purge=purge,
+                mode="apply",
+            )
+        )
+
+    def apply_transaction(
+        self,
+        operation: str,
+        targets: Sequence[str],
+        *,
+        purge: bool = False,
+    ) -> CommandResult:
+        argv = self.transaction_argv(operation, targets, purge=purge)
+        self.require_supported()
+        return self.runner.run(self._privileged(argv), tee=True, mutating=True)
 
     @property
     def supported(self) -> bool:

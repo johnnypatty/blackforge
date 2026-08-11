@@ -23,7 +23,11 @@ def _validated_targets(names: Sequence[str]) -> tuple[str, ...]:
             if value.startswith("arch:"):
                 target = resolve_arch_tool(value).package_target
             elif value.startswith("blackarch:"):
-                target = validate_package_names([value.removeprefix("blackarch:")])[0]
+                name = validate_package_names([value.removeprefix("blackarch:")])[0]
+                target = f"blackarch/{name}"
+            elif value.startswith("blackarch/"):
+                name = validate_package_names([value.removeprefix("blackarch/")])[0]
+                target = f"blackarch/{name}"
             elif "/" in value:
                 repository, name = parse_arch_reference(value)
                 if repository is None:

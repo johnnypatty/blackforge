@@ -77,6 +77,7 @@ def _release_source_files() -> dict[str, Path]:
         ROOT / "docs" / "blackforge.1",
         ROOT / "packaging" / "systemd" / "blackforge-update.service",
         ROOT / "packaging" / "systemd" / "blackforge-update.timer",
+        ROOT / "packaging" / "systemd" / "blackforge.tmpfiles",
         *sorted((ROOT / "src" / PACKAGE_MODULE).rglob("*.py")),
         *sorted((ROOT / "src" / PACKAGE_MODULE / "data").glob("*.json")),
     ]
@@ -255,7 +256,39 @@ def main(argv: list[str] | None = None) -> int:
     from blackforge.community import bundled_community_presets
     from blackforge.maintenance import load_bundled_maintenance
     from blackforge.presets import bundled_presets
-    from blackforge.sources import bundled_arch_catalog
+    from blackforge.sources import (
+        V05_ARCH_TOOLS,
+        V06_ARCH_ADDITIONS,
+        bundled_arch_catalog,
+    )
+
+    ci_workflow = (ROOT / ".github" / "workflows" / "ci.yml").read_text(
+        encoding="utf-8"
+    )
+    for required in (
+        "  arch-first-run:",
+        "  arch-transaction-safety:",
+        "container: archlinux:base-devel",
+        "systemd-tmpfiles --create",
+        "--dry-run install blackarch:amass",
+        "scripts/check_transaction_safety.py",
+    ):
+        if required not in ci_workflow:
+            raise SystemExit(f"CI is missing the required first-run gate: {required}")
+
+    release_workflow = (ROOT / ".github" / "workflows" / "release.yml").read_text(
+        encoding="utf-8"
+    )
+    for required in (
+        "  catalog-freshness:",
+        "  native-first-run:",
+        "  native-transaction-safety:",
+        "scripts/update_arch_catalog.py --check --verify-live",
+        "scripts/check_transaction_safety.py",
+        "needs: [prepare, catalog-freshness, native-first-run, native-transaction-safety, bundle]",
+    ):
+        if required not in release_workflow:
+            raise SystemExit(f"Release workflow is missing a v0.6 gate: {required}")
 
     project_text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
     project_version = _project_field(project_text, "version")
@@ -326,6 +359,13 @@ def main(argv: list[str] | None = None) -> int:
         )
 
     arch = bundled_arch_catalog()
+    expected_arch_names = tuple(sorted((*V05_ARCH_TOOLS, *V06_ARCH_ADDITIONS)))
+    actual_arch_names = tuple(tool.name for tool in arch.tools)
+    if actual_arch_names != expected_arch_names or len(actual_arch_names) != 17:
+        raise SystemExit(
+            "Reviewed official-Arch catalog is not the exact v0.6 10+7 set: "
+            f"{actual_arch_names!r}"
+        )
     presets = bundled_presets()
     community = bundled_community_presets()
     print(

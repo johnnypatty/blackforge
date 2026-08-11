@@ -1,4 +1,4 @@
-.TH BLACKFORGE 1 "August 2026" "BlackForge 0.5.0" "User Commands"
+.TH BLACKFORGE 1 "August 2026" "BlackForge 0.6.0" "User Commands"
 .SH NAME
 blackforge \- safety-minded Arch Linux manager for BlackArch and curated security tools
 .SH SYNOPSIS
@@ -11,6 +11,11 @@ BlackForge searches and inspects the BlackArch website catalog and a reviewed
 set of official Arch packages. Package changes are delegated to pacman.
 Mutating commands show a plan and require confirmation unless explicitly told
 otherwise.
+.PP
+The v0.6 Install Center is opened with
+.BR blackforge\ tui .
+It guides readiness, discovery, inspection, source-qualified selection, Plan
+v2 review, installation, workspace save, plan export, and recovery results.
 .PP
 BlackForge is unofficial and is not affiliated with BlackArch or Arch Linux.
 Security tools must only be used on systems the user owns or is authorized to
@@ -30,6 +35,9 @@ Skip BlackForge confirmation and pass --noconfirm to pacman operations.
 Use a specific validated BlackArch catalog.
 .SH CORE COMMANDS
 .TP
+.BR setup " [check|repair|repository|completions]"
+Check readiness or perform a separately confirmed setup action.
+.TP
 .BR search " QUERY"
 Search tool names, descriptions, and categories.
 .TP
@@ -38,6 +46,10 @@ Show source, repository, installation, and maintenance details.
 .TP
 .BR plan " install|remove|upgrade"
 Preview the exact pacman transaction and available metadata.
+.TP
+.BR update " packages|repositories|catalog|app"
+Keep package upgrades, repository refresh, website metadata, and application
+updates as distinct operations.
 .TP
 .BR install " [--snapshot] PACKAGE..."
 Install validated BlackArch or source-qualified official Arch packages.
@@ -64,8 +76,12 @@ Compare packages and provenance in two bundled or local presets without changes.
 .TP
 .BR workspace " create|show|plan|apply|verify"
 Create and inspect a source-qualified workspace, preview or explicitly apply its
-pacman plan, and verify the resulting exact lock. Successful application writes
-a contained CycloneDX SBOM; it is plan-only without --apply.
+pacman plan, and verify the resulting exact lock. Application follows normal
+confirmation; the v0.5 --apply flag remains accepted as a no-op. Successful
+application writes a contained CycloneDX SBOM.
+.TP
+.BR workspace " migrate PATH"
+Preview or explicitly apply a hash-bound schema-v1 to schema-v2 migration.
 .TP
 .BR doctor " --fix [--install-completions]"
 Apply only displayed BlackForge-owned user-local repairs. Use global --dry-run
@@ -75,7 +91,15 @@ Examples: blackforge doctor --fix; blackforge community compare LEFT RIGHT;
 blackforge workspace plan PATH.
 .TP
 .BR aur " --enable-aur search|info"
-Query official AUR RPC metadata. No PKGBUILD is downloaded or executed.
+Query official AUR RPC metadata. AUR is metadata-only; no PKGBUILD is
+downloaded, built, installed, or executed.
+.SH TRANSACTION SAFETY
+Plan v2 binds reviewed source identity, pacman evidence, signature policy,
+snapshot/cache options, exact argv, and system state into one digest. After
+confirmation BlackForge acquires
+.IR /run/lock/blackforge/transaction.lock ,
+revalidates, journals durable phases, applies pacman, and records the observed
+result. Drift and lock contention fail before mutation.
 .TP
 .BR dashboard " build REPORT.html"
 Create a portable maintenance and availability report.
