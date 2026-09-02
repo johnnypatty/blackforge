@@ -6,6 +6,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from archive_test_support import preflight_tree
+
 from scripts.render_binary_aur import render_binary_aur_metadata
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -133,23 +135,7 @@ def test_release_first_run_uses_the_checkout_source_tree() -> None:
 
 def test_v060_source_archive_remains_checksum_bound(tmp_path: Path) -> None:
     release_commit = "99c31b3649361ee119165e84565d4d24dfcf1b44"
-    resolved = subprocess.run(
-        ["git", "rev-parse", "--verify", f"{release_commit}^{{commit}}"],
-        cwd=ROOT,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    assert resolved.returncode == 0, (
-        "The historical v0.6.0 source commit is unavailable. "
-        "Fetch complete Git history before running this test "
-        "(for example: git fetch --unshallow)."
-    )
-    tree = subprocess.check_output(
-        ["git", "show", "-s", "--format=%T", release_commit],
-        cwd=ROOT,
-        text=True,
-    ).strip()
+    tree = preflight_tree(ROOT, release_commit)
     archive = tmp_path / "blackforge_cli-0.6.0.tar.gz"
     subprocess.run(
         [
