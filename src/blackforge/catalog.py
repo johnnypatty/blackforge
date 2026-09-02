@@ -9,7 +9,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from html.parser import HTMLParser
 from importlib import resources
@@ -27,6 +27,67 @@ MAX_CATALOG_BYTES = 32 * 1024 * 1024
 
 class CatalogError(RuntimeError):
     pass
+
+
+_RETIREMENT_HISTORY_KEYS = frozenset(
+    {"source", "name", "tool", "last_seen_at", "retired_at", "returned_at"}
+)
+_TOOL_RECORD_KEYS = frozenset({"name", "version", "description", "category", "website"})
+
+
+def _nonblank_history_text(value: object, field: str) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise CatalogError(f"Catalog retirement history {field} must be a non-empty string")
+    return value
+
+
+def _normalized_retirement_history(value: object) -> list[dict[str, object]]:
+    if not isinstance(value, list):
+        raise CatalogError("Catalog retirement history must be a list")
+    result: list[dict[str, object]] = []
+    for index, item in enumerate(value):
+        if not isinstance(item, dict) or set(item) != _RETIREMENT_HISTORY_KEYS:
+            raise CatalogError(f"Catalog retirement history at index {index} is malformed")
+        if item["source"] != "blackarch":
+            raise CatalogError(f"Catalog retirement history at index {index} has an invalid source")
+        name = _nonblank_history_text(item["name"], f"at index {index}.name")
+        tool_value = item["tool"]
+        if not isinstance(tool_value, dict) or set(tool_value) != _TOOL_RECORD_KEYS:
+            raise CatalogError(f"Catalog retirement history at index {index} has a malformed tool")
+        try:
+            tool = Tool.from_dict(tool_value)
+        except (KeyError, TypeError, ValueError) as exc:
+            raise CatalogError(
+                f"Catalog retirement history at index {index} has a malformed tool"
+            ) from exc
+        if tool.name != name or not tool.name.strip() or not tool.category.strip():
+            raise CatalogError(f"Catalog retirement history at index {index} has inconsistent tool data")
+        returned_at = item["returned_at"]
+        if returned_at is not None:
+            _nonblank_history_text(returned_at, f"at index {index}.returned_at")
+        result.append(
+            {
+                "source": "blackarch",
+                "name": name,
+                "tool": tool.to_dict(),
+                "last_seen_at": _nonblank_history_text(
+                    item["last_seen_at"], f"at index {index}.last_seen_at"
+                ),
+                "retired_at": _nonblank_history_text(
+                    item["retired_at"], f"at index {index}.retired_at"
+                ),
+                "returned_at": returned_at,
+            }
+        )
+    return result
+
+
+def _normalized_approval_reason(value: object) -> str | None:
+    if value is None:
+        return None
+    if not isinstance(value, str) or not value.strip():
+        raise CatalogError("Catalog approval_reason must be a non-empty string or null")
+    return value.strip()
 
 
 class _BlackArchToolsParser(HTMLParser):
@@ -47,9 +108,15 @@ class _BlackArchToolsParser(HTMLParser):
         self._field: str | None = None
         self._parts: list[str] = []
         self._in_row = False
+        self._saw_table = False
+        self._table_depth = 0
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         attributes = {key: value or "" for key, value in attrs}
+        if tag == "table":
+            self._saw_table = True
+            self._table_depth += 1
+            return
         if tag == "tr":
             self._in_row = True
             self._row = {}
@@ -111,6 +178,14 @@ class _BlackArchToolsParser(HTMLParser):
                 )
             self._row = {}
             self._in_row = False
+        elif tag == "table" and self._table_depth:
+            self._table_depth -= 1
+
+    @property
+    def is_incomplete(self) -> bool:
+        return self._in_row or self._field is not None or (
+            self._saw_table and self._table_depth != 0
+        )
 
 
 @dataclass(slots=True)
@@ -119,12 +194,16 @@ class Catalog:
     source: str
     fetched_at: str
     source_sha256: str = ""
+    retirement_history: list[dict[str, object]] = field(default_factory=list)
+    approval_reason: str | None = None
 
     def __post_init__(self) -> None:
         self.tools.sort(key=lambda item: item.name.casefold())
         names = [tool.name.casefold() for tool in self.tools]
         if len(names) != len(set(names)):
             raise CatalogError("Catalog contains duplicate package names")
+        self.retirement_history = _normalized_retirement_history(self.retirement_history)
+        self.approval_reason = _normalized_approval_reason(self.approval_reason)
 
     @property
     def by_name(self) -> dict[str, Tool]:
@@ -168,7 +247,7 @@ class Catalog:
         return values if limit is None else values[:limit]
 
     def to_dict(self) -> dict[str, object]:
-        return {
+        value: dict[str, object] = {
             "schema_version": SCHEMA_VERSION,
             "source": self.source,
             "fetched_at": self.fetched_at,
@@ -176,6 +255,13 @@ class Catalog:
             "tool_count": len(self.tools),
             "tools": [tool.to_dict() for tool in self.tools],
         }
+        history = _normalized_retirement_history(self.retirement_history)
+        if history:
+            value["retirement_history"] = history
+        approval_reason = _normalized_approval_reason(self.approval_reason)
+        if approval_reason is not None:
+            value["approval_reason"] = approval_reason
+        return value
 
     def write(self, path: Path) -> None:
         try:
@@ -211,6 +297,16 @@ class Catalog:
             source=str(value.get("source", "")),
             fetched_at=str(value.get("fetched_at", "")),
             source_sha256=str(value.get("source_sha256", "")),
+            retirement_history=(
+                _normalized_retirement_history(value["retirement_history"])
+                if "retirement_history" in value
+                else []
+            ),
+            approval_reason=(
+                _normalized_approval_reason(value["approval_reason"])
+                if "approval_reason" in value
+                else None
+            ),
         )
         declared_count = value.get("tool_count")
         if declared_count is not None:
@@ -253,6 +349,9 @@ def parse_catalog_html(
         parser.feed(data.decode("utf-8"))
     except UnicodeDecodeError as exc:
         raise CatalogError("BlackArch catalog is not valid UTF-8") from exc
+    parser.close()
+    if parser.is_incomplete:
+        raise CatalogError("BlackArch catalog HTML is incomplete")
     if len(parser.tools) < minimum_rows:
         raise CatalogError(
             f"Only {len(parser.tools)} rows were parsed; refusing to replace the catalog"

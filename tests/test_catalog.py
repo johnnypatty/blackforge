@@ -15,6 +15,35 @@ def test_realistic_parser() -> None:
     assert catalog.tools[0].description == "An alpha & beta analyzer."
     assert catalog.tools[0].category == "blackarch-scanner"
     assert catalog.tools[0].website == "https://example.test/alpha"
+
+
+def test_parser_rejects_truncated_table_before_replacing_catalog() -> None:
+    data = b"""
+    <table><tbody><tr>
+    <td class=tbl-name>alpha</td>
+    <td class=tbl-version>1</td>
+    <td class=tbl-description>description</td>
+    <td class=tbl-categorie>blackarch-misc</td>
+    <td class=tbl-homepage><a href=https://example.test>site</a></td>
+    """
+    with pytest.raises(CatalogError, match="incomplete"):
+        parse_catalog_html(data, minimum_rows=1)
+
+
+def test_parser_preserves_malformed_column_recovery() -> None:
+    data = b"""
+    <table><tbody><tr>
+    <td class=tbl-name>alpha</td>
+    <td class=tbl-version>1</td>
+    <td class=tbl-description>description</td>
+    <td class=tbl-categorie>wrong-column</td>
+    <td class=tbl-homepage><a href="tail|blackarch-misc|https://example.test">site</a></td>
+    </tr></tbody></table>
+    """
+    catalog = parse_catalog_html(data, minimum_rows=1)
+    assert catalog.tools[0] == Tool(
+        "alpha", "1", "description tail", "blackarch-misc", "https://example.test"
+    )
 def test_search_ranks_exact_name_first() -> None:
     catalog = Catalog(
         tools=[
@@ -62,6 +91,38 @@ def test_catalog_rejects_malformed_tool_rows() -> None:
             {
                 "schema_version": 1,
                 "tools": ["not-an-object"],
+            }
+        )
+
+
+def test_catalog_round_trips_retirement_history_and_approval_reason() -> None:
+    catalog = Catalog(
+        tools=[Tool("beta", "1", "", "blackarch-misc")],
+        source="test",
+        fetched_at="2026-09-02T00:00:00+00:00",
+        retirement_history=[
+            {
+                "source": "blackarch",
+                "name": "alpha",
+                "tool": Tool("alpha", "1", "", "blackarch-misc").to_dict(),
+                "last_seen_at": "2026-09-01T00:00:00+00:00",
+                "retired_at": "2026-09-02T00:00:00+00:00",
+                "returned_at": None,
+            }
+        ],
+        approval_reason="reviewed upstream removal",
+    )
+
+    assert Catalog.from_dict(catalog.to_dict()).to_dict() == catalog.to_dict()
+
+
+def test_catalog_rejects_present_malformed_retirement_history() -> None:
+    with pytest.raises(CatalogError, match="retirement history"):
+        Catalog.from_dict(
+            {
+                "schema_version": 1,
+                "tools": [],
+                "retirement_history": [{"source": "blackarch"}],
             }
         )
 
