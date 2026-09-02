@@ -131,34 +131,44 @@ def test_release_first_run_uses_the_checkout_source_tree() -> None:
     assert "PYTHONPATH=src python -m pytest" in section
 
 
-def test_source_archive_builder_is_byte_reproducible(tmp_path: Path) -> None:
+def test_v060_source_archive_remains_checksum_bound(tmp_path: Path) -> None:
+    release_commit = "99c31b3649361ee119165e84565d4d24dfcf1b44"
+    resolved = subprocess.run(
+        ["git", "rev-parse", "--verify", f"{release_commit}^{{commit}}"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert resolved.returncode == 0, (
+        "The historical v0.6.0 source commit is unavailable. "
+        "Fetch complete Git history before running this test "
+        "(for example: git fetch --unshallow)."
+    )
     tree = subprocess.check_output(
-        ["git", "write-tree"],
+        ["git", "show", "-s", "--format=%T", release_commit],
         cwd=ROOT,
         text=True,
     ).strip()
-    first = tmp_path / "first.tar.gz"
-    second = tmp_path / "second.tar.gz"
-    for output in (first, second):
-        subprocess.run(
-            [
-                sys.executable,
-                "scripts/build_source_archive.py",
-                "--tree",
-                tree,
-                "--prefix",
-                "blackforge_cli-0.6.0/",
-                "--mtime",
-                "1786147200",
-                "--output",
-                str(output),
-            ],
-            cwd=ROOT,
-            check=True,
-        )
+    archive = tmp_path / "blackforge_cli-0.6.0.tar.gz"
+    subprocess.run(
+        [
+            sys.executable,
+            "scripts/build_source_archive.py",
+            "--tree",
+            tree,
+            "--prefix",
+            "blackforge_cli-0.6.0/",
+            "--mtime",
+            "1786147200",
+            "--output",
+            str(archive),
+        ],
+        cwd=ROOT,
+        check=True,
+    )
 
-    assert first.read_bytes() == second.read_bytes()
-    assert hashlib.sha256(first.read_bytes()).hexdigest() == (
+    assert hashlib.sha256(archive.read_bytes()).hexdigest() == (
         "eaca15281cfd0dc7424534cccc8bb3d1ae16a06261e935bf2de7eca64aea7010"
     )
 
