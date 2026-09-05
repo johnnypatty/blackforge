@@ -1,20 +1,46 @@
 #!/usr/bin/env python3
-"""Build evidence-based maintenance metadata from supported upstream hosts."""
+"""Build resumable evidence-based maintenance metadata."""
 
 from __future__ import annotations
 
 import argparse
 import json
+import re
 import subprocess
 import sys
 import time
 import urllib.parse
-from datetime import datetime, timezone
+from collections.abc import Mapping, Sequence
+from dataclasses import replace
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_CATALOG = ROOT / "src" / "blackforge" / "data" / "tools.json"
 DEFAULT_OUTPUT = ROOT / "src" / "blackforge" / "data" / "maintenance.json"
+DEFAULT_RETRIES = 3
+DEFAULT_TIMEOUT_SECONDS = 30
+MAX_RETRIES = 5
+MAX_TIMEOUT_SECONDS = 120
+SOURCE = "GitHub GraphQL repository pushedAt/archive metadata"
+
+sys.path.insert(0, str(ROOT / "src"))
+
+from blackforge.catalog import Catalog, CatalogError
+from blackforge.maintenance import (
+    MaintenanceError,
+    MaintenanceEvidence,
+    MaintenanceSnapshot,
+    classify_maintenance,
+    observation_freshness,
+    read_maintenance,
+    validate_stale_years,
+)
+from blackforge.storage import atomic_write_json_durable
+
+
+def utc_now() -> datetime:
+    return datetime.now(timezone.utc).replace(microsecond=0)
 
 
 def github_repository(url: str) -> tuple[str, str] | None:
@@ -34,12 +60,34 @@ def github_repository(url: str) -> tuple[str, str] | None:
     return owner, name
 
 
+def _safe_error(value: object) -> str:
+    text = str(value).strip() or "GitHub query failed without details"
+    text = re.sub(
+        r"(?i)(authorization\s*:\s*(?:bearer\s+)?)\S+",
+        r"\1[redacted]",
+        text,
+    )
+    text = re.sub(
+        r"(?i)\b(?:gh[oprsu]_[A-Za-z0-9_]+|github_pat_[A-Za-z0-9_]+)\b",
+        "[redacted]",
+        text,
+    )
+    return text[:500]
+
+
 def query_batch(
     repositories: list[tuple[str, str]],
     *,
     gh: str,
-    retries: int = 3,
+    retries: int = DEFAULT_RETRIES,
+    timeout: int = DEFAULT_TIMEOUT_SECONDS,
 ) -> dict[tuple[str, str], dict[str, object] | None]:
+    if retries < 1 or retries > MAX_RETRIES:
+        raise ValueError(f"retries must be between 1 and {MAX_RETRIES}")
+    if timeout < 1 or timeout > MAX_TIMEOUT_SECONDS:
+        raise ValueError(
+            f"timeout must be between 1 and {MAX_TIMEOUT_SECONDS} seconds"
+        )
     aliases: list[tuple[str, tuple[str, str]]] = []
     fields: list[str] = []
     for index, (owner, name) in enumerate(repositories):
@@ -53,52 +101,73 @@ def query_batch(
     query = "query MaintenanceAudit { " + " ".join(fields) + " }"
     last_error = ""
     for attempt in range(retries):
-        completed = subprocess.run(
-            [gh, "api", "graphql", "-f", f"query={query}"],
-            check=False,
-            text=True,
-            capture_output=True,
-        )
-        if completed.returncode == 0:
-            try:
-                value = json.loads(completed.stdout)
-                data = value["data"]
-                if not isinstance(data, dict):
-                    raise TypeError("GraphQL data is not an object")
-                result: dict[tuple[str, str], dict[str, object] | None] = {}
-                for alias, repository in aliases:
-                    search_value = data.get(alias)
-                    nodes = (
-                        search_value.get("nodes")
-                        if isinstance(search_value, dict)
-                        else None
-                    )
-                    candidate = (
-                        nodes[0]
-                        if isinstance(nodes, list)
-                        and nodes
-                        and isinstance(nodes[0], dict)
-                        else None
-                    )
-                    expected = f"{repository[0]}/{repository[1]}".casefold()
-                    actual = (
-                        str(candidate.get("nameWithOwner", "")).casefold()
-                        if candidate
-                        else ""
-                    )
-                    result[repository] = candidate if actual == expected else None
-                return result
-            except (json.JSONDecodeError, KeyError, TypeError) as exc:
-                last_error = str(exc)
+        try:
+            completed = subprocess.run(
+                [gh, "api", "graphql", "-f", f"query={query}"],
+                check=False,
+                text=True,
+                capture_output=True,
+                timeout=timeout,
+            )
+        except subprocess.TimeoutExpired:
+            last_error = f"GitHub query timed out after {timeout} seconds"
+        except OSError as exc:
+            last_error = str(exc)
         else:
-            last_error = (completed.stderr or completed.stdout).strip()
+            if completed.returncode == 0:
+                try:
+                    value = json.loads(completed.stdout)
+                    errors = value.get("errors")
+                    if errors:
+                        if not isinstance(errors, list):
+                            raise TypeError("GraphQL errors field is malformed")
+                        messages = [
+                            str(error.get("message", "GraphQL query error"))
+                            if isinstance(error, dict)
+                            else str(error)
+                            for error in errors
+                        ]
+                        raise TypeError("; ".join(messages))
+                    data = value["data"]
+                    if not isinstance(data, dict):
+                        raise TypeError("GraphQL data is not an object")
+                    result: dict[tuple[str, str], dict[str, object] | None] = {}
+                    for alias, repository in aliases:
+                        search_value = data.get(alias)
+                        nodes = (
+                            search_value.get("nodes")
+                            if isinstance(search_value, dict)
+                            else None
+                        )
+                        candidate = (
+                            nodes[0]
+                            if isinstance(nodes, list)
+                            and nodes
+                            and isinstance(nodes[0], dict)
+                            else None
+                        )
+                        expected = f"{repository[0]}/{repository[1]}".casefold()
+                        actual = (
+                            str(candidate.get("nameWithOwner", "")).casefold()
+                            if candidate
+                            else ""
+                        )
+                        result[repository] = candidate if actual == expected else None
+                    return result
+                except (json.JSONDecodeError, KeyError, TypeError) as exc:
+                    last_error = str(exc)
+            else:
+                last_error = completed.stderr or completed.stdout
         if attempt + 1 < retries:
             time.sleep(2**attempt)
-    raise RuntimeError(f"GitHub metadata query failed: {last_error}")
+    raise RuntimeError(f"GitHub metadata query failed: {_safe_error(last_error)}")
 
 
 def parse_time(value: str) -> datetime:
-    return datetime.fromisoformat(value.replace("Z", "+00:00"))
+    parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    if parsed.tzinfo is None:
+        raise ValueError("GitHub pushedAt must contain a timezone")
+    return parsed
 
 
 def safe_evidence_url(value: str) -> str:
@@ -116,153 +185,324 @@ def safe_evidence_url(value: str) -> str:
     return value
 
 
-def main() -> int:
+def _positive_int(value: str) -> int:
+    parsed = int(value)
+    if parsed < 1:
+        raise argparse.ArgumentTypeError("must be a positive integer")
+    return parsed
+
+
+def _retry_count(value: str) -> int:
+    parsed = _positive_int(value)
+    if parsed > MAX_RETRIES:
+        raise argparse.ArgumentTypeError(f"must be at most {MAX_RETRIES}")
+    return parsed
+
+
+def _timeout_seconds(value: str) -> int:
+    parsed = _positive_int(value)
+    if parsed > MAX_TIMEOUT_SECONDS:
+        raise argparse.ArgumentTypeError(f"must be at most {MAX_TIMEOUT_SECONDS}")
+    return parsed
+
+
+def _unknown_record(name: str) -> MaintenanceEvidence:
+    return MaintenanceEvidence.unknown(
+        note=f"No verified maintenance observation exists yet for {name}."
+    )
+
+
+def _load_existing(
+    path: Path,
+    *,
+    stale_years: int,
+    as_of: date,
+) -> dict[str, MaintenanceEvidence]:
+    if not path.exists():
+        return {}
+    snapshot = read_maintenance(path, stale_years=stale_years, as_of=as_of)
+    return dict(snapshot.records)
+
+
+def _calendar_cutoff(as_of: date, years: int) -> date:
+    try:
+        return as_of.replace(year=as_of.year - years)
+    except ValueError:
+        return as_of.replace(year=as_of.year - years, day=28)
+
+
+def _payload(
+    records: Mapping[str, MaintenanceEvidence],
+    *,
+    now: datetime,
+    stale_years: int,
+) -> dict[str, object]:
+    snapshot = MaintenanceSnapshot(
+        records=records,
+        generated_at=now.date(),
+        source=SOURCE,
+    )
+    payload = snapshot.to_dict()
+    counts: dict[str, int] = {}
+    for evidence in snapshot.records.values():
+        key = evidence.status.value
+        counts[key] = counts.get(key, 0) + 1
+    payload.update(
+        {
+            "stale_years": stale_years,
+            "cutoff": _calendar_cutoff(now.date(), stale_years).isoformat(),
+            "counts": dict(sorted(counts.items())),
+        }
+    )
+    MaintenanceSnapshot.from_dict(
+        payload,
+        stale_years=stale_years,
+        as_of=now.date(),
+    )
+    return payload
+
+
+def _persist(
+    path: Path,
+    records: Mapping[str, MaintenanceEvidence],
+    *,
+    now: datetime,
+    stale_years: int,
+) -> None:
+    atomic_write_json_durable(
+        path,
+        _payload(records, now=now, stale_years=stale_years),
+    )
+
+
+def _successful_observation(
+    item: Mapping[str, object] | None,
+    *,
+    website: str,
+    checked_at: date,
+    stale_years: int,
+) -> MaintenanceEvidence:
+    if item is None:
+        return MaintenanceEvidence.unknown(
+            checked_at=checked_at,
+            last_attempt_at=checked_at,
+            note="The referenced GitHub repository was unavailable or inaccessible.",
+        )
+    pushed_at = item.get("pushedAt")
+    last_activity = (
+        parse_time(pushed_at).date() if isinstance(pushed_at, str) else None
+    )
+    archived = bool(item.get("isArchived") or item.get("isDisabled"))
+    status = classify_maintenance(
+        last_activity,
+        archived=archived,
+        as_of=checked_at,
+        stale_years=stale_years,
+    )
+    evidence_url = safe_evidence_url(str(item.get("url") or website))
+    return MaintenanceEvidence(
+        status=status,
+        last_activity=last_activity,
+        checked_at=checked_at,
+        last_attempt_at=checked_at,
+        observation_error="",
+        evidence_url=evidence_url,
+        evidence_kind="github-pushed-at",
+        confidence="high" if last_activity else "low",
+        note=(
+            "Classification uses the upstream repository's latest code push. "
+            "It does not prove runtime compatibility."
+        ),
+    )
+
+
+def _failed_observation(
+    previous: MaintenanceEvidence | None,
+    *,
+    name: str,
+    attempted_at: date,
+    error: object,
+) -> MaintenanceEvidence:
+    message = _safe_error(error)
+    if previous is None:
+        return MaintenanceEvidence.unknown(
+            last_attempt_at=attempted_at,
+            observation_error=message,
+            note=f"No successful maintenance observation exists yet for {name}.",
+        )
+    return replace(
+        previous,
+        last_attempt_at=attempted_at,
+        observation_error=message,
+    )
+
+
+def _sanitize_existing(path: Path) -> int:
+    existing = json.loads(path.read_text(encoding="utf-8"))
+    records = existing.get("records")
+    if not isinstance(records, dict):
+        raise MaintenanceError("existing output has no records object")
+    changed = 0
+    for record in records.values():
+        if not isinstance(record, dict):
+            raise MaintenanceError("existing output contains a malformed record")
+        original = str(record.get("evidence_url", ""))
+        normalized = safe_evidence_url(original)
+        if normalized != original:
+            record["evidence_url"] = normalized
+            changed += 1
+    MaintenanceSnapshot.from_dict(existing)
+    atomic_write_json_durable(path, existing)
+    print(f"Sanitized {changed} evidence URLs in {path}")
+    return 0
+
+
+def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--catalog", type=Path, default=DEFAULT_CATALOG)
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
     parser.add_argument("--gh", default="gh")
-    parser.add_argument("--batch-size", type=int, default=40)
-    parser.add_argument("--stale-years", type=int, default=3)
-    parser.add_argument("--limit", type=int)
+    parser.add_argument("--batch-size", type=_positive_int, default=40)
+    parser.add_argument("--stale-years", type=int, choices=(3, 5), default=3)
+    parser.add_argument("--limit", type=_positive_int)
+    parser.add_argument("--retries", type=_retry_count, default=DEFAULT_RETRIES)
     parser.add_argument(
+        "--timeout-seconds",
+        type=_timeout_seconds,
+        default=DEFAULT_TIMEOUT_SECONDS,
+    )
+    parser.add_argument("--force", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--reconcile-only",
+        action="store_true",
+        help="reconcile catalog membership without querying GitHub",
+    )
+    mode.add_argument(
         "--sanitize-existing",
         action="store_true",
-        help="normalize unsafe evidence URLs in the existing output without network access",
+        help="normalize unsafe evidence URLs without querying GitHub",
     )
-    args = parser.parse_args()
-    if args.batch_size < 1 or args.batch_size > 75:
+    args = parser.parse_args(argv)
+    if args.batch_size > 75:
         parser.error("--batch-size must be between 1 and 75")
-    if args.stale_years < 1:
-        parser.error("--stale-years must be positive")
+    validate_stale_years(args.stale_years)
     if args.sanitize_existing:
-        existing = json.loads(args.output.read_text(encoding="utf-8"))
-        records = existing.get("records")
-        if not isinstance(records, dict):
-            parser.error("existing output has no records object")
-        changed = 0
-        for record in records.values():
-            if not isinstance(record, dict):
-                parser.error("existing output contains a malformed record")
-            original = str(record.get("evidence_url", ""))
-            normalized = safe_evidence_url(original)
-            if normalized != original:
-                record["evidence_url"] = normalized
-                changed += 1
-        temporary = args.output.with_suffix(args.output.suffix + ".tmp")
-        temporary.write_text(
-            json.dumps(existing, indent=2, ensure_ascii=False) + "\n",
-            encoding="utf-8",
+        try:
+            return _sanitize_existing(args.output)
+        except (OSError, json.JSONDecodeError, MaintenanceError) as exc:
+            parser.error(str(exc))
+
+    now = utc_now()
+    today = now.date()
+    try:
+        catalog = Catalog.read(args.catalog)
+        records = _load_existing(
+            args.output,
+            stale_years=args.stale_years,
+            as_of=today,
         )
-        temporary.replace(args.output)
-        print(f"Sanitized {changed} evidence URLs in {args.output}")
+    except (CatalogError, MaintenanceError, OSError) as exc:
+        parser.error(str(exc))
+
+    websites = {tool.name: tool.website for tool in catalog.tools}
+    for name in websites:
+        records.setdefault(name, _unknown_record(name))
+    _persist(args.output, records, now=now, stale_years=args.stale_years)
+    if args.reconcile_only:
+        print(f"Reconciled {len(records)} maintenance records in {args.output}")
         return 0
 
-    value = json.loads(args.catalog.read_text(encoding="utf-8"))
-    tools = value.get("tools")
-    if not isinstance(tools, list):
-        parser.error("catalog has no tools list")
-    if args.limit:
-        tools = tools[: args.limit]
-
+    visit_names = list(websites)
+    if args.limit is not None:
+        visit_names = visit_names[: args.limit]
     repository_tools: dict[tuple[str, str], list[str]] = {}
-    websites: dict[str, str] = {}
-    for item in tools:
-        if not isinstance(item, dict):
-            continue
-        name = item.get("name")
-        website = item.get("website", "")
-        if not isinstance(name, str) or not isinstance(website, str):
-            continue
-        websites[name] = website
+    for name in visit_names:
+        website = websites[name]
         repository = github_repository(website)
-        if repository:
-            repository_tools.setdefault(repository, []).append(name)
+        if repository is None:
+            if records[name].checked_at is None:
+                records[name] = replace(
+                    records[name],
+                    last_attempt_at=today,
+                    evidence_url=safe_evidence_url(website),
+                    evidence_kind="unsupported-upstream",
+                    note="No supported upstream activity source was available.",
+                )
+            continue
+        repository_tools.setdefault(repository, []).append(name)
+    _persist(args.output, records, now=now, stale_years=args.stale_years)
 
-    repositories = sorted(repository_tools)
-    metadata: dict[tuple[str, str], dict[str, object] | None] = {}
-    for start in range(0, len(repositories), args.batch_size):
-        batch = repositories[start : start + args.batch_size]
-        metadata.update(query_batch(batch, gh=args.gh))
+    due_repositories: list[tuple[str, str]] = []
+    for repository, names in sorted(repository_tools.items()):
+        if args.force or any(
+            records[name].observation_error
+            or observation_freshness(records[name].checked_at, as_of=today) != "fresh"
+            for name in names
+        ):
+            due_repositories.append(repository)
+
+    failures = 0
+    for start in range(0, len(due_repositories), args.batch_size):
+        batch = due_repositories[start : start + args.batch_size]
+        try:
+            metadata = query_batch(
+                batch,
+                gh=args.gh,
+                retries=args.retries,
+                timeout=args.timeout_seconds,
+            )
+        except RuntimeError as exc:
+            failures += len(batch)
+            for repository in batch:
+                for name in repository_tools[repository]:
+                    records[name] = _failed_observation(
+                        records.get(name),
+                        name=name,
+                        attempted_at=today,
+                        error=exc,
+                    )
+        else:
+            for repository in batch:
+                item = metadata.get(repository)
+                for name in repository_tools[repository]:
+                    if item is None:
+                        failures += 1
+                        records[name] = _failed_observation(
+                            records.get(name),
+                            name=name,
+                            attempted_at=today,
+                            error="GitHub repository unavailable or inaccessible",
+                        )
+                        continue
+                    try:
+                        records[name] = _successful_observation(
+                            item,
+                            website=websites[name],
+                            checked_at=today,
+                            stale_years=args.stale_years,
+                        )
+                    except (MaintenanceError, TypeError, ValueError) as exc:
+                        failures += 1
+                        records[name] = _failed_observation(
+                            records.get(name),
+                            name=name,
+                            attempted_at=today,
+                            error=exc,
+                        )
+        _persist(args.output, records, now=now, stale_years=args.stale_years)
         print(
-            f"Checked {min(start + len(batch), len(repositories))}/"
-            f"{len(repositories)} GitHub repositories",
+            f"Checked {min(start + len(batch), len(due_repositories))}/"
+            f"{len(due_repositories)} GitHub repositories",
             file=sys.stderr,
         )
 
-    now = datetime.now(timezone.utc).replace(microsecond=0)
-    try:
-        cutoff = now.replace(year=now.year - args.stale_years)
-    except ValueError:
-        cutoff = now.replace(month=2, day=28, year=now.year - args.stale_years)
-    checked_at = now.isoformat()
-    records: dict[str, dict[str, object]] = {}
-    for name, website in websites.items():
-        repository = github_repository(website)
-        item = metadata.get(repository) if repository else None
-        if repository is None:
-            records[name] = {
-                "status": "unknown",
-                "last_activity_at": None,
-                "checked_at": checked_at,
-                "evidence_url": safe_evidence_url(website),
-                "evidence_kind": "unsupported-upstream",
-                "confidence": "none",
-                "note": "No supported upstream activity source was available.",
-            }
-            continue
-        if item is None:
-            records[name] = {
-                "status": "unknown",
-                "last_activity_at": None,
-                "checked_at": checked_at,
-                "evidence_url": safe_evidence_url(website),
-                "evidence_kind": "github-repository-unavailable",
-                "confidence": "low",
-                "note": "The referenced GitHub repository was unavailable or inaccessible.",
-            }
-            continue
-        pushed_at = item.get("pushedAt")
-        archived = bool(item.get("isArchived") or item.get("isDisabled"))
-        status = "archived" if archived else "unknown"
-        last_activity_at = pushed_at if isinstance(pushed_at, str) else None
-        if not archived and last_activity_at:
-            status = "current" if parse_time(last_activity_at) >= cutoff else "stale"
-        records[name] = {
-            "status": status,
-            "last_activity_at": last_activity_at,
-            "checked_at": checked_at,
-            "evidence_url": str(item.get("url") or website),
-            "evidence_kind": "github-pushed-at",
-            "confidence": "high" if last_activity_at else "low",
-            "note": (
-                "Classification uses the upstream repository's latest code push. "
-                "It does not prove runtime compatibility."
-            ),
-        }
-
     counts: dict[str, int] = {}
     for record in records.values():
-        status = str(record["status"])
-        counts[status] = counts.get(status, 0) + 1
-    output = {
-        "schema_version": 1,
-        "generated_at": checked_at,
-        "stale_years": args.stale_years,
-        "cutoff": cutoff.isoformat(),
-        "source": "GitHub GraphQL repository pushedAt/archive metadata",
-        "counts": dict(sorted(counts.items())),
-        "records": records,
-    }
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    temporary = args.output.with_suffix(args.output.suffix + ".tmp")
-    temporary.write_text(
-        json.dumps(output, indent=2, ensure_ascii=False) + "\n",
-        encoding="utf-8",
-    )
-    temporary.replace(args.output)
+        counts[record.status.value] = counts.get(record.status.value, 0) + 1
     print(f"Wrote {len(records)} maintenance records to {args.output}")
     print("Counts: " + ", ".join(f"{key}={count}" for key, count in counts.items()))
-    return 0
+    return 1 if failures else 0
 
 
 if __name__ == "__main__":

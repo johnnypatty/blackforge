@@ -113,6 +113,8 @@ class InstallCandidate:
     runtime_evidence: str
     health_summary: str
     installable: bool
+    maintenance_freshness: str = "unknown"
+    maintenance_checked_at: str | None = None
 
     def __post_init__(self) -> None:
         if self.installable != (self.install_ref is not None):

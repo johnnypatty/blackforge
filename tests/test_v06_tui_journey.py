@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from blackforge import cli
+from blackforge import cli, tui
 from blackforge.install_center import (
     InstallCandidate,
     InstallCenterResult,
@@ -178,6 +178,46 @@ def test_dynamic_category_filter_options_are_sorted():
         "network",
         "scanner",
     )
+
+
+def test_tui_discovery_pairs_historical_status_with_expired_observation():
+    candidate = replace(
+        _candidate(),
+        maintenance_status="current",
+        maintenance_freshness="expired",
+        maintenance_checked_at="2026-07-01",
+    )
+    state = InstallCenterState(
+        stage=InstallCenterStage.DISCOVER,
+        candidates=(candidate,),
+    )
+    screen = FakeScreen([])
+
+    tui._draw_discovery(screen, state)
+
+    assert any(
+        "maintenance=current / expired (checked 2026-07-01)" in line
+        for line in screen.lines
+    )
+
+
+def test_tui_details_pair_unknown_status_with_unknown_observation():
+    candidate = replace(
+        _candidate(),
+        maintenance_status="unknown",
+        maintenance_freshness="unknown",
+        maintenance_checked_at=None,
+    )
+    state = InstallCenterState(
+        stage=InstallCenterStage.INSPECT,
+        candidates=(candidate,),
+        selected_reference=candidate.identity,
+    )
+    screen = FakeScreen([])
+
+    tui._draw_inspect(screen, state)
+
+    assert "Maintenance: unknown / unknown (checked unknown)" in screen.lines
 
 
 def test_narrow_terminal_fallback_is_actionable_and_nonmutating():

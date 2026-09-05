@@ -81,3 +81,5 @@ def test_cli_builds_honest_tui_metadata(monkeypatch: pytest.MonkeyPatch) -> None
     assert metadata["arch:extra/nmap"].source == "arch"
     assert metadata["arch:extra/nmap"].maintenance_group == "unknown"
     assert metadata["arch:extra/nmap"].maintenance_status == "unknown"
+    assert metadata["arch:extra/nmap"].maintenance_freshness == "unknown"
+    assert metadata["arch:extra/nmap"].maintenance_checked_at is None

@@ -72,7 +72,11 @@ from .lockfiles import (
     sbom_from_lock,
     write_lock,
 )
-from .maintenance import MaintenanceError, load_bundled_maintenance
+from .maintenance import (
+    MaintenanceError,
+    load_bundled_maintenance,
+    observation_freshness,
+)
 from .mirrors import (
     DEFAULT_MIRRORLIST,
     MirrorError,
@@ -344,6 +348,7 @@ def _parser() -> argparse.ArgumentParser:
         "--maintenance",
         choices=("all", "current", "stale", "archived", "unknown"),
         default="all",
+        help="filter historical upstream activity status (not observation freshness)",
     )
     search.add_argument(
         "--limit",
@@ -793,7 +798,7 @@ def _parser() -> argparse.ArgumentParser:
     maintenance_list.add_argument(
         "--status",
         choices=("current", "stale", "unknown", "archived"),
-        help="filter by one evidence status",
+        help="filter by historical activity status (not observation freshness)",
     )
     maintenance_list.add_argument(
         "--stale-years",
@@ -1222,6 +1227,8 @@ def _build_tui_metadata(
             source = "arch"
             group = "unknown"
             status = "unknown"
+            freshness = "unknown"
+            checked_at = None
             repository_available = (
                 None if available is None else tool.name in available
             )
@@ -1231,6 +1238,8 @@ def _build_tui_metadata(
             evidence = maintenance.for_tool(tool.name)
             group = evidence.top_group
             status = evidence.status.value
+            freshness = observation_freshness(evidence.checked_at)
+            checked_at = evidence.checked_at.isoformat() if evidence.checked_at else None
             repository_available = (
                 None
                 if available is None or not backend.repo_enabled
@@ -1242,6 +1251,8 @@ def _build_tui_metadata(
             available=repository_available,
             maintenance_group=group,
             maintenance_status=status,
+            maintenance_freshness=freshness,
+            maintenance_checked_at=checked_at,
         )
     return result
 
@@ -1335,6 +1346,14 @@ def _build_install_center_controller(
                     available=available_state,
                     maintenance_group=evidence.top_group,
                     maintenance_status=evidence.status.value,
+                    maintenance_freshness=observation_freshness(
+                        evidence.checked_at
+                    ),
+                    maintenance_checked_at=(
+                        evidence.checked_at.isoformat()
+                        if evidence.checked_at
+                        else None
+                    ),
                     file_evidence="Package file list is collected during planning",
                     runtime_evidence="Security tools are never executed by BlackForge",
                     health_summary=(
@@ -1365,8 +1384,10 @@ def _build_install_center_controller(
                     installed_size_bytes=None,
                     installed=None if installed is None else tool.name in installed,
                     available=None if available is None else tool.name in available,
-                    maintenance_group="current",
-                    maintenance_status="current",
+                    maintenance_group="unknown",
+                    maintenance_status="unknown",
+                    maintenance_freshness="unknown",
+                    maintenance_checked_at=None,
                     file_evidence=(
                         "Reviewed official Arch package metadata; the exact file list "
                         "is collected during planning"
@@ -2336,7 +2357,11 @@ def _show_tool_info(
             "retired_at": retired["retired_at"],
             "maintenance": {
                 "status": "retired",
+                "freshness": "unknown",
                 "last_activity_at": None,
+                "checked_at": None,
+                "last_attempt_at": None,
+                "observation_error": "",
                 "evidence_url": tool.website,
                 "note": (
                     "Retired catalog metadata is historical and does not establish "
@@ -2370,16 +2395,19 @@ def _show_tool_info(
             "installed_version": installed_version,
             "install_state": "installed" if installed_version else "not-installed",
             "maintenance": {
-                "status": "current",
-                "top_group": "current",
+                "status": "unknown",
+                "top_group": "needs-attention",
+                "freshness": "unknown",
                 "last_activity_at": None,
-                "checked_at": bundled_arch_catalog().fetched_at,
+                "checked_at": None,
+                "last_attempt_at": None,
+                "observation_error": "",
                 "evidence_url": tool.official_url,
                 "evidence_kind": "official-arch-package-metadata",
                 "confidence": "high",
                 "note": (
-                    "The package listing was current when the curated snapshot was "
-                    "reviewed. This is not an upstream-activity or runtime test."
+                    "Official Arch package availability does not establish upstream "
+                    "maintenance activity or runtime compatibility."
                 ),
             },
         }
@@ -2400,7 +2428,14 @@ def _show_tool_info(
             "Category",
             payload.get("category") or ", ".join(payload.get("categories", [])),
         ),
-        ("Maintenance", maintenance.get("status", "unknown")),
+        (
+            "Maintenance",
+            (
+                f"{maintenance.get('status', 'unknown')} / "
+                f"{maintenance.get('freshness', 'unknown')}"
+            ),
+        ),
+        ("Evidence checked", maintenance.get("checked_at") or "unknown"),
         ("Last activity", maintenance.get("last_activity_at") or "unknown"),
         ("Last seen", payload.get("last_seen_at") or "-"),
         ("Retired", payload.get("retired_at") or "-"),
@@ -2966,8 +3001,10 @@ def _handle_maintenance(args: argparse.Namespace, catalog: Catalog) -> int:
     records = [(name, snapshot.for_tool(name)) for name in catalog.by_name]
     if args.maintenance_command == "summary":
         counts = {"current": 0, "stale": 0, "unknown": 0, "archived": 0}
+        freshness_counts = {"fresh": 0, "expired": 0, "unknown": 0}
         for _, evidence in records:
             counts[evidence.status.value] += 1
+            freshness_counts[observation_freshness(evidence.checked_at)] += 1
         payload = {
             "catalog_tools": len(records),
             "recently_maintained": counts["current"],
@@ -2977,11 +3014,21 @@ def _handle_maintenance(args: argparse.Namespace, catalog: Catalog) -> int:
             "generated_at": (
                 snapshot.generated_at.isoformat() if snapshot.generated_at else None
             ),
+            "observation_freshness": freshness_counts,
         }
         if args.json:
             emit_json(payload)
         else:
-            table(["Maintenance view", "Tools"], payload.items())
+            rows = [
+                (key, value)
+                for key, value in payload.items()
+                if key != "observation_freshness"
+            ]
+            rows.extend(
+                (f"observation_{key}", value)
+                for key, value in freshness_counts.items()
+            )
+            table(["Maintenance view", "Tools"], rows)
         return 0
     if args.status == "current" and args.group not in {None, "current"}:
         raise MaintenanceError("Status 'current' belongs to --group current")
@@ -3012,11 +3059,21 @@ def _handle_maintenance(args: argparse.Namespace, catalog: Catalog) -> int:
         emit_json(payload)
     else:
         table(
-            ["Name", "Status", "Last activity", "Category", "Evidence"],
+            [
+                "Name",
+                "Historical status",
+                "Freshness",
+                "Checked",
+                "Last activity",
+                "Category",
+                "Evidence",
+            ],
             (
                 (
                     item["name"],
                     item["status"],
+                    item["freshness"],
+                    item["checked_at"] or "unknown",
                     item["last_activity_at"] or "unknown",
                     item["category"],
                     item["evidence_url"] or "-",
@@ -3661,6 +3718,8 @@ def run(argv: Sequence[str] | None = None) -> int:
                 "installed": item.installed,
                 "available": item.available,
                 "maintenance": item.maintenance_status,
+                "maintenance_freshness": item.maintenance_freshness,
+                "maintenance_checked_at": item.maintenance_checked_at,
                 "installable": item.installable,
             }
             for item in candidates
@@ -3669,14 +3728,26 @@ def run(argv: Sequence[str] | None = None) -> int:
             emit_json(payload)
         else:
             table(
-                ["Identity", "Version", "Installed", "Available", "Maintenance", "Description"],
+                [
+                    "Identity",
+                    "Version",
+                    "Installed",
+                    "Available",
+                    "Maintenance",
+                    "Description",
+                ],
                 (
                     (
                         item["identity"],
                         item["version"],
                         _boolean_filter(item["installed"]),
                         _boolean_filter(item["available"]),
-                        item["maintenance"],
+                        (
+                            f"{item['maintenance']} / "
+                            f"{item['maintenance_freshness']} "
+                            f"(checked "
+                            f"{item['maintenance_checked_at'] or 'unknown'})"
+                        ),
                         item["description"],
                     )
                     for item in payload

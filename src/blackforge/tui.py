@@ -31,6 +31,8 @@ class TuiMetadata:
     available: bool | None
     maintenance_group: str
     maintenance_status: str
+    maintenance_freshness: str = "unknown"
+    maintenance_checked_at: str | None = None
 
 
 @dataclass(slots=True)
@@ -448,6 +450,14 @@ def _boolean_label(value: bool | None) -> str:
     return "yes" if value else "no"
 
 
+def _maintenance_label(candidate: InstallCandidate) -> str:
+    checked_at = candidate.maintenance_checked_at or "unknown"
+    return (
+        f"{candidate.maintenance_status} / {candidate.maintenance_freshness} "
+        f"(checked {checked_at})"
+    )
+
+
 def _candidate_at(state: InstallCenterState) -> InstallCandidate | None:
     if not state.candidates:
         return None
@@ -511,7 +521,7 @@ def _draw_discovery(screen, state: InstallCenterState) -> None:
             f"{pointer}{marker} {candidate.identity:<32} "
             f"installed={_boolean_label(candidate.installed):<7} "
             f"available={_boolean_label(candidate.available):<7} "
-            f"maintenance={candidate.maintenance_status}",
+            f"maintenance={_maintenance_label(candidate)}",
         )
     if not state.candidates:
         safe_addstr(screen, 3, 0, "No matching reviewed packages or metadata.")
@@ -538,7 +548,7 @@ def _draw_inspect(screen, state: InstallCenterState) -> None:
         ("Installed size", candidate.installed_size_bytes or "unknown"),
         ("Commands", ", ".join(candidate.commands) or "unknown"),
         ("Categories", ", ".join(candidate.categories) or "unknown"),
-        ("Maintenance", candidate.maintenance_status),
+        ("Maintenance", _maintenance_label(candidate)),
         ("File evidence", candidate.file_evidence),
         ("Runtime evidence", candidate.runtime_evidence),
         ("Health", candidate.health_summary),

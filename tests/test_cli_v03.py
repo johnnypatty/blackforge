@@ -118,6 +118,20 @@ def test_global_json_and_catalog_options_work_after_search_subcommand(
     assert [item["name"] for item in payload] == ["nmap"]
     assert payload[0]["source"] == "Arch/extra"
     assert payload[0]["package_target"] == "extra/nmap"
+    assert payload[0]["maintenance"] == "unknown"
+    assert payload[0]["maintenance_freshness"] == "unknown"
+    assert payload[0]["maintenance_checked_at"] is None
+
+
+def test_text_search_pairs_activity_status_with_observation_freshness(
+    offline_cli: tuple[Catalog, Path],
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert cli.run(["search", "nmap", "--source", "arch"]) == 0
+
+    output = capsys.readouterr().out
+
+    assert "unknown / unknown (checked unknown)" in output
 
 
 def test_source_qualified_show_reports_curated_arch_nmap(
@@ -133,6 +147,9 @@ def test_source_qualified_show_reports_curated_arch_nmap(
     assert payload["repository"] == "extra"
     assert payload["package_target"] == "extra/nmap"
     assert payload["installed_version"] is None
+    assert payload["maintenance"]["status"] == "unknown"
+    assert payload["maintenance"]["freshness"] == "unknown"
+    assert payload["maintenance"]["checked_at"] is None
     assert state_home.exists() is False
 
 
@@ -192,6 +209,11 @@ def test_maintenance_summary_has_two_top_groups_and_evidence_counts(
         "archived": 1,
         "cutoff_years": 5,
         "generated_at": "2026-07-29",
+        "observation_freshness": {
+            "fresh": 0,
+            "expired": 4,
+            "unknown": 0,
+        },
     }
     assert state_home.exists() is False
 

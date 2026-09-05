@@ -15,6 +15,7 @@ from blackforge.maintenance import (
     classify_maintenance,
     load_bundled_maintenance,
     maintenance_group,
+    observation_freshness,
     read_maintenance,
 )
 from blackforge.presets import (
@@ -162,6 +163,40 @@ def test_maintenance_supports_five_year_cutoff() -> None:
         classify_maintenance(activity, as_of=as_of, stale_years=4)
 
 
+@pytest.mark.parametrize(
+    ("checked_at", "expected"),
+    [
+        (date(2026, 8, 6), "fresh"),
+        (date(2026, 8, 5), "expired"),
+        (None, "unknown"),
+        (date(2026, 9, 6), "unknown"),
+    ],
+)
+def test_observation_freshness_has_exact_thirty_day_boundary(
+    checked_at: date | None,
+    expected: str,
+) -> None:
+    assert observation_freshness(checked_at, as_of=date(2026, 9, 5)) == expected
+
+
+def test_expired_observation_preserves_historical_activity_classification() -> None:
+    evidence = MaintenanceEvidence(
+        status=MaintenanceStatus.CURRENT,
+        last_activity=date(2026, 1, 1),
+        checked_at=date(2020, 1, 1),
+        last_attempt_at=date(2026, 9, 5),
+        observation_error="rate limited",
+        confidence="high",
+    )
+
+    payload = evidence.to_dict()
+
+    assert payload["status"] == "current"
+    assert payload["freshness"] == "expired"
+    assert payload["last_attempt_at"] == "2026-09-05"
+    assert payload["observation_error"] == "rate limited"
+
+
 def test_unknown_is_never_inferred_as_stale() -> None:
     assert (
         classify_maintenance(None, as_of=date(2026, 7, 29), stale_years=3)
@@ -238,6 +273,26 @@ def test_maintenance_snapshot_reclassifies_current_and_stale_only() -> None:
     )
     assert five_year.for_tool("old").status is MaintenanceStatus.CURRENT
     assert five_year.for_tool("unknown").status is MaintenanceStatus.UNKNOWN
+
+
+def test_checked_at_legacy_omission_is_distinct_from_null_and_missing_record() -> None:
+    payload = {
+        "schema_version": 1,
+        "generated_at": "2026-09-05",
+        "records": {
+            "legacy": {"status": "unknown"},
+            "reconciled": {"status": "unknown", "checked_at": None},
+        },
+    }
+
+    snapshot = MaintenanceSnapshot.from_dict(payload, as_of=date(2026, 9, 5))
+
+    assert snapshot.for_tool("legacy").checked_at == date(2026, 9, 5)
+    assert snapshot.for_tool("legacy").to_dict()["freshness"] == "fresh"
+    assert snapshot.for_tool("reconciled").checked_at is None
+    assert snapshot.for_tool("reconciled").to_dict()["freshness"] == "unknown"
+    assert snapshot.for_tool("absent").checked_at is None
+    assert snapshot.for_tool("absent").to_dict()["freshness"] == "unknown"
 
 
 def test_read_maintenance_and_optional_bundled_loader(tmp_path) -> None:

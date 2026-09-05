@@ -16,6 +16,7 @@ SUPPORTED_STALE_YEARS = frozenset({3, 5})
 CURRENT_GROUP = "current"
 NEEDS_ATTENTION_GROUP = "needs-attention"
 CONFIDENCE_LEVELS = frozenset({"none", "low", "medium", "high"})
+OBSERVATION_FRESH_DAYS = 30
 
 
 class MaintenanceError(RuntimeError):
@@ -66,6 +67,22 @@ def classify_maintenance(
         if last_activity <= cutoff
         else MaintenanceStatus.CURRENT
     )
+
+
+def observation_freshness(
+    checked_at: date | None,
+    *,
+    as_of: date | None = None,
+) -> str:
+    """Describe observation age without changing historical activity status."""
+
+    if checked_at is None:
+        return "unknown"
+    today = as_of or datetime.now(timezone.utc).date()
+    age = (today - checked_at).days
+    if age < 0:
+        return "unknown"
+    return "fresh" if age <= OBSERVATION_FRESH_DAYS else "expired"
 
 
 def maintenance_group(status: MaintenanceStatus | str) -> str:
@@ -123,6 +140,8 @@ class MaintenanceEvidence:
     evidence_kind: str = ""
     confidence: str = "none"
     note: str = ""
+    last_attempt_at: date | None = None
+    observation_error: str = ""
 
     def __post_init__(self) -> None:
         if not isinstance(self.status, MaintenanceStatus):
@@ -179,6 +198,8 @@ class MaintenanceEvidence:
             evidence_kind=self.evidence_kind,
             confidence=self.confidence,
             note=self.note,
+            last_attempt_at=self.last_attempt_at,
+            observation_error=self.observation_error,
         )
 
     def to_dict(self) -> dict[str, object]:
@@ -189,6 +210,11 @@ class MaintenanceEvidence:
                 self.last_activity.isoformat() if self.last_activity else None
             ),
             "checked_at": self.checked_at.isoformat() if self.checked_at else None,
+            "freshness": observation_freshness(self.checked_at),
+            "last_attempt_at": (
+                self.last_attempt_at.isoformat() if self.last_attempt_at else None
+            ),
+            "observation_error": self.observation_error,
             "evidence_url": self.evidence_url,
             "evidence_kind": self.evidence_kind,
             "confidence": self.confidence,
@@ -200,11 +226,15 @@ class MaintenanceEvidence:
         cls,
         *,
         checked_at: date | None = None,
+        last_attempt_at: date | None = None,
+        observation_error: str = "",
         note: str = "No verified upstream maintenance evidence is available.",
     ) -> MaintenanceEvidence:
         return cls(
             status=MaintenanceStatus.UNKNOWN,
             checked_at=checked_at,
+            last_attempt_at=last_attempt_at,
+            observation_error=observation_error,
             confidence="none",
             note=note,
         )
@@ -231,8 +261,12 @@ class MaintenanceEvidence:
             field="last_activity_at",
         )
         checked_at = _parse_date(value.get("checked_at"), field="checked_at")
-        if checked_at is None:
+        if "checked_at" not in value:
             checked_at = default_checked_at
+        last_attempt_at = _parse_date(
+            value.get("last_attempt_at"),
+            field="last_attempt_at",
+        )
 
         # A current/stale label is cutoff-dependent, so recompute it from its
         # evidence. Unknown and archived are deliberate states and stay intact.
@@ -254,6 +288,8 @@ class MaintenanceEvidence:
             evidence_kind=str(value.get("evidence_kind", "")),
             confidence=str(value.get("confidence", "none")),
             note=str(value.get("note", "")),
+            last_attempt_at=last_attempt_at,
+            observation_error=str(value.get("observation_error", "")),
         )
 
 
@@ -292,7 +328,6 @@ class MaintenanceSnapshot:
         if evidence is not None:
             return evidence
         return MaintenanceEvidence.unknown(
-            checked_at=self.generated_at,
             note=f"No verified maintenance record exists for {tool_id}.",
         )
 
