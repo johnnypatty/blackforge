@@ -27,6 +27,7 @@ from .catalog import (
     load_catalog,
     resolve_names,
 )
+from .catalog_updates import refresh_catalog
 from .commands import CliUsageError
 from .community import (
     CommunityPresetError,
@@ -80,6 +81,7 @@ from .mirrors import (
     recommend_mirror,
     test_mirrors,
 )
+from .models import Tool
 from .operations import (
     OperationOptions,
     PackageStateLock,
@@ -280,6 +282,14 @@ def _parser() -> argparse.ArgumentParser:
         "--output",
         type=Path,
         help="write to this path instead of the user cache",
+    )
+    sync_mode = sync.add_mutually_exclusive_group()
+    sync_mode.add_argument("--diff", action="store_true", help="show catalog changes without writing")
+    sync_mode.add_argument("--check", action="store_true", help="exit 1 when catalog metadata changed")
+    sync.add_argument(
+        "--approve-removals",
+        metavar="REASON",
+        help="record why an exceptional catalog shrink was reviewed",
     )
 
     listing = commands.add_parser("list", help="list catalog tools")
@@ -511,6 +521,18 @@ def _parser() -> argparse.ArgumentParser:
     )
     update_catalog.add_argument("--url", default=CATALOG_URL)
     update_catalog.add_argument("--output", type=Path)
+    update_catalog_mode = update_catalog.add_mutually_exclusive_group()
+    update_catalog_mode.add_argument(
+        "--diff", action="store_true", help="show catalog changes without writing"
+    )
+    update_catalog_mode.add_argument(
+        "--check", action="store_true", help="exit 1 when catalog metadata changed"
+    )
+    update_catalog.add_argument(
+        "--approve-removals",
+        metavar="REASON",
+        help="record why an exceptional catalog shrink was reviewed",
+    )
     update_app = update_commands.add_parser("app", help="check or update BlackForge")
     update_app.add_argument("--apply", action="store_true")
 
@@ -1792,24 +1814,84 @@ def _execute_primary_plan(
     return _operation_result_exit_code(outcome)
 
 
+def _catalog_refresh_has_changes(payload: dict[str, object]) -> bool:
+    reconciliation = payload["reconciliation"]
+    assert isinstance(reconciliation, dict)
+    counts = reconciliation["counts"]
+    assert isinstance(counts, dict)
+    return any(int(counts[name]) for name in ("added", "removed", "changed"))
+
+
+def _display_catalog_refresh(payload: dict[str, object], as_json: bool) -> None:
+    if as_json:
+        emit_json(payload)
+        return
+    table(
+        ["Field", "Value"],
+        (
+            (name, payload[name])
+            for name in ("operation", "path", "tools", "source", "saved")
+            if name in payload
+        ),
+    )
+    reconciliation = payload["reconciliation"]
+    assert isinstance(reconciliation, dict)
+    counts = reconciliation["counts"]
+    assert isinstance(counts, dict)
+    print(
+        "Changes: "
+        f"added={counts['added']}, removed={counts['removed']}, changed={counts['changed']}"
+    )
+    for section in ("added", "removed"):
+        values = reconciliation[section]
+        assert isinstance(values, list)
+        for tool in values:
+            assert isinstance(tool, dict)
+            print(f"{section[:-1].capitalize()}: {tool['name']}")
+    changed = reconciliation["changed"]
+    assert isinstance(changed, list)
+    for change in changed:
+        assert isinstance(change, dict)
+        fields = change["fields"]
+        assert isinstance(fields, dict)
+        for field, value in fields.items():
+            assert isinstance(value, dict)
+            print(
+                f"Changed: {change['name']} {field}: "
+                f"{value['before']} -> {value['after']}"
+            )
+
+
+def _run_catalog_refresh(
+    args: argparse.Namespace,
+    fallback_catalog: Catalog,
+    *,
+    operation: str | None = None,
+) -> int:
+    destination = args.output or default_cache_path()
+    previous = Catalog.read(destination) if destination.exists() else fallback_catalog
+    candidate = download_catalog(args.url)
+    read_only = args.dry_run or args.diff or args.check
+    payload = refresh_catalog(
+        previous,
+        candidate,
+        destination,
+        dry_run=read_only,
+        approval_reason=args.approve_removals,
+    )
+    if operation is not None:
+        payload = {"operation": operation, **payload}
+    _display_catalog_refresh(payload, args.json)
+    return 1 if args.check and _catalog_refresh_has_changes(payload) else 0
+
+
 def _run_primary_update(
     args: argparse.Namespace,
     catalog: Catalog,
     backend: PacmanBackend,
 ) -> int:
     if args.update_command == "catalog":
-        refreshed = download_catalog(args.url)
-        destination = args.output or default_cache_path()
-        if not args.dry_run:
-            refreshed.write(destination)
-        payload = {
-            "operation": "catalog-update",
-            "path": str(destination),
-            "tools": len(refreshed.tools),
-            "saved": not args.dry_run,
-        }
-        emit_json(payload) if args.json else table(["Field", "Value"], payload.items())
-        return 0
+        return _run_catalog_refresh(args, catalog, operation="catalog-update")
     if args.update_command == "app":
         release = check_latest()
         if not args.apply or args.dry_run:
@@ -2228,7 +2310,44 @@ def _show_tool_info(
             reference.split("/", 1)[-1].split(":", 1)[-1]
         )
     blackarch_name = reference.removeprefix("blackarch:")
-    if blackarch_name in catalog.by_name:
+    retired = next(
+        (
+            event
+            for event in reversed(catalog.retirement_history)
+            if event["name"].casefold() == blackarch_name.casefold()
+            and event["returned_at"] is None
+        ),
+        None,
+    )
+    if retired is not None:
+        retired_tool = retired["tool"]
+        assert isinstance(retired_tool, dict)
+        tool = Tool.from_dict(retired_tool)
+        payload: dict[str, object] = {
+            **tool.to_dict(),
+            "source": "BlackArch",
+            "repository": "blackarch",
+            "package_target": tool.name,
+            "installed_version": installed_version,
+            "install_state": "installed" if installed_version else "not-installed",
+            "catalog_status": "retired",
+            "installable": False,
+            "last_seen_at": retired["last_seen_at"],
+            "retired_at": retired["retired_at"],
+            "maintenance": {
+                "status": "retired",
+                "last_activity_at": None,
+                "evidence_url": tool.website,
+                "note": (
+                    "Retired catalog metadata is historical and does not establish "
+                    "current availability or runtime compatibility."
+                ),
+            },
+            "maintenance_note": (
+                "Upstream activity evidence is not a runtime compatibility test."
+            ),
+        }
+    elif blackarch_name in catalog.by_name:
         tool = catalog.by_name[blackarch_name]
         evidence = load_bundled_maintenance().for_tool(tool.name)
         payload: dict[str, object] = {
@@ -2273,6 +2392,8 @@ def _show_tool_info(
         ("Name", payload["name"]),
         ("Source", payload["source"]),
         ("Repository", payload["repository"]),
+        ("Catalog status", payload.get("catalog_status", "active")),
+        ("Installable", "yes" if payload.get("installable", True) else "no"),
         ("Version", payload["version"]),
         ("Installed", payload["installed_version"] or "no"),
         (
@@ -2281,6 +2402,8 @@ def _show_tool_info(
         ),
         ("Maintenance", maintenance.get("status", "unknown")),
         ("Last activity", maintenance.get("last_activity_at") or "unknown"),
+        ("Last seen", payload.get("last_seen_at") or "-"),
+        ("Retired", payload.get("retired_at") or "-"),
         ("Evidence", maintenance.get("evidence_url") or "-"),
         ("Website", payload.get("website") or "-"),
         ("Description", payload["description"]),
@@ -3241,25 +3364,7 @@ def run(argv: Sequence[str] | None = None) -> int:
     backend = PacmanBackend(dry_run=args.dry_run, assume_yes=args.yes)
 
     if args.command in {"sync", "update-catalog"}:
-        catalog = download_catalog(args.url)
-        destination = args.output or default_cache_path()
-        if not args.dry_run:
-            catalog.write(destination)
-        result = {
-            "path": str(destination),
-            "tools": len(catalog.tools),
-            "source": catalog.source,
-        }
-        if args.json:
-            emit_json({**result, "saved": not args.dry_run})
-        elif args.dry_run:
-            print(
-                f"Catalog is valid ({len(catalog.tools)} tools); "
-                f"would save it to {destination}"
-            )
-        else:
-            print(f"Synced {len(catalog.tools)} tools to {destination}")
-        return 0
+        return _run_catalog_refresh(args, load_catalog(args.catalog))
 
     if args.command == "plan":
         return _handle_plan(args, backend)

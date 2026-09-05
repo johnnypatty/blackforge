@@ -438,6 +438,30 @@ blackforge --json status --all --remote --output blackforge-audit.json
 See the exact [health model](docs/HEALTH-MODEL.md) and bundled
 [availability report](reports/README.md).
 
+### Refresh BlackArch catalog metadata safely
+
+```bash
+blackforge update catalog --diff
+blackforge update catalog --check --json
+blackforge update catalog
+```
+
+These commands refresh only BlackForge's searchable website metadata. They do
+not refresh pacman databases, update packages, enable repositories, or execute
+catalog tools. `--diff` is always read-only and lists every added, removed, and
+changed record. `--check` is also read-only: it exits 1 when the candidate
+differs and 0 when it does not. The normal command validates the candidate
+before atomically replacing the chosen snapshot.
+
+Snapshots with more than 2% active-tool removals require a deliberate review:
+`--approve-removals "reviewed upstream retirement"`. Approved removals retain
+their historical record, so `blackforge show NAME` (or `info`) continues to
+identify a missing BlackArch tool as **retired**, gives its last-seen and
+retirement dates, and marks it non-installable. A retirement is catalog
+activity metadata, not proof that a program works, is compatible, or is safe
+to run; use the availability and runtime boundaries above when evaluating a
+tool.
+
 ### Save and reproduce a tool set
 
 For a small reviewed list:

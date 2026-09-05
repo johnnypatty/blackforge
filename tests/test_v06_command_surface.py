@@ -34,6 +34,11 @@ V05_ROOT_COMMANDS = {
 }
 V05_SAME_NAME_COMPAT_CASES = (
     ("setup-sha", ("setup", "--strap-sha256", "a" * 64)),
+    ("sync", ("sync", "--url", "https://example.test/tools.html", "--output", "tools.json")),
+    (
+        "update-catalog",
+        ("update-catalog", "--url", "https://example.test/tools.html", "--output", "tools.json"),
+    ),
     ("search-terms", ("search", "web", "scanner", "--source", "arch", "--limit", "25")),
     ("show", ("show", "arch:nmap")),
     ("install-category", ("install", "--category", "scanner")),
@@ -76,6 +81,16 @@ def test_primary_and_legacy_registries_cover_every_v05_root_command():
 def test_same_name_v05_grammar_still_parses_without_loss(case_id, argv):
     parsed = cli._parser().parse_args(cli._normalize_global_options(argv))
     assert parsed.command == argv[0], case_id
+
+
+def test_v05_update_catalog_grammar_still_parses_without_loss():
+    parsed = cli._parser().parse_args(
+        cli._normalize_global_options(
+            ("update", "catalog", "--url", "https://example.test/tools.html", "--output", "tools.json")
+        )
+    )
+    assert parsed.command == "update"
+    assert parsed.update_command == "catalog"
 
 
 def test_mutating_route_registry_is_deterministic_and_complete():
