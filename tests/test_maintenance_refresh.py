@@ -90,6 +90,100 @@ def test_query_batch_bounds_retries_timeout_and_redacts_errors(
     assert "[redacted]" in str(exc_info.value)
 
 
+def test_token_authorization_secret_is_not_raised_or_persisted(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    secret = "dummy_secret_keep_private"
+    response = subprocess.CompletedProcess(
+        [], 1, "", f"Authorization: token {secret}\nrequest rejected"
+    )
+    monkeypatch.setattr(
+        update_maintenance.subprocess,
+        "run",
+        lambda *_args, **_kwargs: response,
+    )
+    with pytest.raises(RuntimeError) as exc_info:
+        update_maintenance.query_batch([("example", "one")], gh="gh", retries=1)
+    assert secret not in str(exc_info.value)
+
+    catalog = tmp_path / "tools.json"
+    output = tmp_path / "maintenance.json"
+    _write_catalog(catalog, [_tool("one", "https://github.com/example/one")])
+    _write_output(
+        output,
+        {
+            "one": {
+                "status": "current",
+                "last_activity_at": "2025-01-01",
+                "checked_at": "2026-01-01",
+                "confidence": "high",
+            }
+        },
+    )
+    monkeypatch.setattr(update_maintenance, "utc_now", lambda: NOW)
+    assert update_maintenance.main(
+        ["--catalog", str(catalog), "--output", str(output), "--retries", "1"]
+    ) == 1
+    record = json.loads(output.read_text(encoding="utf-8"))["records"]["one"]
+    assert secret not in record["observation_error"]
+    assert "[redacted]" in record["observation_error"]
+    assert record["checked_at"] == "2026-01-01"
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("isArchived", "false"),
+        ("isDisabled", "false"),
+        ("pushedAt", False),
+        ("url", 42),
+        ("nameWithOwner", 42),
+    ],
+)
+def test_malformed_repository_metadata_preserves_previous_success(
+    field: str,
+    value: object,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    catalog = tmp_path / "tools.json"
+    output = tmp_path / "maintenance.json"
+    _write_catalog(catalog, [_tool("one", "https://github.com/example/one")])
+    _write_output(
+        output,
+        {
+            "one": {
+                "status": "current",
+                "last_activity_at": "2025-01-01",
+                "checked_at": "2026-01-01",
+                "confidence": "high",
+            }
+        },
+    )
+    metadata = _github_result("example", "one", "2026-09-01T00:00:00Z")
+    metadata[field] = value
+    response = subprocess.CompletedProcess(
+        [], 0, json.dumps({"data": {"r0": {"nodes": [metadata]}}}), ""
+    )
+    monkeypatch.setattr(
+        update_maintenance.subprocess,
+        "run",
+        lambda *_args, **_kwargs: response,
+    )
+    monkeypatch.setattr(update_maintenance, "utc_now", lambda: NOW)
+
+    assert update_maintenance.main(
+        ["--catalog", str(catalog), "--output", str(output), "--retries", "1"]
+    ) == 1
+    record = json.loads(output.read_text(encoding="utf-8"))["records"]["one"]
+    assert record["status"] == "current"
+    assert record["last_activity_at"] == "2025-01-01"
+    assert record["checked_at"] == "2026-01-01"
+    assert record["last_attempt_at"] == "2026-09-05"
+    assert record["observation_error"]
+
+
 def test_query_batch_retries_malformed_responses_without_unbounded_sleep(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

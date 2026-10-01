@@ -501,8 +501,9 @@ def _draw_discovery(screen, state: InstallCenterState) -> None:
     )
     filters = ", ".join(f"{key}={value}" for key, value in state.filters) or "none"
     safe_addstr(screen, 1, 0, f"Search: {state.query or '*'} | Filters: {filters}")
-    height, _width = screen.getmaxyx()
+    height, width = screen.getmaxyx()
     page_height = max(1, height - 4)
+    identity_width = min(32, width - 54)
     start = max(
         0,
         min(state.cursor - page_height + 1, len(state.candidates) - page_height),
@@ -518,10 +519,12 @@ def _draw_discovery(screen, state: InstallCenterState) -> None:
             screen,
             row,
             0,
-            f"{pointer}{marker} {candidate.identity:<32} "
+            f"{pointer}{marker} {candidate.identity:<{identity_width}.{identity_width}} "
+            f"maintenance={candidate.maintenance_status}/"
+            f"{candidate.maintenance_freshness} "
+            f"checked={candidate.maintenance_checked_at or 'unknown'} "
             f"installed={_boolean_label(candidate.installed):<7} "
-            f"available={_boolean_label(candidate.available):<7} "
-            f"maintenance={_maintenance_label(candidate)}",
+            f"available={_boolean_label(candidate.available):<7}",
         )
     if not state.candidates:
         safe_addstr(screen, 3, 0, "No matching reviewed packages or metadata.")

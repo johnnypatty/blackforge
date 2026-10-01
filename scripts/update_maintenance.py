@@ -63,7 +63,7 @@ def github_repository(url: str) -> tuple[str, str] | None:
 def _safe_error(value: object) -> str:
     text = str(value).strip() or "GitHub query failed without details"
     text = re.sub(
-        r"(?i)(authorization\s*:\s*(?:bearer\s+)?)\S+",
+        r"(?i)(authorization\s*:\s*)[^\r\n]+",
         r"\1[redacted]",
         text,
     )
@@ -147,9 +147,10 @@ def query_batch(
                             else None
                         )
                         expected = f"{repository[0]}/{repository[1]}".casefold()
+                        actual_name = candidate.get("nameWithOwner") if candidate else None
                         actual = (
-                            str(candidate.get("nameWithOwner", "")).casefold()
-                            if candidate
+                            actual_name.casefold()
+                            if isinstance(actual_name, str)
                             else ""
                         )
                         result[repository] = candidate if actual == expected else None
@@ -288,18 +289,28 @@ def _successful_observation(
             last_attempt_at=checked_at,
             note="The referenced GitHub repository was unavailable or inaccessible.",
         )
+    for field in ("nameWithOwner", "url"):
+        if not isinstance(item.get(field), str):
+            raise TypeError(f"GitHub {field} must be a string")
+    for field in ("isArchived", "isDisabled"):
+        if not isinstance(item.get(field), bool):
+            raise TypeError(f"GitHub {field} must be a boolean")
+    if "pushedAt" not in item or (
+        item["pushedAt"] is not None and not isinstance(item["pushedAt"], str)
+    ):
+        raise TypeError("GitHub pushedAt must be a string or null")
     pushed_at = item.get("pushedAt")
     last_activity = (
         parse_time(pushed_at).date() if isinstance(pushed_at, str) else None
     )
-    archived = bool(item.get("isArchived") or item.get("isDisabled"))
+    archived = item["isArchived"] or item["isDisabled"]
     status = classify_maintenance(
         last_activity,
         archived=archived,
         as_of=checked_at,
         stale_years=stale_years,
     )
-    evidence_url = safe_evidence_url(str(item.get("url") or website))
+    evidence_url = safe_evidence_url(item["url"] or website)
     return MaintenanceEvidence(
         status=status,
         last_activity=last_activity,

@@ -47,6 +47,11 @@ class FakeScreen:
         self.lines.append(str(value))
 
 
+class ClippingScreen(FakeScreen):
+    def addnstr(self, _row, _column, value, limit, *_attributes):
+        self.lines.append(str(value)[:limit])
+
+
 def _candidate() -> InstallCandidate:
     reference = SourceQualifiedReference(
         InstallSource.OFFICIAL_ARCH, "extra", "nmap"
@@ -191,12 +196,13 @@ def test_tui_discovery_pairs_historical_status_with_expired_observation():
         stage=InstallCenterStage.DISCOVER,
         candidates=(candidate,),
     )
-    screen = FakeScreen([])
+    screen = ClippingScreen([], width=80)
 
     tui._draw_discovery(screen, state)
 
     assert any(
-        "maintenance=current / expired (checked 2026-07-01)" in line
+        "maintenance=current/expired" in line
+        and "checked=2026-07-01" in line
         for line in screen.lines
     )
 
