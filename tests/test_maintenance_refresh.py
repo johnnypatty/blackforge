@@ -453,6 +453,87 @@ def test_limit_retains_existing_records_and_seeds_unvisited_tools(
     assert records["retired"]["status"] == "unknown"
 
 
+def test_limit_selects_due_supported_tool_beyond_first_eighty_names(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    catalog = tmp_path / "tools.json"
+    output = tmp_path / "maintenance.json"
+    fresh_names = [f"tool-{index:03}" for index in range(80)]
+    tools = [
+        _tool(name, f"https://github.com/example/{name}") for name in fresh_names
+    ]
+    tools.insert(0, _tool("aaa-unsupported", "https://example.org/no-github"))
+    tools.append(_tool("tool-999", "https://github.com/example/tool-999"))
+    _write_catalog(catalog, tools)
+    _write_output(
+        output,
+        {
+            name: {
+                "status": "current",
+                "last_activity_at": "2026-09-01",
+                "checked_at": "2026-09-05",
+                "confidence": "high",
+            }
+            for name in fresh_names
+        },
+    )
+    monkeypatch.setattr(update_maintenance, "utc_now", lambda: NOW)
+    calls: list[tuple[tuple[str, str], ...]] = []
+
+    def query(batch, **_kwargs):
+        calls.append(tuple(batch))
+        return {
+            repository: _github_result(*repository, "2026-09-01T00:00:00Z")
+            for repository in batch
+        }
+
+    monkeypatch.setattr(update_maintenance, "query_batch", query)
+    assert update_maintenance.main(
+        ["--catalog", str(catalog), "--output", str(output), "--limit", "1"]
+    ) == 0
+    assert calls == [(('example', 'tool-999'),)]
+    records = json.loads(output.read_text(encoding="utf-8"))["records"]
+    assert records["tool-999"]["checked_at"] == "2026-09-05"
+    assert records["aaa-unsupported"]["checked_at"] is None
+
+
+def test_repeated_limited_runs_advance_after_failed_query(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    catalog = tmp_path / "tools.json"
+    output = tmp_path / "maintenance.json"
+    _write_catalog(
+        catalog,
+        [
+            _tool(name, f"https://github.com/example/{name}")
+            for name in ("one", "two", "three")
+        ],
+    )
+    monkeypatch.setattr(update_maintenance, "utc_now", lambda: NOW)
+    calls: list[tuple[tuple[str, str], ...]] = []
+
+    def fail(batch, **_kwargs):
+        calls.append(tuple(batch))
+        raise RuntimeError("rate limited")
+
+    monkeypatch.setattr(update_maintenance, "query_batch", fail)
+    for _ in range(3):
+        assert update_maintenance.main(
+            ["--catalog", str(catalog), "--output", str(output),
+             "--limit", "1", "--retries", "1"]
+        ) == 1
+    assert calls == [
+        (("example", "one"),),
+        (("example", "three"),),
+        (("example", "two"),),
+    ]
+    records = json.loads(output.read_text(encoding="utf-8"))["records"]
+    assert set(records) == {"one", "two", "three"}
+    assert all(record["last_attempt_at"] == "2026-09-05" for record in records.values())
+
+
 def test_unavailable_repository_preserves_prior_success_and_new_unknown_is_null(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,

@@ -424,12 +424,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"Reconciled {len(records)} maintenance records in {args.output}")
         return 0
 
-    visit_names = list(websites)
-    if args.limit is not None:
-        visit_names = visit_names[: args.limit]
-    repository_tools: dict[tuple[str, str], list[str]] = {}
-    for name in visit_names:
-        website = websites[name]
+    repositories: dict[str, tuple[str, str]] = {}
+    for name, website in websites.items():
         repository = github_repository(website)
         if repository is None:
             if records[name].checked_at is None:
@@ -441,17 +437,25 @@ def main(argv: Sequence[str] | None = None) -> int:
                     note="No supported upstream activity source was available.",
                 )
             continue
-        repository_tools.setdefault(repository, []).append(name)
+        repositories[name] = repository
     _persist(args.output, records, now=now, stale_years=args.stale_years)
 
-    due_repositories: list[tuple[str, str]] = []
-    for repository, names in sorted(repository_tools.items()):
-        if args.force or any(
-            records[name].observation_error
-            or observation_freshness(records[name].checked_at, as_of=today) != "fresh"
-            for name in names
-        ):
-            due_repositories.append(repository)
+    due_names = [
+        name
+        for name in repositories
+        if args.force
+        or records[name].observation_error
+        or observation_freshness(records[name].checked_at, as_of=today) != "fresh"
+    ]
+    # An attempted failure remains due, but unvisited and older attempts take
+    # the next bounded slots so repeated runs advance through the catalog.
+    due_names.sort(key=lambda name: (records[name].last_attempt_at or date.min, name))
+    if args.limit is not None:
+        due_names = due_names[: args.limit]
+    repository_tools: dict[tuple[str, str], list[str]] = {}
+    for name in due_names:
+        repository_tools.setdefault(repositories[name], []).append(name)
+    due_repositories = sorted(repository_tools)
 
     failures = 0
     for start in range(0, len(due_repositories), args.batch_size):
