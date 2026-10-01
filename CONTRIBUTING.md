@@ -55,3 +55,20 @@ Each directory under `packaging/aur` is designed to become a separate AUR Git
 repository later. Do not publish or transfer ownership without the owner's
 review. Keep the package-repository metadata under its included 0BSD license;
 the installed BlackForge software remains MIT licensed.
+
+## Reviewed refresh candidates
+
+`.github/workflows/catalog-freshness.yml` runs weekly or by manual dispatch.
+The read-only candidate job runs the guarded catalog updater, reconciles
+maintenance membership, then refreshes at most 80 evidence names. It uploads
+the diff report even when validation blocks publication. The publication job
+has separate, narrow write permissions and revalidates the exact artifact
+bytes before committing. It can create one bot-owned PR or fast-forward its
+recognized generated branch; it does not force-push, merge, or release.
+
+Review the report, especially removals and retired-tool references in curated
+sources or community presets. A main-branch move, unknown branch commit,
+missing ownership marker, or failed marker update needs human reconciliation.
+GitHub may not trigger normal checks for a `GITHUB_TOKEN`-created PR; the
+maintainer must approve/run the checks and verify they tested the exact
+candidate commit before merging. Do not substitute an earlier green check.

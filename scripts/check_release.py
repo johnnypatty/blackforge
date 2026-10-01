@@ -16,6 +16,20 @@ ROOT = Path(__file__).resolve().parents[1]
 PACKAGE_MODULE = "blackforge"
 
 
+def validate_membership(
+    active: set[str], evidence: set[str], retired: set[str]
+) -> None:
+    """Require explicit evidence for active tools; retain only known retirements."""
+
+    missing = sorted(active - evidence)
+    extra = sorted(evidence - active - retired)
+    if missing or extra:
+        raise ValueError(
+            f"Maintenance/catalog mismatch: missing={missing[:10]!r}, "
+            f"extra={extra[:10]!r}"
+        )
+
+
 def _arguments(argv: list[str] | None) -> argparse.Namespace:
     github_tag = (
         os.environ.get("GITHUB_REF_NAME")
@@ -366,13 +380,15 @@ def main(argv: list[str] | None = None) -> int:
     maintenance = load_bundled_maintenance(required=True)
     catalog_names = set(catalog.by_name)
     maintenance_names = set(maintenance.records)
-    if catalog_names != maintenance_names:
-        missing = sorted(catalog_names - maintenance_names)
-        extra = sorted(maintenance_names - catalog_names)
-        raise SystemExit(
-            "Maintenance/catalog mismatch: "
-            f"missing={missing[:10]!r}, extra={extra[:10]!r}"
-        )
+    retired_names = {
+        str(event["name"])
+        for event in catalog.retirement_history
+        if event["returned_at"] is None
+    }
+    try:
+        validate_membership(catalog_names, maintenance_names, retired_names)
+    except ValueError as exc:
+        raise SystemExit(str(exc)) from exc
 
     arch = bundled_arch_catalog()
     expected_arch_names = tuple(sorted((*V05_ARCH_TOOLS, *V06_ARCH_ADDITIONS)))

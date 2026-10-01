@@ -312,6 +312,12 @@ snapshot lacks sufficient supported evidence. “Recently maintained” likewise
 does not prove that a tool runs correctly. The evidence uses upstream repository
 activity/archive metadata, not automatic tool execution.
 
+The historical `current`, `stale`, `archived`, and `unknown` filters retain their
+meaning. `checked_at` is the last successful observation, while freshness is a
+separate 30-day assessment. A failed refresh records its attempt/error without
+erasing earlier successful evidence; a newly discovered tool may have an
+explicit `unknown` record.
+
 ## Twelve feature areas
 
 | Area | Commands | Current behavior |
@@ -461,6 +467,16 @@ retirement dates, and marks it non-installable. A retirement is catalog
 activity metadata, not proof that a program works, is compatible, or is safe
 to run; use the availability and runtime boundaries above when evaluating a
 tool.
+
+The weekly reviewed-refresh workflow produces a candidate diff report artifact
+and validates the catalog, maintenance membership, curated sources, and
+community presets before proposing a PR. It refreshes maintenance evidence in
+bounded batches. A source or preset reference to a retired tool stops the
+candidate for maintainer review; it is never silently replaced. The bot may
+update only its one recognized open PR/branch with a plain fast-forward push.
+It never merges or releases. Maintainers must inspect the exact candidate,
+approve checks on token-created PRs if GitHub does not start them automatically,
+and require the candidate checks before manual merge.
 
 ### Save and reproduce a tool set
 
