@@ -752,12 +752,23 @@ leaves every BlackArch and official Arch package you installed untouched.
 
 ```bash
 python -m pip install -e .
-python -m pip install pytest ruff build
+python -m pip install pytest ruff build coverage
 python scripts/update_catalog.py
 python scripts/check_release.py
 ruff check .
-pytest
+python -m coverage run -m pytest
+python -m coverage json -o coverage.json
+python scripts/check_coverage.py coverage.json
+python -m coverage report
 ```
+
+The development-only coverage gate requires at least 90% statement and 85%
+branch coverage in each catalog reconciliation/update safety module. The report
+prints the whole-project baseline; CI runs the gate on Python 3.10, 3.12,
+3.13, and 3.14. Coverage is not a runtime dependency.
+The 2026-10-01 local baseline on Windows with Python 3.12.14 was
+6,199/8,568 statements (72.35%) and 1,643/3,046 branches (53.94%) across
+`blackforge`; Linux CI remains the platform check for this branch.
 
 Maintainers can refresh upstream-activity evidence with an authenticated GitHub
 CLI session:

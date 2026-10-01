@@ -44,3 +44,7 @@ blackforge = ["data/*.json"]
 testpaths = ["tests"]
 addopts = "-q"
 pythonpath = ["."]
+
+[tool.coverage.run]
+branch = true
+source = ["blackforge"]

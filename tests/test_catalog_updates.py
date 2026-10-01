@@ -205,6 +205,19 @@ def test_refresh_rejects_approval_reason_without_exceptional_shrink(tmp_path: Pa
         )
 
 
+def test_refresh_rejects_blank_approval_reason_without_creating_destination(
+    tmp_path: Path,
+) -> None:
+    from blackforge import catalog_updates
+
+    destination = tmp_path / "missing" / "tools.json"
+    with pytest.raises(CatalogError, match="non-empty"):
+        catalog_updates.refresh_catalog(
+            _catalog(), _changed_catalog(), destination, approval_reason=" "
+        )
+    assert not destination.parent.exists()
+
+
 def test_refresh_rejects_diff_and_check_together(capsys) -> None:
     assert cli.run(["sync", "--diff", "--check", "--json"]) == 2
     assert json.loads(capsys.readouterr().out)["error"]["kind"] == "usage"

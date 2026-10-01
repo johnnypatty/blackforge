@@ -112,7 +112,7 @@ def test_release_sbom_uses_source_date_epoch_when_timestamp_is_omitted(
 
 def test_release_workflow_builds_native_asset_and_attests_bundle() -> None:
     text = _text(".github/workflows/release.yml")
-    assert "actions/attest@59d89421af93a897026c735860bf21b6eb4f7b26" in text
+    assert "actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6" in text
     assert "id-token: write" in text
     assert "attestations: write" in text
     assert "packages: write" not in text
@@ -142,14 +142,16 @@ def test_arch_container_workflows_install_git_before_checkout() -> None:
         assert section.index(install_line) < section.index("uses: actions/checkout@")
     aur = ci.split("  aur-packaging:", 1)[1]
     assert 'chown -R builder:builder "$GITHUB_WORKSPACE"' not in aur
-    assert "chown -R builder:builder packaging/aur" in aur
+    assert 'chown -R builder:builder "$candidate_dir"' in aur
+    assert "chown -R builder:builder packaging/aur" not in aur
     assert aur.index('tree="$(git -c safe.directory=') < aur.index(
-        "chown -R builder:builder packaging/aur"
+        'chown -R builder:builder "$candidate_dir"'
     )
     assert 'git -c safe.directory="$GITHUB_WORKSPACE" show' in aur
     assert "python scripts/build_source_archive.py" in aur
+    assert "python scripts/render_source_aur.py" in aur
     assert (
-        'sha256sum "packaging/aur/blackforge/blackforge_cli-${version}.tar.gz"'
+        'sha256sum "${candidate_dir}/blackforge_cli-${version}.tar.gz"'
         in aur
     )
 
