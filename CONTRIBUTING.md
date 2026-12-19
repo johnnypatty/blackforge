@@ -14,7 +14,7 @@ Keep package operations list-form (never `shell=True`). New health checks must
 state exactly what they prove; a package or executable-file check must not be
 described as a successful runtime test.
 
-v0.6 package mutations must go through the source resolver, canonical Plan v2,
+v0.7 package mutations must go through the source resolver, canonical Plan v2,
 one confirmation, the shared package-state lock, and the transaction journal.
 Do not add a direct pacman mutation to an alias, TUI action, preset, or
 workspace adapter. The release-owned official-Arch additions are exactly the
@@ -48,7 +48,7 @@ fresh source and binary checksums plus regenerated `.SRCINFO`:
 ```bash
 makepkg --printsrcinfo > .SRCINFO
 namcap PKGBUILD
-python scripts/check_packaging.py --version 0.6.0
+python scripts/check_packaging.py --version 0.7.0
 ```
 
 Each directory under `packaging/aur` is designed to become a separate AUR Git

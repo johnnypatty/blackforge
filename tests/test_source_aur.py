@@ -15,7 +15,7 @@ SRCINFO = ROOT / "packaging/aur/blackforge/.SRCINFO"
 
 
 def _archive(tmp_path: Path) -> Path:
-    archive = tmp_path / "blackforge_cli-0.6.0.tar.gz"
+    archive = tmp_path / "blackforge_cli-0.7.0.tar.gz"
     archive.write_bytes(b"fixture")
     return archive
 
@@ -34,8 +34,8 @@ def test_render_source_metadata_binds_exact_archive_without_changing_other_field
     digest = hashlib.sha256(b"fixture").hexdigest()
     assert "sha256sums=('" + digest + "')" in pkgbuild
     assert "\tsha256sums = " + digest in srcinfo
-    assert pkgbuild.replace(digest, "eaca15281cfd0dc7424534cccc8bb3d1ae16a06261e935bf2de7eca64aea7010") == pkgbuild_template
-    assert srcinfo.replace(digest, "eaca15281cfd0dc7424534cccc8bb3d1ae16a06261e935bf2de7eca64aea7010") == srcinfo_template
+    assert pkgbuild.replace(digest, "da10c1832b33b9837c55b0ffa553d540314c8fd9022a7c18f331de9e896d7992") == pkgbuild_template
+    assert srcinfo.replace(digest, "da10c1832b33b9837c55b0ffa553d540314c8fd9022a7c18f331de9e896d7992") == srcinfo_template
 
 
 def test_render_source_metadata_rejects_wrong_archive_identity(tmp_path: Path) -> None:
@@ -90,11 +90,11 @@ def test_renderer_rejects_malformed_or_multiple_checksum_rows(
     pkgbuild = PKGBUILD.read_text(encoding="utf-8")
     srcinfo = SRCINFO.read_text(encoding="utf-8")
     if target == "PKGBUILD":
-        row = "sha256sums=('eaca15281cfd0dc7424534cccc8bb3d1ae16a06261e935bf2de7eca64aea7010')"
+        row = "sha256sums=('da10c1832b33b9837c55b0ffa553d540314c8fd9022a7c18f331de9e896d7992')"
         replacement = "sha256sums=('SKIP')" if defect == "malformed" else row + "\n" + row
         pkgbuild = pkgbuild.replace(row, replacement)
     else:
-        row = "\tsha256sums = eaca15281cfd0dc7424534cccc8bb3d1ae16a06261e935bf2de7eca64aea7010"
+        row = "\tsha256sums = da10c1832b33b9837c55b0ffa553d540314c8fd9022a7c18f331de9e896d7992"
         replacement = "\tsha256sums = SKIP" if defect == "malformed" else row + "\n" + row
         srcinfo = srcinfo.replace(row, replacement)
 
@@ -105,7 +105,7 @@ def test_renderer_rejects_malformed_or_multiple_checksum_rows(
 def test_renderer_rejects_srcinfo_identity_mismatch(tmp_path: Path) -> None:
     archive = _archive(tmp_path)
     srcinfo = SRCINFO.read_text(encoding="utf-8").replace(
-        "blackforge_cli-0.6.0.tar.gz::", "other-0.6.0.tar.gz::"
+        "blackforge_cli-0.7.0.tar.gz::", "other-0.7.0.tar.gz::"
     )
     with pytest.raises(render_source_aur.SourceAurError, match="source"):
         render_source_aur.render_source_aur_metadata(
@@ -139,8 +139,8 @@ def test_renderer_rejects_source_url_mismatch_even_with_matching_basename(
 ) -> None:
     archive = _archive(tmp_path)
     srcinfo = SRCINFO.read_text(encoding="utf-8").replace(
-        "https://github.com/johnnypatty/blackforge/releases/download/v0.6.0/",
-        "https://example.invalid/other/releases/download/v0.6.0/",
+        "https://github.com/johnnypatty/blackforge/releases/download/v0.7.0/",
+        "https://example.invalid/other/releases/download/v0.7.0/",
     )
     with pytest.raises(render_source_aur.SourceAurError, match="source"):
         render_source_aur.render_source_aur_metadata(

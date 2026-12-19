@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "source": "https://archlinux.org/packages/",
-  "fetched_at": "2026-08-11T14:46:43+00:00",
+  "fetched_at": "2026-12-19T22:55:48+00:00",
   "label": "Official Arch Linux repositories (curated)",
   "tool_count": 17,
   "tools": [
@@ -26,7 +26,7 @@
     },
     {
       "name": "apparmor",
-      "version": "4.1.7-1",
+      "version": "5.0.2-2",
       "description": "Mandatory Access Control (MAC) using Linux Security Module (LSM)",
       "repository": "extra",
       "architecture": "x86_64",
@@ -61,7 +61,7 @@
     },
     {
       "name": "audit",
-      "version": "4.2.1-1",
+      "version": "4.2.2-1",
       "description": "Userspace components of the audit framework",
       "repository": "core",
       "architecture": "x86_64",
@@ -80,7 +80,7 @@
     },
     {
       "name": "cargo-audit",
-      "version": "0.22.2-1",
+      "version": "0.23.0-3",
       "description": "Audit Cargo.lock for crates with security vulnerabilities",
       "repository": "extra",
       "architecture": "x86_64",
@@ -96,7 +96,7 @@
     },
     {
       "name": "clamav",
-      "version": "1.5.3-1",
+      "version": "1.5.5-1",
       "description": "Anti-virus toolkit for Unix",
       "repository": "extra",
       "architecture": "x86_64",
@@ -243,7 +243,7 @@
     },
     {
       "name": "trivy",
-      "version": "0.73.0-1",
+      "version": "0.77.0-1",
       "description": "A Simple and Comprehensive Vulnerability Scanner for Containers, Suitable for CI",
       "repository": "extra",
       "architecture": "x86_64",

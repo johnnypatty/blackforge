@@ -17,8 +17,8 @@ def _text(relative: str) -> str:
     return (ROOT / relative).read_text(encoding="utf-8")
 
 
-def test_all_version_surfaces_are_060() -> None:
-    expected = "0.6.0"
+def test_all_version_surfaces_are_070() -> None:
+    expected = "0.7.0"
     assert f'version = "{expected}"' in _text("pyproject.toml")
     assert f'__version__ = "{expected}"' in _text("src/blackforge/__init__.py")
     assert f"blackforge_release_version='{expected}'" in _text("install.sh")
@@ -86,8 +86,8 @@ def test_linux_and_aur_installers_provision_the_shared_state_lock() -> None:
     assert "f /run/lock/blackforge/transaction.lock 0666 root root -" in rule
 
 
-def test_source_recipes_bind_the_exact_v060_archive() -> None:
-    expected = "eaca15281cfd0dc7424534cccc8bb3d1ae16a06261e935bf2de7eca64aea7010"
+def test_source_recipes_bind_the_exact_v070_archive() -> None:
+    expected = "da10c1832b33b9837c55b0ffa553d540314c8fd9022a7c18f331de9e896d7992"
     for relative in (
         "packaging/arch/PKGBUILD",
         "packaging/aur/blackforge/PKGBUILD",

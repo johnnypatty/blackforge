@@ -61,6 +61,6 @@ def test_workspace_migration_and_evidence_boundaries_are_documented() -> None:
 def test_site_and_man_page_identify_v06_and_the_install_center() -> None:
     for path in ("site/index.html", "site/wiki/index.html", "docs/blackforge.1"):
         value = _text(path)
-        assert "0.6" in value
+        assert "0.7" in value
         assert "Install Center" in value
     assert "BlackForge 0.5" not in _text("site/index.html")

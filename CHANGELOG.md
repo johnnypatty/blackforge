@@ -4,6 +4,13 @@ All notable BlackForge changes are recorded here.
 
 ## Unreleased
 
+## 0.7.0 - 2026-12-19
+
+- Added portable Linux setup, distribution checks and data-only ForgePassport exports.
+- Staged app updates now support rollback and recovery after interrupted setup.
+- Refreshed catalog metadata, retained retired records and improved command help.
+- Hardened release verification and added Debian and Ubuntu installation tests.
+
 ## 0.6.0 - 2026-08-11
 
 ### Added

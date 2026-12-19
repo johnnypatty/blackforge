@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-blackforge_release_version='0.6.0'
+blackforge_release_version='0.7.0'
 
 if [[ "$(uname -s)" != "Linux" ]]; then
     printf 'BlackForge installation requires Linux.\n' >&2
@@ -22,7 +22,7 @@ PY
 project_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 umask 022
 if [[ $# -eq 1 && "$1" == "--portable" ]]; then
-    printf 'Installing portable BlackForge for read-only use; no package lock provisioning.\n'
+    printf 'Skipping package lock provisioning. Use blackforge --read-only for restricted commands.\n'
 elif [[ $# -eq 0 ]]; then
     trap 'printf "Package lock provisioning failed. No app activation occurred.\n" >&2' ERR
     tmpfiles_rule="${project_dir}/packaging/systemd/blackforge.tmpfiles"

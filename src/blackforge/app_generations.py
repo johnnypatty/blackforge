@@ -206,5 +206,9 @@ def rollback_app(paths: AppPaths, *, expected: dict | None = None) -> dict:
         change = rollback_preview(paths)
         if expected is not None and expected != change:
             raise AppStateError("App selection changed. Preview the rollback again.")
+        python = interpreter_for(paths.root, change["to_selection"])
+        if distribution_version(python) != change["to_version"]:
+            raise AppStateError("Previous app version mismatch. Selection unchanged.")
+        run_step("rollback help check", [str(python), "-I", "-m", "blackforge", "--help"])
         select_completed(paths.root, change["to_selection"])
         return change

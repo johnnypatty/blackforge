@@ -2,7 +2,7 @@
 
 pkgname=blackforge
 _python_name=blackforge_cli
-pkgver=0.6.0
+pkgver=0.7.0
 pkgrel=1
 pkgdesc='Safety-minded manager for BlackArch and curated Arch security tools'
 arch=('any')
@@ -16,7 +16,7 @@ optdepends=(
   'snapper: optional Btrfs transaction snapshots'
 )
 source=("blackforge_cli-${pkgver}.tar.gz::${url}/releases/download/v${pkgver}/blackforge_cli-${pkgver}.tar.gz")
-sha256sums=('eaca15281cfd0dc7424534cccc8bb3d1ae16a06261e935bf2de7eca64aea7010')
+sha256sums=('da10c1832b33b9837c55b0ffa553d540314c8fd9022a7c18f331de9e896d7992')
 
 build() {
   cd "${srcdir}/${_python_name}-${pkgver}"

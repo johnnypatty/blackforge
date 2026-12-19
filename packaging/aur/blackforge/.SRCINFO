@@ -1,6 +1,6 @@
 pkgbase = blackforge
 	pkgdesc = Safety-minded manager for BlackArch and curated Arch security tools
-	pkgver = 0.6.0
+	pkgver = 0.7.0
 	pkgrel = 1
 	url = https://github.com/johnnypatty/blackforge
 	arch = any
@@ -14,7 +14,7 @@ pkgbase = blackforge
 	optdepends = sudo: privilege escalation when BlackForge is run by a non-root user
 	optdepends = arch-audit: official Arch security advisory checks
 	optdepends = snapper: optional Btrfs transaction snapshots
-	source = blackforge_cli-0.6.0.tar.gz::https://github.com/johnnypatty/blackforge/releases/download/v0.6.0/blackforge_cli-0.6.0.tar.gz
-	sha256sums = eaca15281cfd0dc7424534cccc8bb3d1ae16a06261e935bf2de7eca64aea7010
+	source = blackforge_cli-0.7.0.tar.gz::https://github.com/johnnypatty/blackforge/releases/download/v0.7.0/blackforge_cli-0.7.0.tar.gz
+	sha256sums = da10c1832b33b9837c55b0ffa553d540314c8fd9022a7c18f331de9e896d7992
 
 pkgname = blackforge

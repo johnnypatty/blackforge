@@ -56,7 +56,9 @@ def fake_run(fault=None):
             raise subprocess.TimeoutExpired(args, 30)
         return SimpleNamespace(
             returncode=1 if step == fault else 0,
-            stdout="0.6.1" if fault == "mismatch" else "0.7.0",
+            stdout=("0.6.1" if fault == "mismatch" else
+                    "0.6.0" if step == "version" and Path(args[0]).read_bytes() == b"old"
+                    else "0.7.0"),
         )
 
     return run
@@ -101,6 +103,17 @@ def test_failed_staging_keeps_old_selection(tmp_path, monkeypatch, fault):
     assert (paths.root / "current.json").read_bytes() == original
     assert old == state.selected_interpreter(paths.root)
     assert old.read_bytes() == b"old"
+
+
+@pytest.mark.parametrize("failure", ["help", "mismatch"])
+def test_broken_rollback_target_keeps_active_version(tmp_path, monkeypatch, failure):
+    paths = app_paths(tmp_path)
+    make_selection(paths)
+    make_selection(paths, SECOND, FIRST)
+    monkeypatch.setattr(gen.subprocess, "run", fake_run(failure))
+    with pytest.raises(AppStateError):
+        gen.rollback_app(paths)
+    assert state.inspect_selection(paths.root)["selection"] == SECOND
 
 
 def test_activate_then_preview_and_rollback(tmp_path, monkeypatch):

@@ -1,52 +1,52 @@
 {
   "schema_version": 1,
   "endpoint": "https://archlinux.org/packages/search/json/",
-  "fetched_at": "2026-08-11T14:46:43+00:00",
-  "response_sha256": "2d9619794c8355f77880f85c397ce925f265a59daa8cf24cbc296f317ebcd4ce",
+  "fetched_at": "2026-12-19T22:55:48+00:00",
+  "response_sha256": "04b3a0fe14d05849da6bbdaf5017fafd44cd328f6052506dda3d26125609c8f8",
   "packages": [
     {
       "pkgname": "apparmor",
       "repo": "extra",
       "arch": "x86_64",
-      "pkgver": "4.1.7",
-      "pkgrel": "1",
+      "pkgver": "5.0.2",
+      "pkgrel": "2",
       "epoch": 0,
       "pkgdesc": "Mandatory Access Control (MAC) using Linux Security Module (LSM)",
       "url": "https://gitlab.com/apparmor/apparmor",
-      "filename": "apparmor-4.1.7-1-x86_64.pkg.tar.zst"
+      "filename": "apparmor-5.0.2-2-x86_64.pkg.tar.zst"
     },
     {
       "pkgname": "audit",
       "repo": "core",
       "arch": "x86_64",
-      "pkgver": "4.2.1",
+      "pkgver": "4.2.2",
       "pkgrel": "1",
       "epoch": 0,
       "pkgdesc": "Userspace components of the audit framework",
       "url": "https://github.com/linux-audit/audit-userspace",
-      "filename": "audit-4.2.1-1-x86_64.pkg.tar.zst"
+      "filename": "audit-4.2.2-1-x86_64.pkg.tar.zst"
     },
     {
       "pkgname": "cargo-audit",
       "repo": "extra",
       "arch": "x86_64",
-      "pkgver": "0.22.2",
-      "pkgrel": "1",
+      "pkgver": "0.23.0",
+      "pkgrel": "3",
       "epoch": 0,
       "pkgdesc": "Audit Cargo.lock for crates with security vulnerabilities",
       "url": "https://github.com/RustSec/cargo-audit",
-      "filename": "cargo-audit-0.22.2-1-x86_64.pkg.tar.zst"
+      "filename": "cargo-audit-0.23.0-3-x86_64.pkg.tar.zst"
     },
     {
       "pkgname": "clamav",
       "repo": "extra",
       "arch": "x86_64",
-      "pkgver": "1.5.3",
+      "pkgver": "1.5.5",
       "pkgrel": "1",
       "epoch": 0,
       "pkgdesc": "Anti-virus toolkit for Unix",
       "url": "https://www.clamav.net/",
-      "filename": "clamav-1.5.3-1-x86_64.pkg.tar.zst"
+      "filename": "clamav-1.5.5-1-x86_64.pkg.tar.zst"
     },
     {
       "pkgname": "gitleaks",
@@ -74,12 +74,12 @@
       "pkgname": "trivy",
       "repo": "extra",
       "arch": "x86_64",
-      "pkgver": "0.73.0",
+      "pkgver": "0.77.0",
       "pkgrel": "1",
       "epoch": 0,
       "pkgdesc": "A Simple and Comprehensive Vulnerability Scanner for Containers, Suitable for CI",
       "url": "https://github.com/aquasecurity/trivy",
-      "filename": "trivy-0.73.0-1-x86_64.pkg.tar.zst"
+      "filename": "trivy-0.77.0-1-x86_64.pkg.tar.zst"
     }
   ]
 }

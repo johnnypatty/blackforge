@@ -96,6 +96,32 @@ def test_install_reinstall_rollback_then_preserve_user_changes(
     assert (paths.data_home / ".blackforge-app.lock").exists()
 
 
+def test_retry_after_first_staging_failure(tmp_path, monkeypatch):
+    paths = app_paths(tmp_path)
+    wheel = stage(tmp_path)
+    monkeypatch.setattr(gen.subprocess, "run", fake_run("pip"))
+    with pytest.raises(AppStateError, match="Selection unchanged"):
+        installer.install(paths, SOURCE, wheel)
+    monkeypatch.setattr(gen.subprocess, "run", fake_run())
+    monkeypatch.setattr(installer, "_link", lambda paths: None)
+    assert installer.install(paths, SOURCE, wheel)["predecessor"] is None
+
+
+def test_stock_manual_can_migrate_but_edits_are_protected(tmp_path):
+    paths = app_paths(tmp_path)
+    man = installer.destinations(paths)["man"]
+    man.parent.mkdir(parents=True)
+    man.write_bytes((SOURCE / "docs/blackforge.1").read_bytes().replace(
+        b'December 2026" "BlackForge 0.7.0', b'August 2026" "BlackForge 0.6.0'
+    ).replace(b"\r\n", b"\n"))
+    new = {"man": b"new manual"}
+    known = installer._known_files(paths, [])
+    installer._preflight(paths, new, known, legacy=True)
+    man.write_bytes(b"personal manual")
+    with pytest.raises(AppStateError):
+        installer._preflight(paths, new, known, legacy=True)
+
+
 def test_arbitrary_inventory_entry_cannot_authorize_uninstall(tmp_path):
     paths = app_paths(tmp_path)
     make_selection(paths)

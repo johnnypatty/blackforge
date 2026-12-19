@@ -40,7 +40,7 @@ def test_srcinfo_matches_release_version() -> None:
         text = _text(f"packaging/aur/{name}/.SRCINFO")
         assert f"pkgbase = {name}" in text
         assert f"pkgname = {name}" in text
-        assert "pkgver = 0.6.0" in text
+        assert "pkgver = 0.7.0" in text
         assert "pkgrel = 1" in text
 
 
@@ -61,9 +61,9 @@ def test_source_and_binary_recipes_use_expected_release_assets() -> None:
 
 
 def test_release_versions_and_export_ignores_are_aligned() -> None:
-    assert 'version = "0.6.0"' in _text("pyproject.toml")
-    assert '__version__ = "0.6.0"' in _text("src/blackforge/__init__.py")
-    assert _scalar(_text("packaging/arch/PKGBUILD"), "pkgver") == "0.6.0"
+    assert 'version = "0.7.0"' in _text("pyproject.toml")
+    assert '__version__ = "0.7.0"' in _text("src/blackforge/__init__.py")
+    assert _scalar(_text("packaging/arch/PKGBUILD"), "pkgver") == "0.7.0"
     assert "/packaging/aur export-ignore" in _text(".gitattributes")
 
 
@@ -78,7 +78,7 @@ def test_native_arch_package_provisions_shared_transaction_lock() -> None:
 
 
 def test_packaging_policy_validator_accepts_current_recipes() -> None:
-    assert validate_packaging(ROOT, "0.6.0") == []
+    assert validate_packaging(ROOT, "0.7.0") == []
 
 
 def test_release_sbom_hashes_and_sorts_artifacts(tmp_path: Path) -> None:
@@ -259,5 +259,5 @@ def test_v05_commands_and_trust_boundaries_are_documented() -> None:
 def test_v05_history_is_preserved_and_site_tracks_v06() -> None:
     assert "## 0.5.0 - 2026-08-08" in _text("CHANGELOG.md")
     assert "## 0.6.0 - 2026-08-11" in _text("CHANGELOG.md")
-    assert "BlackForge 0.6" in _text("site/index.html")
+    assert "BlackForge 0.7" in _text("site/index.html")
     assert "Workspace" in _text("site/wiki/index.html")

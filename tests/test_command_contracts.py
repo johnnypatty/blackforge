@@ -98,6 +98,9 @@ def test_rollback_routes_preview_cancel_then_select_previous(
     capsys.readouterr()
     assert files() == before
 
+    from test_app_generations import fake_run
+
+    monkeypatch.setattr("blackforge.app_generations.subprocess.run", fake_run())
     assert cli.run([*argv, "--rollback", "--yes", "--json"]) == 0
     assert json.loads(capsys.readouterr().out) == plan
     assert app_state.inspect_selection(paths.root)["selection"] == FIRST

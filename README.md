@@ -38,7 +38,7 @@ installers, install from the AUR, or claim that every listed program executes
 correctly. The opt-in AUR command reads metadata only and never downloads or
 executes a `PKGBUILD`; AUR support is strictly **metadata-only**.
 
-BlackForge v0.6 is built and maintained by
+BlackForge v0.7 is built and maintained by
 [@johnnypatty](https://github.com/johnnypatty). The new **Install Center** guides
 you from readiness checks to source-qualified discovery, inspection, plan
 review, installation, workspace export, and recovery without copying commands
@@ -48,9 +48,9 @@ between separate menus.
 **[Read the searchable wiki](https://johnnypatty.github.io/blackforge/wiki/)** ·
 **[Browse community presets](https://johnnypatty.github.io/blackforge/#presets)**
 
-## Development preview · Linux and ForgePassport
+## Portable Linux and ForgePassport
 
-The public release is v0.6.0. These examples apply to the development branch.
+New in [v0.7.0](docs/releases/v0.7.0.md). Portable support is experimental.
 Use Python 3.10+ with venv and pip. On Debian or Ubuntu, install the distribution's
 `python3-venv` and `python3-pip` packages first. From a trusted checkout, run:
 

@@ -210,7 +210,10 @@ def _preflight(
         actual = digest(file.read_bytes())
         if actual in known[destinations(paths)[kind]]:
             continue
-        if legacy and actual == digest(contents[kind]):
+        if legacy and (actual == digest(contents[kind]) or (
+            kind == "man" and actual ==
+            "3fa54ef2e63d2b25f335a632811d65a79e850568daef76237f7173da2bc5ebe6"
+        )):
             continue
         raise AppStateError(
             f"Unrelated or modified file; review or move before retrying: {file}"
@@ -233,7 +236,7 @@ def _migrate(paths: AppPaths, contents: dict[str, bytes]) -> dict:
             version = distribution_version(python)
             # Adopt only byte-matching legacy integrations.
             existing = {
-                kind: data
+                kind: data if kind == "launcher" else destinations(paths)[kind].read_bytes()
                 for kind, data in contents.items()
                 if kind == "launcher" or destinations(paths)[kind].exists()
             }
@@ -273,7 +276,21 @@ def install(paths: AppPaths, source: Path, wheel: Path) -> dict:
         current = []
         if marker == V2 and (pointer.exists() or pointer.is_symlink()):
             current.append(inspect_selection(root))
-        _preflight(paths, contents, _known_files(paths, current), legacy=marker == V1)
+            # Rollback selects code only. Integrations can belong to a newer
+            # completed generation, or the previous one after interrupted setup.
+            generations = root / "generations"
+            if generations.exists():
+                owned(generations, directory=True)
+                for folder in generations.iterdir():
+                    if (folder / "receipt.json").exists():
+                        owned(folder, directory=True)
+                        current.append(completed(root, selection_id(folder.name)))
+            if (root / "legacy-receipt.json").exists():
+                current.append(completed(root, LEGACY))
+        known = _known_files(paths, current)
+        if marker == V2 and not current:
+            known[paths.launcher].add(digest(contents["launcher"]))
+        _preflight(paths, contents, known, legacy=marker == V1)
         if marker is None:
             root.mkdir(mode=0o700)
             _write(root / ".blackforge-install", (V2 + "\n").encode())
@@ -292,6 +309,8 @@ def install(paths: AppPaths, source: Path, wheel: Path) -> dict:
             integrations=_inventory(paths, contents),
         )
         try:
+            if (root / "launcher.py").read_bytes() != contents["launcher"]:
+                _write(root / "launcher.py", contents["launcher"], 0o755)
             _link(paths)
             for kind, path in destinations(paths).items():
                 if kind != "launcher":
