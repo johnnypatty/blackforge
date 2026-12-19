@@ -16,6 +16,13 @@
     <div class="wiki-layout shell">
       <aside class="wiki-nav"><label class="eyebrow" for="wiki-search">SEARCH THE WIKI</label><input id="wiki-search" type="search" placeholder="Search articles…"><ul><li><a href="#install">Installation</a></li><li><a href="#first-run">First run</a></li><li><a href="#commands">Command reference</a></li><li><a href="#workspace">Workspaces</a></li><li><a href="#audit-lock">Audit, locks & SBOMs</a></li><li><a href="#rollback">Snapshots & rollback</a></li><li><a href="#community">Community presets</a></li><li><a href="#aur">AUR metadata</a></li><li><a href="#dashboard">Dashboard & Linux integration</a></li><li><a href="#safety">Safety model</a></li><li><a href="#troubleshooting">Troubleshooting</a></li></ul></aside>
       <div id="wiki-content" class="wiki-content">
+        <article id="passport" data-search="portable compatibility debian ubuntu passport read-only"><p class="eyebrow"><span></span> Development preview</p><h2>Explore Linux compatibility</h2>
+        <p>On the development branch, use <code>bash install.sh --portable</code> for catalog access without privileged setup. Arch and BlackArch with pacman support package changes. Debian and Ubuntu can check local APT metadata. Other distributions have experimental catalog access.</p>
+        <div class="code-block"><code>blackforge system
+blackforge compatibility --distro debian
+blackforge passport export ./demo --output inventory.json
+blackforge --read-only passport check inventory.json --distro ubuntu</code></div>
+        <p>Choose an existing workspace. The exported inventory includes package identities only. Remote comparisons show reviewed mappings. Check each local candidate before relying on it.</p></article>
         <article id="install" data-search="installation arch linux clone install path"><p class="eyebrow"><span></span> 01</p><h2>Installation</h2><p>BlackForge targets Arch Linux and derivatives with pacman. Python 3.10 or newer is required.</p><div class="code-block"><code>git clone https://github.com/johnnypatty/blackforge
 cd blackforge
 bash install.sh</code></div><p>The user installer creates an isolated environment under <code>~/.local/share/blackforge</code>, links the command into <code>~/.local/bin</code>, and installs shell completions. It refuses unrelated or symbolic-link install targets.</p><div class="callout">The project is unofficial and is not affiliated with BlackArch Linux. Read <code>install.sh</code> before running it.</div><h3>Native Arch package</h3><p>Release assets also include source for the maintained <code>PKGBUILD</code> in <code>packaging/arch</code>.</p></article>

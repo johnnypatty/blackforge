@@ -8,8 +8,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from blackforge import cli
 from blackforge.catalog import CatalogError, bundled_catalog
+from blackforge.commands import environment as environment_commands
+from blackforge.commands import history as history_commands
+from blackforge.commands import package_support as package_support_commands
 from blackforge.environment import (
     EnvironmentFileError,
     export_environment,
@@ -50,16 +52,15 @@ class _Response:
         return self.final_url
 
 
-def _script_install(tmp_path: Path) -> tuple[Path, Path]:
-    install_root = tmp_path / "install"
-    interpreter = install_root / "venv" / "bin" / "python"
-    interpreter.parent.mkdir(parents=True)
-    interpreter.write_text("", encoding="utf-8")
-    (install_root / ".blackforge-install").write_text(
-        "blackforge-user-install-v1\n",
-        encoding="utf-8",
-    )
-    return install_root, interpreter
+def _script_install(tmp_path,monkeypatch):
+    from test_app_state import app_paths, make_selection
+    paths=app_paths(tmp_path)
+    interpreter=make_selection(paths)
+    monkeypatch.setattr("blackforge.self_update.user_app_paths",lambda:paths)
+    # Native/legacy eligibility is tested separately; use real receipts for staging.
+    monkeypatch.setattr("blackforge.self_update.require_running_app",lambda p:None)
+    monkeypatch.setattr("blackforge.app_generations.require_running_app",lambda p:None)
+    return interpreter
 
 
 def _release(
@@ -88,11 +89,7 @@ def test_self_update_rejects_asset_redirect_to_untrusted_https_host(
     wheel_name = "blackforge_cli-999.0.0-py3-none-any.whl"
     wheel_data = b"wheel"
     checksum = hashlib.sha256(wheel_data).hexdigest()
-    install_root, interpreter = _script_install(tmp_path)
-    monkeypatch.setattr(
-        "blackforge.self_update._user_install_paths",
-        lambda: (install_root, interpreter),
-    )
+    _script_install(tmp_path,monkeypatch)
 
     def fake_urlopen(request, timeout):
         del timeout
@@ -111,7 +108,7 @@ def test_self_update_rejects_asset_redirect_to_untrusted_https_host(
         fake_urlopen,
     )
     monkeypatch.setattr(
-        "blackforge.self_update.subprocess.run",
+        "blackforge.app_generations.subprocess.run",
         lambda *_args, **_kwargs: SimpleNamespace(returncode=0),
     )
 
@@ -129,11 +126,7 @@ def test_self_update_rejects_path_like_wheel_asset_name_before_writing(
     wheel_name = str(escaped)
     wheel_data = b"wheel"
     checksum = hashlib.sha256(wheel_data).hexdigest()
-    install_root, interpreter = _script_install(tmp_path)
-    monkeypatch.setattr(
-        "blackforge.self_update._user_install_paths",
-        lambda: (install_root, interpreter),
-    )
+    _script_install(tmp_path,monkeypatch)
 
     def fake_request(url: str, *, limit: int) -> bytes:
         del limit
@@ -143,7 +136,7 @@ def test_self_update_rejects_path_like_wheel_asset_name_before_writing(
 
     monkeypatch.setattr("blackforge.self_update._request_bytes", fake_request)
     monkeypatch.setattr(
-        "blackforge.self_update.subprocess.run",
+        "blackforge.app_generations.subprocess.run",
         lambda *_args, **_kwargs: SimpleNamespace(returncode=0),
     )
 
@@ -167,13 +160,9 @@ def test_self_update_rejects_an_unrelated_versioned_wheel(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    install_root, interpreter = _script_install(tmp_path)
+    _script_install(tmp_path,monkeypatch)
     monkeypatch.setattr(
-        "blackforge.self_update._user_install_paths",
-        lambda: (install_root, interpreter),
-    )
-    monkeypatch.setattr(
-        "blackforge.self_update.subprocess.run",
+        "blackforge.app_generations.subprocess.run",
         lambda *_args, **_kwargs: pytest.fail("an unrelated wheel must not run pip"),
     )
 
@@ -188,11 +177,7 @@ def test_self_update_verifies_the_installed_distribution_version(
     wheel_name = "blackforge_cli-999.0.0-py3-none-any.whl"
     wheel_data = b"wheel"
     checksum = hashlib.sha256(wheel_data).hexdigest()
-    install_root, interpreter = _script_install(tmp_path)
-    monkeypatch.setattr(
-        "blackforge.self_update._user_install_paths",
-        lambda: (install_root, interpreter),
-    )
+    _script_install(tmp_path,monkeypatch)
 
     def fake_request(
         url: str,
@@ -209,17 +194,21 @@ def test_self_update_verifies_the_installed_distribution_version(
 
     def fake_run(args: list[str], **_kwargs: object) -> SimpleNamespace:
         calls.append(args)
+        if "venv" in args:
+            from test_app_generations import fake_run as build
+            return build()(args,**_kwargs)
         if "-m" in args and "pip" in args:
             return SimpleNamespace(returncode=0, stdout="", stderr="")
         return SimpleNamespace(returncode=0, stdout="998.0.0", stderr="")
 
     monkeypatch.setattr("blackforge.self_update._request_bytes", fake_request)
-    monkeypatch.setattr("blackforge.self_update.subprocess.run", fake_run)
+    monkeypatch.setattr("blackforge.app_generations.subprocess.run", fake_run)
 
     with pytest.raises(SelfUpdateError, match="expected.*999\\.0\\.0.*998\\.0\\.0"):
         apply_release(_release(wheel_name))
-    assert len(calls) == 2
-    assert calls[1][1:3] == ["-I", "-c"]
+    assert "venv" in calls[0] and "pip" in calls[1]
+    assert Path(calls[1][0]).read_bytes()==b"new"
+    assert calls[2][1:3] == ["-I", "-c"]
 
 
 def _mirror_file(tmp_path: Path, *, selected_enabled: bool = False) -> Path:
@@ -323,7 +312,7 @@ def test_environment_apply_cannot_spoof_core_package_as_blackarch(
         attempted.extend(targets)
         return 0
 
-    monkeypatch.setattr(cli, "_recorded_package_operation", record_operation)
+    monkeypatch.setattr(environment_commands, "_recorded_package_operation", record_operation)
     args = SimpleNamespace(
         environment_command="import",
         path=manifest,
@@ -338,7 +327,7 @@ def test_environment_apply_cannot_spoof_core_package_as_blackarch(
         (EnvironmentFileError, CatalogError),
         match="BlackArch|package|catalog|source",
     ):
-        cli._handle_environment(args, bundled_catalog(), backend)
+        environment_commands._handle_environment(args, bundled_catalog(), backend)
     assert attempted == []
     assert backend.mutations == []
 
@@ -364,8 +353,7 @@ def test_history_undo_cannot_remove_spoofed_blackarch_package(
         attempted.extend(targets)
         return 0
 
-    monkeypatch.setattr(cli, "HistoryStore", lambda: store)
-    monkeypatch.setattr(cli, "_recorded_package_operation", record_operation)
+    monkeypatch.setattr(history_commands, "_recorded_package_operation", record_operation)
     args = SimpleNamespace(
         history_command="undo",
         transaction_id="tampered-history",
@@ -379,7 +367,7 @@ def test_history_undo_cannot_remove_spoofed_blackarch_package(
         (HistoryError, CatalogError),
         match="BlackArch|package|catalog|source",
     ):
-        cli._handle_history(args, backend)
+        history_commands._handle_history(args, backend, store)
     assert attempted == []
     assert backend.mutations == []
 
@@ -405,8 +393,7 @@ def test_history_undo_refuses_package_state_that_changed_after_transaction(
         attempted.extend(targets)
         return 0
 
-    monkeypatch.setattr(cli, "HistoryStore", lambda: store)
-    monkeypatch.setattr(cli, "_recorded_package_operation", record_operation)
+    monkeypatch.setattr(history_commands, "_recorded_package_operation", record_operation)
     args = SimpleNamespace(
         history_command="undo",
         transaction_id="old-install",
@@ -417,7 +404,7 @@ def test_history_undo_refuses_package_state_that_changed_after_transaction(
     )
 
     with pytest.raises(HistoryError, match="changed|version|state"):
-        cli._handle_history(args, backend)
+        history_commands._handle_history(args, backend, store)
     assert attempted == []
 
 
@@ -452,7 +439,7 @@ def test_environment_apply_requires_allow_newer_for_uninstalled_version_drift(
         attempted.extend(targets)
         return 0
 
-    monkeypatch.setattr(cli, "_recorded_package_operation", record_operation)
+    monkeypatch.setattr(environment_commands, "_recorded_package_operation", record_operation)
     args = SimpleNamespace(
         environment_command="import",
         path=manifest,
@@ -464,7 +451,7 @@ def test_environment_apply_requires_allow_newer_for_uninstalled_version_drift(
     )
 
     with pytest.raises(EnvironmentFileError, match="Version|version|allow-newer"):
-        cli._handle_environment(args, bundled_catalog(), backend)
+        environment_commands._handle_environment(args, bundled_catalog(), backend)
     assert attempted == []
 
 
@@ -474,13 +461,13 @@ def test_keyboard_interrupt_marks_package_transaction_failed(
 ) -> None:
     journal = TransactionJournal(tmp_path / "transactions.json")
     backend = _PackageBackend()
-    monkeypatch.setattr(cli, "TransactionJournal", lambda: journal)
+    monkeypatch.setattr(package_support_commands, "TransactionJournal", lambda: journal)
 
     def interrupted() -> None:
         raise KeyboardInterrupt
 
     with pytest.raises(KeyboardInterrupt):
-        cli._recorded_package_operation(
+        package_support_commands._recorded_package_operation(
             backend,
             "install",
             ["amass"],

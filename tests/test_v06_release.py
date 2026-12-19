@@ -64,13 +64,14 @@ def test_publish_depends_on_fail_closed_live_catalog_freshness() -> None:
     )
 
 
-def test_release_creates_an_annotated_tag_for_the_verified_commit() -> None:
+def test_release_only_accepts_new_explicit_version_tag_pushes() -> None:
     workflow = _text(".github/workflows/release.yml")
-    publish = workflow.split("  publish:", 1)[1]
-    assert 'git/tags"' in publish
-    assert '-f type="commit"' in publish
-    assert '-f message="BlackForge ${RELEASE_TAG#v}"' in publish
-    assert 'ref="refs/tags/$RELEASE_TAG"' in publish
+    events = workflow.split("\non:\n", 1)[1].split("\npermissions:", 1)[0]
+    assert events.split() == ["push:", "tags:", "-", '"v[0-9]+.[0-9]+.[0-9]+"']
+    prepare = workflow.split("\n  prepare:", 1)[1].split("\n  catalog-freshness:", 1)[0]
+    assert "github.event.created" in prepare and "!github.event.deleted" in prepare
+    assert '"$GITHUB_REF_TYPE" != "tag"' in prepare
+    assert '"$GITHUB_REF_NAME" != "$tag"' in prepare
 
 
 def test_linux_and_aur_installers_provision_the_shared_state_lock() -> None:
@@ -118,11 +119,15 @@ def test_release_renders_binary_aur_metadata_from_the_native_asset(
     assert f"\tsha256sums = {digest}" in srcinfo
 
 
-def test_existing_release_assets_are_replaced_after_revalidation() -> None:
+def test_publication_is_the_only_write_job_and_has_no_shell_mutation_path() -> None:
     workflow = _text(".github/workflows/release.yml")
     assert "scripts/render_binary_aur.py" in workflow
-    assert 'gh release upload "$RELEASE_TAG"' in workflow
-    assert "--clobber" in workflow
+    before, publish = workflow.split("\n  publish:", 1)
+    assert "contents: write" not in before
+    assert "contents: write" in publish
+    assert "gh release" not in workflow
+    assert "gh api" not in workflow
+    assert "--clobber" not in workflow
 
 
 def test_release_first_run_uses_the_checkout_source_tree() -> None:

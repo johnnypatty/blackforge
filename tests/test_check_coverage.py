@@ -29,6 +29,11 @@ def _report() -> dict[str, object]:
     }
 
 
+def test_app_gate_requires_actual_app_measurement():
+    with pytest.raises(check_coverage.CoverageCheckError, match="app_state"):
+        check_coverage.check_coverage_report(_report(), app=True)
+
+
 def test_coverage_gate_accepts_exact_thresholds_and_zero_branch_module() -> None:
     result = check_coverage.check_coverage_report(_report())
     assert result["catalog_reconcile.py"] == (90.0, 85.0)

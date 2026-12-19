@@ -6,7 +6,8 @@ import pytest
 
 from blackforge.backend import BackendError, PacmanBackend
 from blackforge.catalog import CatalogError, bundled_catalog
-from blackforge.cli import _run_install, run
+from blackforge.cli import run
+from blackforge.commands.install import _run_install
 
 
 def test_names_prefix(capsys) -> None:

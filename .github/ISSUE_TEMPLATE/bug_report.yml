@@ -14,7 +14,7 @@ body:
     attributes:
       label: BlackForge version
       description: Output of `blackforge version`
-      placeholder: blackforge 0.3.0
+      placeholder: blackforge 0.6.0 (include commit for development builds)
     validations:
       required: true
   - type: input

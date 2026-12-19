@@ -58,9 +58,9 @@ the installed BlackForge software remains MIT licensed.
 
 ## Reviewed refresh candidates
 
-`.github/workflows/catalog-freshness.yml` runs weekly or by manual dispatch.
+`.github/workflows/catalog-freshness.yml` runs daily or by manual dispatch.
 The read-only candidate job runs the guarded catalog updater, reconciles
-maintenance membership, then refreshes at most 80 evidence names. It uploads
+maintenance membership, then checks at most 120 due entries. It uploads
 the diff report even when validation blocks publication. The publication job
 has separate, narrow write permissions and revalidates the exact artifact
 bytes before committing. It can create one bot-owned PR or fast-forward its

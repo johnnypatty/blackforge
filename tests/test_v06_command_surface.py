@@ -10,6 +10,7 @@ from blackforge.commands import (
     LEGACY_ROUTE_DESTINATIONS,
     PRIMARY_COMMAND_SPECS,
 )
+from blackforge.commands import install as install_commands
 
 PRIMARY = (
     "setup",
@@ -74,7 +75,7 @@ def test_primary_and_legacy_registries_cover_every_v05_root_command():
     aliases = set(LEGACY_ROUTE_DESTINATIONS)
     assert (primary & V05_ROOT_COMMANDS) | aliases == V05_ROOT_COMMANDS
     assert aliases.isdisjoint(primary)
-    assert _root_choices() == V05_ROOT_COMMANDS | {"update"}
+    assert _root_choices() == V05_ROOT_COMMANDS | {"update", "system", "compatibility", "passport"}
 
 
 @pytest.mark.parametrize(("case_id", "argv"), V05_SAME_NAME_COMPAT_CASES)
@@ -185,7 +186,7 @@ def test_primary_install_reaches_the_digest_bound_executor_once(monkeypatch):
 
     monkeypatch.setattr(cli, "PacmanBackend", Backend)
     monkeypatch.setattr(
-        cli,
+        install_commands,
         "_execute_primary_plan",
         lambda operation, references, *_args, **_kwargs: calls.append(
             (operation, tuple(references))
@@ -193,7 +194,7 @@ def test_primary_install_reaches_the_digest_bound_executor_once(monkeypatch):
         or 0,
     )
     monkeypatch.setattr(
-        cli,
+        install_commands,
         "_recorded_package_operation",
         lambda *_args, **_kwargs: pytest.fail("legacy mutation path used"),
     )

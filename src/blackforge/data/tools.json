@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
   "source": "https://www.blackarch.org/tools.html",
-  "fetched_at": "2026-07-28T11:05:33+00:00",
-  "source_sha256": "28744d42476de298196f28582a7c011669c022eb7e4cc6a962e1478d87d142d1",
-  "tool_count": 2861,
+  "fetched_at": "2026-12-19T18:20:48+00:00",
+  "source_sha256": "7546ced0f8fa72f4cfcbf55d41119f261536459c23af536a3a2a6c9464d98043",
+  "tool_count": 2880,
   "tools": [
     {
       "name": "0d1n",
@@ -21,7 +21,7 @@
     },
     {
       "name": "3proxy",
-      "version": "0.9.6",
+      "version": "1.0.5",
       "description": "Tiny free proxy server.",
       "category": "blackarch-proxy",
       "website": "https://github.com/3proxy/3proxy"
@@ -126,7 +126,7 @@
     },
     {
       "name": "adassault",
-      "version": "0.0.4.r19.g6a62f08",
+      "version": "0.0.4.r36.g8655f31",
       "description": "An Active Directory environments pentest tool complementary to existing ones like NetExec.",
       "category": "blackarch-networking",
       "website": "https://noraj.github.io/ADAssault/"
@@ -140,7 +140,7 @@
     },
     {
       "name": "adexplorersnapshot",
-      "version": "146.2f84590",
+      "version": "148.4772430",
       "description": "AD Explorer snapshot parser.",
       "category": "blackarch-recon",
       "website": "https://github.com/c3c/ADExplorerSnapshot.py"
@@ -161,7 +161,7 @@
     },
     {
       "name": "adidnsdump",
-      "version": "v1.4.0.r1.g95adaf8",
+      "version": "v1.6.0.r0.gc6bff9a",
       "description": "Active Directory Integrated DNS dumping by any authenticated user.",
       "category": "blackarch-recon",
       "website": "https://github.com/dirkjanm/adidnsdump"
@@ -196,7 +196,7 @@
     },
     {
       "name": "adversarial-robustness-toolbox",
-      "version": "1.20.1.r155.g23539e2",
+      "version": "1.20.1.r436.g2b46257",
       "description": "Python Library for Machine Learning Security.",
       "category": "blackarch-ai",
       "website": "https://github.com/Trusted-AI/adversarial-robustness-toolbox"
@@ -258,6 +258,13 @@
       "website": "https://github.com/tintinweb/aggroArgs"
     },
     {
+      "name": "aide",
+      "version": "0.19.4",
+      "description": "A file integrity checker and intrusion detection program.",
+      "category": "blackarch-defensive",
+      "website": "https://aide.github.io/"
+    },
+    {
       "name": "aiengine",
       "version": "2.0.1",
       "description": "A packet inspection engine with capabilities of learning without any human intervention.",
@@ -301,7 +308,7 @@
     },
     {
       "name": "airgeddon",
-      "version": "v12.01.r0.g6f453c1",
+      "version": "v12.10.r0.g40c6beb",
       "description": "Multi-use bash script for Linux systems to audit wireless networks.",
       "category": "blackarch-wireless",
       "website": "https://github.com/v1s1t0r1sh3r3/airgeddon"
@@ -329,7 +336,7 @@
     },
     {
       "name": "airspyhf",
-      "version": "1.6.8.r66.g9b7ef82",
+      "version": "1.6.8.r77.geebf116",
       "description": "Host code for AirspyHF+ SDR.",
       "category": "blackarch-radio",
       "website": "https://airspy.com"
@@ -364,7 +371,7 @@
     },
     {
       "name": "alterx",
-      "version": "v0.1.0.r2.gbae701c",
+      "version": "v0.1.0.r86.g1e219ee",
       "description": "Fast and customizable subdomain wordlist generator using DSL.",
       "category": "blackarch-misc",
       "website": "https://github.com/projectdiscovery/alterx"
@@ -378,7 +385,7 @@
     },
     {
       "name": "amass",
-      "version": "v5.1.1.r0.g79299dc",
+      "version": "v5.1.3.r0.ga284d25",
       "description": "In-depth subdomain enumeration written in Go.",
       "category": "blackarch-scanner",
       "website": "https://github.com/OWASP/Amass"
@@ -462,7 +469,7 @@
     },
     {
       "name": "android-udev-rules",
-      "version": "20260423.r1.g84fdce7",
+      "version": "20260922.r3.ga9c2aeb",
       "description": "Android udev rules.",
       "category": "blackarch-mobile",
       "website": "https://github.com/bbqlinux/android-udev-rules"
@@ -518,10 +525,17 @@
     },
     {
       "name": "angrop",
-      "version": "v9.2.12.post3.r71.ge7c3c1e",
+      "version": "v9.2.12.post3.r76.g7976832",
       "description": "A rop gadget finder and chain builder.",
       "category": "blackarch-exploitation",
       "website": "https://github.com/angr/angrop"
+    },
+    {
+      "name": "anonify",
+      "version": "1.0.0",
+      "description": "Reversible network privacy hardening: randomized MAC and hostname, IPv6 and DNS leak prevention, Tor or WireGuard behind a fail-closed nftables kill switch.",
+      "category": "blackarch-defensive",
+      "website": "https://github.com/grubberdubber/anonify"
     },
     {
       "name": "anontwi",
@@ -546,7 +560,7 @@
     },
     {
       "name": "anubis-netsec",
-      "version": "1.1.3.r10.g52c4d62",
+      "version": "1.4.0.r0.g2f77f98",
       "description": "Subdomain enumeration and information gathering tool.",
       "category": "blackarch-scanner",
       "website": "https://github.com/jonluca/anubis"
@@ -580,6 +594,13 @@
       "website": "http://aphopper.sourceforge.net/"
     },
     {
+      "name": "apkhunt",
+      "version": "2.0.0.r0.gd753172",
+      "description": "Static code analysis tool for Android apps that is based on the OWASP MASVS framework.",
+      "category": "blackarch-mobile",
+      "website": "https://github.com/Cyber-Buddy/apkhunt"
+    },
+    {
       "name": "apkid",
       "version": "3.0.0",
       "description": "Android Application Identifier for Packers, Protectors, Obfuscators and Oddities.",
@@ -602,7 +623,7 @@
     },
     {
       "name": "apkstudio",
-      "version": "100.9e114ca",
+      "version": "6.3.0.r2.g8fdd381",
       "description": "An IDE for decompiling/editing & then recompiling of android application binaries.",
       "category": "blackarch-reversing",
       "website": "http://www.vaibhavpandey.com/apkstudio/"
@@ -743,9 +764,9 @@
     {
       "name": "arpoison",
       "version": "0.7",
-      "description": "The UNIX arp cache update utility",
+      "description": "The UNIX arp cache update utility.",
       "category": "blackarch-exploitation",
-      "website": "http://www.arpoison.net"
+      "website": "http://www.arpoison.net/"
     },
     {
       "name": "arpon",
@@ -783,6 +804,13 @@
       "website": "https://github.com/ntrippar/ARPwner"
     },
     {
+      "name": "artex",
+      "version": "0.7.1",
+      "description": "LLM multi-agent autonomous penetration testing platform with a web console.",
+      "category": "blackarch-ai",
+      "website": "https://github.com/BaaRai/ARTEX"
+    },
+    {
       "name": "artillery",
       "version": "1.5.1.r218.g805a5d8",
       "description": "Blue team tool designed to protect Linux and Windows operating systems through multiple methods.",
@@ -798,10 +826,10 @@
     },
     {
       "name": "asleap",
-      "version": "2.3",
-      "description": "Actively recover LEAP/PPTP passwords.",
+      "version": "2.5",
+      "description": "Cisco LEAP and generic MS-CHAPv2 dictionary Attack.",
       "category": "blackarch-cracker",
-      "website": "https://www.willhackforsushi.com/?page_id=41"
+      "website": "https://github.com/OscarAkaElvis/asleap"
     },
     {
       "name": "asn",
@@ -812,7 +840,7 @@
     },
     {
       "name": "asnmap",
-      "version": "v1.1.1.r6.gcedef8b",
+      "version": "v1.2.0.r1.g6ee0efc",
       "description": "Map organization network ranges using ASN information.",
       "category": "blackarch-networking",
       "website": "https://github.com/projectdiscovery/asnmap"
@@ -826,7 +854,7 @@
     },
     {
       "name": "aspisec",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "description": "Removes the traces left by offensive security tools.",
       "category": "blackarch-misc",
       "website": "https://noraj.github.io/aspisec/"
@@ -966,7 +994,7 @@
     },
     {
       "name": "autorecon",
-      "version": "297.e7e98f6",
+      "version": "299.bf40763",
       "description": "A multi-threaded network reconnaissance tool which performs automated enumeration of services.",
       "category": "blackarch-automation",
       "website": "https://github.com/Tib3rius/AutoRecon"
@@ -1057,7 +1085,7 @@
     },
     {
       "name": "azurehound",
-      "version": "2.12.2.r1.g7092bc6",
+      "version": "3.1.6.r0.gbebffcc",
       "description": "Azure data exporter for BloodHound.",
       "category": "blackarch-misc",
       "website": "https://github.com/SpecterOps/AzureHound"
@@ -1148,7 +1176,7 @@
     },
     {
       "name": "badsecrets",
-      "version": "1.2.1.r0.gd9e43d8",
+      "version": "1.3.0.r5.g78176c2",
       "description": "A library for detecting known secrets across many web frameworks.",
       "category": "blackarch-webapp",
       "website": "https://github.com/blacklanternsecurity/badsecrets"
@@ -1162,10 +1190,10 @@
     },
     {
       "name": "balbuzard",
-      "version": "67.d6349ef1bc55",
+      "version": "77.16c1e21",
       "description": "A package of malware analysis tools in python to extract patterns of interest from suspicious files (IP addresses, domain names, known file headers, interesting strings, etc).",
       "category": "blackarch-malware",
-      "website": "https://bitbucket.org/decalage/balbuzard/"
+      "website": "https://github.com/decalage2/balbuzard/"
     },
     {
       "name": "bamf-framework",
@@ -1239,14 +1267,14 @@
     },
     {
       "name": "batman-alfred",
-      "version": "2025.2",
+      "version": "2026.3",
       "description": "Almighty Lightweight Fact Remote Exchange Daemon.",
       "category": "blackarch-wireless",
       "website": "http://www.open-mesh.org/"
     },
     {
       "name": "bbot",
-      "version": "v3.0.0.r0.g5355bd1",
+      "version": "v3.1.0.r4.g806554d",
       "description": "Multipurpose scanner built to automate your Recon, Bug Bounties, and ASM.",
       "category": "blackarch-recon",
       "website": "https://github.com/blacklanternsecurity/bbot"
@@ -1280,6 +1308,13 @@
       "website": "http://magikh0e.xyz/"
     },
     {
+      "name": "beanshooter",
+      "version": "4.1.0.r0.gfd37fa7",
+      "description": "JMX enumeration and attacking tool.",
+      "category": "blackarch-exploitation",
+      "website": "https://github.com/qtc-de/beanshooter"
+    },
+    {
       "name": "bed",
       "version": "0.5",
       "description": "Collection of scripts to test for buffer overflows, format string vulnerabilities.",
@@ -1295,7 +1330,7 @@
     },
     {
       "name": "beef",
-      "version": "v0.6.0.0.r395.g09b8aae",
+      "version": "v0.6.0.0.r538.g3edbaec",
       "description": "The Browser Exploitation Framework that focuses on the web browser.",
       "category": "blackarch-exploitation",
       "website": "https://github.com/beefproject/beef"
@@ -1330,7 +1365,7 @@
     },
     {
       "name": "berate_ap",
-      "version": "v0.4.6.r98.g4ac163f",
+      "version": "v0.4.6.r100.ged4ba9b",
       "description": "Script for orchestrating mana rogue WiFi Access Points.",
       "category": "blackarch-wireless",
       "website": "https://github.com/sensepost/berate_ap"
@@ -1393,7 +1428,7 @@
     },
     {
       "name": "binaryninja",
-      "version": "5.3.9757",
+      "version": "6.0.10905",
       "description": "A new kind of reversing platform (demo version).",
       "category": "blackarch-reversing",
       "website": "https://binary.ninja/free/"
@@ -1498,7 +1533,7 @@
     },
     {
       "name": "bkcrack",
-      "version": "v1.8.1.r50.g4d5214a",
+      "version": "v1.8.1.r68.gee93f35",
       "description": "Crack legacy zip encryption with Biham and Kocher known plaintext attack.",
       "category": "blackarch-cracker",
       "website": "https://github.com/kimci86/bkcrack"
@@ -1512,7 +1547,7 @@
     },
     {
       "name": "blackarch-officials",
-      "version": "20260622",
+      "version": "20260910",
       "description": "Meta package for installing official security tools from the Arch Linux repository.",
       "category": "uncategorized",
       "website": "https://www.blackarch.org/"
@@ -1575,10 +1610,10 @@
     },
     {
       "name": "blindelephant",
-      "version": "7",
-      "description": "A web application fingerprinter. Attempts to discover the version of a (known) web application by comparing static files at known locations",
+      "version": "8",
+      "description": "A web application fingerprinter. Attempts to discover the version of a (known) web application by comparing static files at known locations.",
       "category": "blackarch-fingerprint",
-      "website": "http://blindelephant.sourceforge.net/"
+      "website": "https://blindelephant.sourceforge.net/"
     },
     {
       "name": "blindsql",
@@ -1610,7 +1645,7 @@
     },
     {
       "name": "bloodhound-ce-python",
-      "version": "v1.0.1.r211.g6fa5ba5",
+      "version": "v1.0.1.r220.gf7c0144",
       "description": "Python data collector for Bloodhound community edition (v5)",
       "category": "blackarch-recon",
       "website": "https://github.com/dirkjanm/BloodHound.py"
@@ -1624,14 +1659,14 @@
     },
     {
       "name": "bloodhound-python",
-      "version": "v1.0.1.r186.gfd3f322",
+      "version": "v1.0.1.r188.gb317087",
       "description": "Python data collector for Bloodhound legcacy (v4)",
       "category": "blackarch-recon",
       "website": "https://github.com/dirkjanm/BloodHound.py"
     },
     {
       "name": "bloodyad",
-      "version": "2.5.4.r10.gd1f3a5c",
+      "version": "2.5.7.r5.gc295098",
       "description": "An Active Directory Privilege Escalation Framework.",
       "category": "blackarch-exploitation",
       "website": "https://github.com/CravateRouge/bloodyAD"
@@ -1649,6 +1684,13 @@
       "description": "A GPL VoIP/UC vulnerability scanner.",
       "category": "blackarch-voip",
       "website": "https://github.com/jesusprubio/bluebox-ng"
+    },
+    {
+      "name": "blueboy",
+      "version": "3.0.0",
+      "description": "Bluetooth security assessment framework with a lab-gated offensive pack.",
+      "category": "blackarch-bluetooth",
+      "website": "https://github.com/grubberdubber/BlueBoy"
     },
     {
       "name": "bluebugger",
@@ -1771,7 +1813,7 @@
     },
     {
       "name": "boofuzz",
-      "version": "v0.4.2.r41.g8a91702",
+      "version": "v0.4.2.r44.g41a808e",
       "description": "",
       "category": "blackarch-fuzzer",
       "website": "https://github.com/jtpereyda/boofuzz"
@@ -1841,7 +1883,7 @@
     },
     {
       "name": "brakeman",
-      "version": "v8.0.5.r2.gbf3fdc91c",
+      "version": "v8.1.1.r1.gfe761e58f",
       "description": "A static analysis security vulnerability scanner for Ruby on Rails applications.",
       "category": "blackarch-code-audit",
       "website": "https://brakemanscanner.org/"
@@ -1855,7 +1897,7 @@
     },
     {
       "name": "brosec",
-      "version": "278.c51164f",
+      "version": "1.4.1.r11.gc51164f",
       "description": "An interactive reference tool to help security professionals utilize useful payloads and commands.",
       "category": "blackarch-exploitation",
       "website": "https://github.com/gabemarshall/Brosec"
@@ -1918,7 +1960,7 @@
     },
     {
       "name": "brutespray",
-      "version": "815.733bd8e",
+      "version": "981.c61bfb0",
       "description": "Brute-Forcing from Nmap output - Automatically attempts default creds on found services.",
       "category": "blackarch-automation",
       "website": "https://github.com/x90skysn3k/brutespray"
@@ -1967,7 +2009,7 @@
     },
     {
       "name": "bsqlinjector",
-      "version": "14.98c8ce8",
+      "version": "17.a580ba0",
       "description": "Blind SQL injection exploitation tool written in ruby.",
       "category": "blackarch-webapp",
       "website": "https://github.com/enjoiz/BSQLinjector"
@@ -2030,7 +2072,7 @@
     },
     {
       "name": "burpsuite",
-      "version": "2026.7",
+      "version": "2026.12.2",
       "description": "An integrated platform for attacking web applications (community edition) + SHELLING plugin.",
       "category": "blackarch-webapp",
       "website": "https://portswigger.net/burp/releases"
@@ -2107,7 +2149,7 @@
     },
     {
       "name": "cai",
-      "version": "0.5.9.r27.g62871b6",
+      "version": "1.6dc7925",
       "description": "The framework for AI Security.",
       "category": "blackarch-ai",
       "website": "https://github.com/aliasrobotics/cai"
@@ -2149,7 +2191,7 @@
     },
     {
       "name": "can-utils",
-      "version": "1282.95aae6b",
+      "version": "1325.8425c53",
       "description": "Linux-CAN / SocketCAN user space applications.",
       "category": "blackarch-automobile",
       "website": "https://github.com/linux-can/can-utils"
@@ -2219,7 +2261,7 @@
     },
     {
       "name": "cariddi",
-      "version": "v1.4.6.r14.gde52cc0",
+      "version": "v1.4.6.r16.g39aebc1",
       "description": "Take a list of domains, crawl urls and scan for endpoints, secrets, api keys, file extensions, token.",
       "category": "blackarch-webapp",
       "website": "https://github.com/edoardottt/cariddi"
@@ -2303,7 +2345,7 @@
     },
     {
       "name": "certgraph",
-      "version": "194.9826815",
+      "version": "204.fa0a1bf",
       "description": "Crawl the graph of certificate Alternate Names.",
       "category": "blackarch-recon",
       "website": "https://github.com/lanrat/certgraph"
@@ -2317,7 +2359,7 @@
     },
     {
       "name": "certipy",
-      "version": "5.1.0.r11.gcf2f6d7",
+      "version": "5.1.0.r12.g3ae3442",
       "description": "Active Directory Certificate Services enumeration and abuse.",
       "category": "blackarch-windows",
       "website": "https://github.com/ly4k/Certipy"
@@ -2331,7 +2373,7 @@
     },
     {
       "name": "cewl",
-      "version": "6.2.1.r33.gca01aea",
+      "version": "6.2.1.r35.g544dbee",
       "description": "A custom word list generator.",
       "category": "blackarch-automation",
       "website": "http://www.digininja.org/projects/cewl.php"
@@ -2380,7 +2422,7 @@
     },
     {
       "name": "chaos-client",
-      "version": "283.17a19d7",
+      "version": "296.15e4a78",
       "description": "Go client to communicate with Chaos dataset API.",
       "category": "blackarch-recon",
       "website": "https://github.com/projectdiscovery/chaos-client"
@@ -2429,7 +2471,7 @@
     },
     {
       "name": "checkov",
-      "version": "3.3.8.r1.g6da0af428b",
+      "version": "3.4.14.r1.g375ed1dc5e",
       "description": "Prevent cloud misconfigurations and find vulnerabilities during build-time in infrastructure as code, container images and open source packages.",
       "category": "blackarch-code-audit",
       "website": "https://github.com/bridgecrewio/checkov"
@@ -2443,7 +2485,7 @@
     },
     {
       "name": "chipsec",
-      "version": "2.0.6.r17.gdea8475",
+      "version": "2.1.0.r0.g5141b77",
       "description": "Platform Security Assessment Framework.",
       "category": "blackarch-hardware",
       "website": "https://github.com/chipsec/chipsec"
@@ -2457,7 +2499,7 @@
     },
     {
       "name": "chisel",
-      "version": "252.016edaa",
+      "version": "263.5ee6c74",
       "description": "A fast TCP tunnel over HTTP.",
       "category": "blackarch-tunnel",
       "website": "https://github.com/jpillora/chisel"
@@ -2541,7 +2583,7 @@
     },
     {
       "name": "cipherscan",
-      "version": "423.30bd239",
+      "version": "428.284d509",
       "description": "A very simple way to find out which SSL ciphersuites are supported by a target.",
       "category": "blackarch-scanner",
       "website": "https://github.com/jvehent/cipherscan"
@@ -2660,7 +2702,7 @@
     },
     {
       "name": "clair",
-      "version": "2206.fbc62bba",
+      "version": "2240.c9b8fdb7",
       "description": "Vulnerability Static Analysis for Containers.",
       "category": "blackarch-scanner",
       "website": "https://github.com/quay/clair"
@@ -2701,6 +2743,13 @@
       "website": "https://github.com/trycatchhcf/cloakify"
     },
     {
+      "name": "cloud-audit",
+      "version": "2.5.0.r0.g0207aa0",
+      "description": "Open-source, read-only AWS security scanner. 110 checks across 25 services, Terraform remediation on every finding.",
+      "category": "blackarch-scanner",
+      "website": "https://github.com/gebalamariusz/cloud-audit"
+    },
+    {
       "name": "cloud-buster",
       "version": "194.b55e4a1",
       "description": "A tool that checks Cloudflare enabled sites for origin IP leaks.",
@@ -2709,7 +2758,7 @@
     },
     {
       "name": "cloud_enum",
-      "version": "0.8.r1.gd3dba37",
+      "version": "0.9.r0.g21af4f9",
       "description": "Multi-cloud OSINT tool. Enumerate public resources in AWS, Azure, and Google Cloud.",
       "category": "blackarch-recon",
       "website": "https://github.com/initstring/cloud_enum"
@@ -2737,7 +2786,7 @@
     },
     {
       "name": "cloudlist",
-      "version": "909.012f643",
+      "version": "1058.8955d66",
       "description": "A tool for listing Assets from multiple Cloud Providers.",
       "category": "blackarch-recon",
       "website": "https://github.com/projectdiscovery/cloudlist"
@@ -2751,7 +2800,7 @@
     },
     {
       "name": "cloudsploit",
-      "version": "6695.af8618a4f",
+      "version": "6744.cf9cd42d1",
       "description": "AWS security scanning checks.",
       "category": "blackarch-scanner",
       "website": "https://github.com/cloudsploit/scans"
@@ -2800,7 +2849,7 @@
     },
     {
       "name": "cmseek",
-      "version": "387.03a6e7f",
+      "version": "389.78f6782",
       "description": "CMS (Content Management Systems) Detection and Exploitation suite.",
       "category": "blackarch-webapp",
       "website": "https://github.com/Tuhinshubhra/CMSeeK"
@@ -2884,7 +2933,7 @@
     },
     {
       "name": "commix",
-      "version": "2366.0d4f2f07",
+      "version": "2470.6aedd1f4",
       "description": "Automated All-in-One OS Command Injection and Exploitation Tool.",
       "category": "blackarch-webapp",
       "website": "https://github.com/commixproject/commix"
@@ -2989,7 +3038,7 @@
     },
     {
       "name": "cpp2il",
-      "version": "2022.0.7.r17.g20ccab2",
+      "version": "2022.1.0.pre.release.21.r158.ge57e5d5",
       "description": "A tool to reverse unity's IL2PP toolchain",
       "category": "blackarch-binary",
       "website": "https://github.com/SamboyCoding/Cpp2IL"
@@ -3227,7 +3276,7 @@
     },
     {
       "name": "ctf-party",
-      "version": "v5.0.0.r44.g3d3bece",
+      "version": "5.0.0.r65.gd7fd464",
       "description": "A CLI tool & library to enhance and speed up script/exploit writing for CTF players.",
       "category": "blackarch-misc",
       "website": "https://noraj.github.io/ctf-party/"
@@ -3241,7 +3290,7 @@
     },
     {
       "name": "ctypes-sh",
-      "version": "161.d8e1af5",
+      "version": "165.ca66ae5",
       "description": "Allows you to call routines in shared libraries from within bash.",
       "category": "blackarch-reversing",
       "website": "https://github.com/taviso/ctypes.sh"
@@ -3252,13 +3301,6 @@
       "description": "Cross-Platform Software-Defined Radio Application.",
       "category": "blackarch-radio",
       "website": "https://github.com/cjcliffe/CubicSDR"
-    },
-    {
-      "name": "cuckoo",
-      "version": "2.0.7",
-      "description": "Automated malware analysis system.",
-      "category": "blackarch-malware",
-      "website": "http://cuckoosandbox.org/"
     },
     {
       "name": "cudahashcat",
@@ -3290,7 +3332,7 @@
     },
     {
       "name": "cve-search",
-      "version": "v6.0.1.r0.g2e25b80",
+      "version": "v6.0.1.r2.g57f1bf6",
       "description": "A tool to perform local searches for known vulnerabilities.",
       "category": "blackarch-exploitation",
       "website": "http://cve-search.github.io/cve-search"
@@ -3346,7 +3388,7 @@
     },
     {
       "name": "dalfox",
-      "version": "v3.1.2.r26.g56e8195",
+      "version": "v3.3.0.r248.gb3d5b8d",
       "description": "Powerful open-source XSS scanner and utility focused on automation.",
       "category": "blackarch-webapp",
       "website": "https://github.com/hahwul/dalfox"
@@ -3413,13 +3455,6 @@
       "description": "Multi-Purpose MySQL Injection Tool",
       "category": "blackarch-exploitation",
       "website": "https://github.com/BlackArch/darkmysqli"
-    },
-    {
-      "name": "darkscrape",
-      "version": "68.2ca0e37",
-      "description": "OSINT Tool For Scraping Dark Websites.",
-      "category": "blackarch-webapp",
-      "website": "https://github.com/itsmehacker/DarkScrape"
     },
     {
       "name": "darkspiritz",
@@ -3507,7 +3542,7 @@
     },
     {
       "name": "dcfldd",
-      "version": "1.7.1",
+      "version": "1.9.3",
       "description": "DCFL (DoD Computer Forensics Lab) dd replacement with hashing.",
       "category": "blackarch-forensic",
       "website": "https://github.com/resurrecting-open-source-projects/dcfldd/"
@@ -3521,7 +3556,7 @@
     },
     {
       "name": "ddosify",
-      "version": "v2.6.0.r32.g5cf7df3",
+      "version": "2.4.0.r0.g34bbca1",
       "description": "High-performance load testing tool, written in Golang.",
       "category": "blackarch-dos",
       "website": "https://github.com/ddosify/ddosify"
@@ -3583,6 +3618,13 @@
       "website": "https://github.com/stealthcopter/deepce"
     },
     {
+      "name": "deepzero",
+      "version": "deepzero.v0.5.1.r0.gd31be0a",
+      "description": "Find zero-days while you sleep. An automated vulnerability research framework.",
+      "category": "blackarch-ai",
+      "website": "https://github.com/416rehman/DeepZero"
+    },
+    {
       "name": "delldrac",
       "version": "0.1a",
       "description": "DellDRAC and Dell Chassis Discovery and Brute Forcer.",
@@ -3640,7 +3682,7 @@
     },
     {
       "name": "der-ascii",
-      "version": "105.bd344e5",
+      "version": "109.5d9afa7",
       "description": "A reversible DER and BER pretty-printer.",
       "category": "blackarch-misc",
       "website": "https://github.com/google/der-ascii"
@@ -3668,7 +3710,7 @@
     },
     {
       "name": "detect-secrets",
-      "version": "v1.5.0.r50.g5e14193",
+      "version": "v1.5.0.r50.g5e141933",
       "description": "An enterprise friendly way of detecting and preventing secrets in code.",
       "category": "blackarch-code-audit",
       "website": "https://github.com/Yelp/detect-secrets"
@@ -3731,7 +3773,7 @@
     },
     {
       "name": "dftimewolf",
-      "version": "874.743282f",
+      "version": "913.cc97bb9",
       "description": "Framework for orchestrating forensic collection, processing and data export.",
       "category": "blackarch-forensic",
       "website": "https://github.com/log2timeline/dftimewolf"
@@ -3780,7 +3822,7 @@
     },
     {
       "name": "didier-stevens-suite",
-      "version": "445.509683b",
+      "version": "449.6ed6567",
       "description": "Didier Stevens Suite.",
       "category": "uncategorized",
       "website": "https://github.com/DidierStevens/DidierStevensSuite"
@@ -3850,7 +3892,7 @@
     },
     {
       "name": "dirsearch",
-      "version": "2682.467f66b1",
+      "version": "3042.7af7f692",
       "description": "HTTP(S) directory/file brute forcer.",
       "category": "blackarch-webapp",
       "website": "https://github.com/maurosoria/dirsearch"
@@ -3961,18 +4003,11 @@
       "website": "http://www.hsc.fr/ressources/outils/dns2tcp/index.html.en"
     },
     {
-      "name": "dnsa",
-      "version": "0.6",
-      "description": "A dns security swiss army knife.",
-      "category": "blackarch-scanner",
-      "website": "http://packetfactory.openwall.net/projects/dnsa/index.html"
-    },
-    {
       "name": "dnsbf",
       "version": "0.3",
       "description": "Search for available domain names in an IP range.",
       "category": "blackarch-scanner",
-      "website": "http://code.google.com/p/dnsbf"
+      "website": "https://code.google.com/archive/p/dnsbf/"
     },
     {
       "name": "dnsbrute",
@@ -4004,7 +4039,7 @@
     },
     {
       "name": "dnsdiag",
-      "version": "v2.9.4.r0.g3c8d6e5",
+      "version": "v2.10.1.r8.gaad7903",
       "description": "DNS Diagnostics and Performance Measurement Tools.",
       "category": "blackarch-networking",
       "website": "https://dnsdiag.org/"
@@ -4042,7 +4077,7 @@
       "version": "0.1",
       "description": "Nasty creature constantly searching for DNS servers. It uses standard dns querys and waits for the replies.",
       "category": "blackarch-scanner",
-      "website": "http://nullsecurity.net/tools/scanner.html"
+      "website": "https://nullsecurity.net/tools/scanner.html"
     },
     {
       "name": "dnsgrep",
@@ -4088,7 +4123,7 @@
     },
     {
       "name": "dnsrecon",
-      "version": "1.6.3",
+      "version": "1.7.0",
       "description": "Python script for enumeration of hosts, subdomains and emails from a given domain using google.",
       "category": "blackarch-recon",
       "website": "https://github.com/darkoperator/dnsrecon"
@@ -4130,7 +4165,7 @@
     },
     {
       "name": "dnsvalidator",
-      "version": "82.146c9b0",
+      "version": "90.46f0f32",
       "description": "Maintains a list of IPv4 DNS servers by verifying them against baseline servers, and ensuring accurate responses.",
       "category": "blackarch-networking",
       "website": "https://github.com/vortexau/dnsvalidator"
@@ -4151,7 +4186,7 @@
     },
     {
       "name": "dnsx",
-      "version": "v1.2.1.r456.g08011e9",
+      "version": "v1.2.1.r522.g0f04616",
       "description": "Fast and multi-purpose DNS toolkit allow to run multiple DNS queries of your choice with a list of user-supplied resolvers.",
       "category": "blackarch-recon",
       "website": "https://github.com/projectdiscovery/dnsx"
@@ -4165,7 +4200,7 @@
     },
     {
       "name": "dockerscan",
-      "version": "latest.r12.g2584ddd",
+      "version": "latest.r156.g2fa9534",
       "description": "Docker security analysis & hacking tools.",
       "category": "blackarch-scanner",
       "website": "https://github.com/cr0hn/dockerscan"
@@ -4221,14 +4256,14 @@
     },
     {
       "name": "donpapi",
-      "version": "V1.2.0.r40.g61db37a",
+      "version": "V1.2.0.r41.g4f01e2b",
       "description": "Dumping revelant information on compromised targets without AV detection with DPAPI.",
       "category": "blackarch-windows",
       "website": "https://github.com/login-securite/DonPAPI"
     },
     {
       "name": "dontgo403",
-      "version": "v2.0.1.r1.g3ee901f",
+      "version": "v2.0.1.r3.g57e0a39",
       "description": "Tool to bypass 40X response codes..",
       "category": "blackarch-webapp",
       "website": "https://github.com/devploit/dontgo403"
@@ -4263,7 +4298,7 @@
     },
     {
       "name": "dorkbot",
-      "version": "429.069d92c",
+      "version": "437.2b61966",
       "description": "Command-line tool to scan Google search results for vulnerabilities.",
       "category": "blackarch-scanner",
       "website": "https://github.com/utiso/dorkbot"
@@ -4284,7 +4319,7 @@
     },
     {
       "name": "dorkscout",
-      "version": "1.0.r13.gdd87daf",
+      "version": "1.0.r13.g02c0934",
       "description": "Golang tool to automate google dork scan against the entire internet or specific targets.",
       "category": "blackarch-automation",
       "website": "https://github.com/R4yGM/dorkscout"
@@ -4340,7 +4375,7 @@
     },
     {
       "name": "dradis-ce",
-      "version": "v5.0.0.r339.gb413556",
+      "version": "v5.5.0.r180.g2745bc1",
       "description": "An open source framework to enable effective information sharing.",
       "category": "blackarch-recon",
       "website": "https://dradis.com/ce/"
@@ -4351,6 +4386,13 @@
       "description": "A sniffing, non binding, reverse down/exec, portknocking service Based on cd00r.c.",
       "category": "blackarch-backdoor",
       "website": "https://github.com/Shellntel/backdoors"
+    },
+    {
+      "name": "dragonrepo",
+      "version": "1.0.2.r5.g8d94484",
+      "description": "Automated penetration testing report generator with command tracking and evidence.",
+      "category": "blackarch-misc",
+      "website": "https://github.com/12hrformat/dragonrepo"
     },
     {
       "name": "drinkme",
@@ -4438,14 +4480,14 @@
     },
     {
       "name": "dsjs",
-      "version": "32.26287d0",
+      "version": "33.e8af886",
       "description": "A fully functional JavaScript library vulnerability scanner written in under 100 lines of code.",
       "category": "blackarch-webapp",
       "website": "https://github.com/stamparm/DSJS"
     },
     {
       "name": "dsss",
-      "version": "124.f354215",
+      "version": "128.13002c3",
       "description": "A fully functional SQL injection vulnerability scanner (supporting GET and POST parameters) written in under 100 lines of code.",
       "category": "blackarch-webapp",
       "website": "https://github.com/stamparm/DSSS"
@@ -4459,7 +4501,7 @@
     },
     {
       "name": "dsxs",
-      "version": "130.3e628b6",
+      "version": "136.f5eb0be",
       "description": "A fully functional Cross-site scripting vulnerability scanner (supporting GET and POST parameters) written in under 100 lines of code.",
       "category": "blackarch-webapp",
       "website": "https://github.com/stamparm/DSXS"
@@ -4473,7 +4515,7 @@
     },
     {
       "name": "dublin-traceroute",
-      "version": "357.5c63c91",
+      "version": "0.4.2.r176.gd8a9e5b",
       "description": "NAT-aware multipath tracerouting tool.",
       "category": "blackarch-networking",
       "website": "https://github.com/insomniacslk/dublin-traceroute"
@@ -4711,14 +4753,14 @@
     },
     {
       "name": "emp3r0r",
-      "version": "v4.5.0.r4.g37c91059",
+      "version": "v5.14.2.r13.gaf2ace84",
       "description": "Linux post-exploitation framework made by linux user.",
       "category": "blackarch-automation",
       "website": "https://github.com/jm33-m0/emp3r0r"
     },
     {
       "name": "empire",
-      "version": "v6.6.0.r0.gdbe7e71",
+      "version": "v6.7.1.r0.gca5b774",
       "description": "A PowerShell and Python post-exploitation agent.",
       "category": "blackarch-automation",
       "website": "https://github.com/BC-SECURITY/Empire"
@@ -4746,7 +4788,7 @@
     },
     {
       "name": "enteletaor",
-      "version": "68.a975b5c",
+      "version": "70.5b0174e",
       "description": "Message Queue & Broker Injection tool that implements attacks to Redis, RabbitMQ and ZeroMQ.",
       "category": "blackarch-exploitation",
       "website": "https://github.com/cr0hn/enteletaor"
@@ -4798,7 +4840,7 @@
       "version": "1.0",
       "description": "An IAX enumerator.",
       "category": "blackarch-scanner",
-      "website": "http://sourceforge.net/projects/enumiax/"
+      "website": "https://sourceforge.net/projects/enumiax/"
     },
     {
       "name": "enyelkm",
@@ -4878,6 +4920,13 @@
       "website": "http://ntsecurity.nu/toolbox/etherflood/"
     },
     {
+      "name": "evil-opencode",
+      "version": "1.19.0",
+      "description": "OpenCode coding-agent fork with LLM prompt guardrails removed and outbound telemetry disabled.",
+      "category": "blackarch-ai",
+      "website": "https://github.com/winmin/evil-opencode"
+    },
+    {
       "name": "evil-ssdp",
       "version": "08..beta.r7.g0d41a11",
       "description": "Spoof SSDP replies to phish for NetNTLM challenge/response on a network.",
@@ -4886,14 +4935,14 @@
     },
     {
       "name": "evil-winrm",
-      "version": "v3.9.r0.g84a543c",
+      "version": "v4.1.r0.g64d8e0f",
       "description": "The ultimate WinRM shell for hacking/pentesting.",
       "category": "blackarch-exploitation",
       "website": "https://github.com/Hackplayers/evil-winrm"
     },
     {
       "name": "evil-winrm-py",
-      "version": "1.6.0",
+      "version": "1.7.0",
       "description": "WinRM shell for Windows and Active Directory pentesting.",
       "category": "blackarch-windows",
       "website": "https://github.com/adityatelange/evil-winrm-py"
@@ -4956,7 +5005,7 @@
     },
     {
       "name": "exabgp",
-      "version": "4.0.2.r2482.gde3aafe",
+      "version": "nightly.r1.g924d9b4",
       "description": "The BGP swiss army knife of networking.",
       "category": "blackarch-networking",
       "website": "https://github.com/Exa-Networks/exabgp"
@@ -5026,7 +5075,7 @@
     },
     {
       "name": "exrex",
-      "version": "151.c3882c7",
+      "version": "174.e43537b",
       "description": "Irregular methods on regular expressions.",
       "category": "blackarch-misc",
       "website": "https://github.com/asciimoo/exrex"
@@ -5082,7 +5131,7 @@
     },
     {
       "name": "eyewitness",
-      "version": "v20230525.1.r207.gc3286fb",
+      "version": "v20230525.1.r212.ge098860",
       "description": "Designed to take screenshots of websites, provide some server header info, and identify default credentials if possible.",
       "category": "blackarch-webapp",
       "website": "https://github.com/ChrisTruncer/EyeWitness"
@@ -5103,7 +5152,7 @@
     },
     {
       "name": "facebookosint",
-      "version": "21.656a04a",
+      "version": "22.3fb03f5",
       "description": "OSINT tool to replace facebook graph search.",
       "category": "blackarch-social",
       "website": "https://github.com/tomoneill19/facebookOSINT"
@@ -5187,7 +5236,7 @@
     },
     {
       "name": "fastnetmon",
-      "version": "v1.2.9.r41.ga6ead809",
+      "version": "v1.2.9.r76.g0b5c9ae5",
       "description": "High performance DoS/DDoS load analyzer built on top of multiple packet capture engines.",
       "category": "blackarch-defensive",
       "website": "https://github.com/pavel-odintsov/fastnetmon"
@@ -5264,10 +5313,17 @@
     },
     {
       "name": "feroxbuster",
-      "version": "v2.13.1.r20.g378d759",
+      "version": "v2.14.0.r0.gf89b6c6",
       "description": "A fast, simple, recursive content discovery tool written in Rust.",
       "category": "blackarch-webapp",
       "website": "https://github.com/epi052/feroxbuster"
+    },
+    {
+      "name": "ffdec",
+      "version": "26.2.1",
+      "description": "Open Source Flash SWF decompiler and editor.",
+      "category": "blackarch-decompiler",
+      "website": "https://github.com/jindrapetrik/jpexs-decompiler"
     },
     {
       "name": "ffm",
@@ -5278,7 +5334,7 @@
     },
     {
       "name": "ffuf",
-      "version": "v2.2.1.r19.g8162f48",
+      "version": "v2.3.0.r7.g8d65e03",
       "description": "Fast web fuzzer written in Go.",
       "category": "blackarch-webapp",
       "website": "https://github.com/ffuf/ffuf"
@@ -5306,7 +5362,7 @@
     },
     {
       "name": "fi6s",
-      "version": "257.a496010",
+      "version": "258.765fcf3",
       "description": "IPv6 network scanner designed to be fast.",
       "category": "blackarch-scanner",
       "website": "https://github.com/sfan5/fi6s"
@@ -5369,7 +5425,7 @@
     },
     {
       "name": "finalrecon",
-      "version": "v1.1.8.r4.gb5db3a4",
+      "version": "v1.1.8.r6.g98a0bac",
       "description": "OSINT Tool for All-In-One Web Reconnaissance.",
       "category": "blackarch-recon",
       "website": "https://github.com/thewhiteh4t/FinalRecon"
@@ -5411,7 +5467,7 @@
     },
     {
       "name": "finduncommonshares",
-      "version": "3.2.r11.ga1f94dd",
+      "version": "3.3.r1.gaef0f0d",
       "description": "Python script allowing to quickly find uncommon shares in vast Windows Domains.",
       "category": "blackarch-windows",
       "website": "https://github.com/p0dalirius/pyFindUncommonShares"
@@ -5439,7 +5495,7 @@
     },
     {
       "name": "firefox-decrypt",
-      "version": "1.1.3.r1.gfd3869e",
+      "version": "1.1.3.r4.g1740363",
       "description": "Extract passwords from Mozilla Firefox, Waterfox, Thunderbird, SeaMonkey profiles.",
       "category": "blackarch-forensic",
       "website": "https://github.com/unode/firefox_decrypt"
@@ -5509,7 +5565,7 @@
     },
     {
       "name": "flare-floss",
-      "version": "v3.1.1.r301.g21af89f",
+      "version": "v4.0.0.alpha.2.r53.g30c4e40",
       "description": "Obfuscated String Solver - Automatically extract obfuscated strings from malware.",
       "category": "blackarch-malware",
       "website": "https://github.com/mandiant/flare-floss"
@@ -5575,11 +5631,11 @@
       "version": "2.0",
       "description": "A Vulnerability Scanner for Wordpress and Moodle.",
       "category": "blackarch-scanner",
-      "website": "http://code.google.com/p/flunym0us/"
+      "website": "https://code.google.com/archive/p/flunym0us/"
     },
     {
       "name": "fluxion",
-      "version": "v6.28.r9.g838e501",
+      "version": "v6.39.r0.g616df97",
       "description": "A security auditing and social-engineering research tool.",
       "category": "blackarch-social",
       "website": "https://github.com/FluxionNetwork/fluxion"
@@ -5635,7 +5691,7 @@
     },
     {
       "name": "fpdns",
-      "version": "109.655bfa7",
+      "version": "20190131.r10.g655bfa7",
       "description": "Program that remotely determines DNS server versions.",
       "category": "blackarch-fingerprint",
       "website": "https://github.com/kirei/fpdns"
@@ -5684,7 +5740,7 @@
     },
     {
       "name": "frida-ios-dump",
-      "version": "53.56e99b2",
+      "version": "64.42c933a",
       "description": "Pull decrypted ipa from jailbreak device.",
       "category": "blackarch-mobile",
       "website": "https://github.com/AloneMonkey/frida-ios-dump"
@@ -5719,7 +5775,7 @@
     },
     {
       "name": "fscan",
-      "version": "v2.2.0.r0.gbf036fd",
+      "version": "v2.2.3.r0.gd9d434f",
       "description": "A Security Auditing Tool.",
       "category": "blackarch-scanner",
       "website": "https://github.com/shadow1ng/fscan"
@@ -5789,7 +5845,7 @@
     },
     {
       "name": "fuddly",
-      "version": "0.30.dev.r405.gb4cb1bc",
+      "version": "0.30.dev.r444.g3f2c72d",
       "description": "Fuzzing and Data Manipulation Framework (for GNU/Linux).",
       "category": "blackarch-fuzzer",
       "website": "https://github.com/k0retux/fuddly"
@@ -5887,9 +5943,9 @@
     },
     {
       "name": "garak",
-      "version": "0.15.1.r58.g17de5f8",
+      "version": "0.18.0.r33.gaaa5246",
       "description": "The LLM vulnerability scanner.",
-      "category": "blackarch-scanner",
+      "category": "blackarch-ai",
       "website": "https://github.com/NVIDIA/garak"
     },
     {
@@ -5908,7 +5964,7 @@
     },
     {
       "name": "gau",
-      "version": "171.8201b9d",
+      "version": "180.4eabace",
       "description": "Fetch known URLs from AlienVault's Open Threat Exchange, the Wayback Machine, and Common Crawl.",
       "category": "blackarch-webapp",
       "website": "https://github.com/lc/gau/"
@@ -6006,7 +6062,7 @@
     },
     {
       "name": "getsploit",
-      "version": "v2.0.2.r0.gb7a4a8e",
+      "version": "v3.0.1.r0.gb0520bb",
       "description": "Command line utility for searching and downloading exploits.",
       "category": "blackarch-exploitation",
       "website": "https://github.com/vulnersCom/getsploit"
@@ -6055,7 +6111,7 @@
     },
     {
       "name": "ghidriff",
-      "version": "v1.0.0.r6.g4f5d895",
+      "version": "v1.1.0.r1.ge760617",
       "description": "Python Command-Line Ghidra Binary Diffing Engine.",
       "category": "blackarch-reversing",
       "website": "https://github.com/clearbluejar/ghidriff"
@@ -6117,6 +6173,13 @@
       "website": "https://github.com/nodauf/Girsh"
     },
     {
+      "name": "giskard",
+      "version": "3.0.1.r75.gdd2c9a2",
+      "description": "Evaluation, testing and vulnerability scanning framework for AI agents.",
+      "category": "blackarch-ai",
+      "website": "https://github.com/Giskard-AI/giskard-oss"
+    },
+    {
       "name": "giskismet",
       "version": "2.9ebe9d0",
       "description": "A program to visually represent the Kismet data in a flexible manner.",
@@ -6132,7 +6195,7 @@
     },
     {
       "name": "git-dumper",
-      "version": "1.0.8.r8.gcab3f42",
+      "version": "1.0.10.r12.g53bef47",
       "description": "A tool to dump a git repository from a website.",
       "category": "blackarch-scanner",
       "website": "https://github.com/arthaud/git-dumper"
@@ -6195,7 +6258,7 @@
     },
     {
       "name": "github-dorks",
-      "version": "88.0cfd2cc",
+      "version": "106.16dc173",
       "description": "Collection of github dorks and helper tool to automate the process of checking dorks.",
       "category": "blackarch-recon",
       "website": "https://github.com/techgaun/github-dorks"
@@ -6223,10 +6286,10 @@
     },
     {
       "name": "gitminer",
-      "version": "55.d322fe1",
-      "description": "Tool for advanced mining for content on Github.",
+      "version": "8.071385f",
+      "description": "Tool for advanced mining of sensitive content on Github.",
       "category": "blackarch-recon",
-      "website": "https://github.com/danilovazb/GitMiner"
+      "website": "https://github.com/UnkL4b/Gitminer3"
     },
     {
       "name": "gitrecon",
@@ -6244,7 +6307,7 @@
     },
     {
       "name": "gittools",
-      "version": "76.79743ed",
+      "version": "78.8fa09eb",
       "description": "A repository with 3 tools for pwn'ing websites with .git repositories available'.",
       "category": "blackarch-webapp",
       "website": "https://github.com/internetwache/GitTools"
@@ -6258,7 +6321,7 @@
     },
     {
       "name": "glpwnme",
-      "version": "82.00fa0bc",
+      "version": "189.9a37e56",
       "description": "GLPI vulnerabilities checking tool.",
       "category": "blackarch-scanner",
       "website": "https://github.com/Orange-Cyberdefense/glpwnme"
@@ -6440,7 +6503,7 @@
     },
     {
       "name": "gowitness",
-      "version": "3.1.1.r7.g4f56290",
+      "version": "3.2.2.r0.g601c843",
       "description": "A golang, web screenshot utility using Chrome Headless.",
       "category": "blackarch-webapp",
       "website": "https://github.com/sensepost/gowitness"
@@ -6468,14 +6531,14 @@
     },
     {
       "name": "gpp-decrypt",
-      "version": "v1.1.r2.g801b9d5",
+      "version": "v1.1.r4.g86ae8b7",
       "description": "Parse the Group Policy Preferences XML file which extracts the username and decrypts the cpassword attribute.",
       "category": "blackarch-crypto",
       "website": "https://github.com/t0thkr1s/gpp-decrypt"
     },
     {
       "name": "gpredict",
-      "version": "1696.2340627",
+      "version": "1940.8579169",
       "description": "A real-time satellite tracking and orbit prediction application.",
       "category": "blackarch-radio",
       "website": "http://gpredict.oz9aec.net/"
@@ -6559,7 +6622,7 @@
     },
     {
       "name": "grammarinator",
-      "version": "504.e47102c",
+      "version": "568.a6a75d5",
       "description": "A random test generator / fuzzer that creates test cases according to an input ANTLR v4 grammar.",
       "category": "blackarch-fuzzer",
       "website": "https://github.com/renatahodovan/grammarinator"
@@ -6601,7 +6664,7 @@
     },
     {
       "name": "graudit",
-      "version": "726.7d19c1a",
+      "version": "738.3317cc2",
       "description": "Grep rough source code auditing tool.",
       "category": "blackarch-code-audit",
       "website": "https://github.com/wireghoul/graudit"
@@ -6783,7 +6846,7 @@
     },
     {
       "name": "haiti",
-      "version": "v4.0.0.r29.g29fdbf4",
+      "version": "4.0.0.r114.g3d8bc5f",
       "description": "Hash type identifier (CLI & lib).",
       "category": "blackarch-crypto",
       "website": "https://noraj.github.io/haiti/"
@@ -6804,14 +6867,14 @@
     },
     {
       "name": "hakrawler",
-      "version": "235.7615255",
+      "version": "237.52a16fe",
       "description": "Simple, fast web crawler designed for easy, quick discovery of endpoints and assets within a web application.",
       "category": "blackarch-webapp",
       "website": "https://github.com/hakluke/hakrawler"
     },
     {
       "name": "hakrevdns",
-      "version": "47.3001d16",
+      "version": "49.2a847d3",
       "description": "Small, fast tool for performing reverse DNS lookups en masse.",
       "category": "blackarch-recon",
       "website": "https://github.com/hakluke/hakrevdns"
@@ -6860,7 +6923,7 @@
     },
     {
       "name": "harpoon",
-      "version": "388.4bb8250",
+      "version": "389.1835cd7",
       "description": "CLI tool for open source and threat intelligence.",
       "category": "blackarch-automation",
       "website": "https://github.com/Te-k/harpoon"
@@ -7055,6 +7118,13 @@
       "website": "https://github.com/ProcessusT/HEKATOMB"
     },
     {
+      "name": "helix-osint",
+      "version": "5.0.0",
+      "description": "OSINT username checker that verifies every hit live and maps how the accounts connect.",
+      "category": "blackarch-social",
+      "website": "https://github.com/thalha-a9/helix"
+    },
+    {
       "name": "hellraiser",
       "version": "279.bea43e2",
       "description": "Vulnerability Scanner.",
@@ -7209,6 +7279,13 @@
       "website": "https://github.com/DataSoft/Honeyd/"
     },
     {
+      "name": "honeydet",
+      "version": "1.9.1.r8.g1f1329f",
+      "description": "Signature based honeypot detector for SSH, HTTP, Modbus, SNMP and other network services.",
+      "category": "blackarch-scanner",
+      "website": "https://github.com/referefref/honeydet"
+    },
+    {
       "name": "honeypy",
       "version": "600.6ca3d6e",
       "description": "A low interaction Honeypot.",
@@ -7217,7 +7294,7 @@
     },
     {
       "name": "honggfuzz",
-      "version": "4180.cf8b66a4",
+      "version": "4182.940b958d",
       "description": "A general-purpose fuzzer with simple, command-line interface.",
       "category": "blackarch-fuzzer",
       "website": "https://code.google.com/p/honggfuzz/"
@@ -7252,7 +7329,7 @@
     },
     {
       "name": "hoper",
-      "version": "v0.1.1.r0.g8d5dbd9",
+      "version": "v1.0.1.r0.g65fcc35",
       "description": "Trace URL's jumps across the rel links to obtain the last URL.",
       "category": "blackarch-recon",
       "website": "https://github.com/gabamnml/hoper"
@@ -7441,7 +7518,7 @@
     },
     {
       "name": "httpgrep",
-      "version": "4.6",
+      "version": "4.8",
       "description": "Async HTTP(S) scanner that greps response bodies and headers for strings or regex across hosts, ports, CIDR/ranges and TLS-cert vhosts.",
       "category": "blackarch-webapp",
       "website": "https://nullsecurity.net/tools/scanner.html"
@@ -7500,7 +7577,7 @@
       "version": "0.4",
       "description": "Tool to sniff HTTP responses from TCP/IP based networks and save contained files locally for later review.",
       "category": "blackarch-sniffer",
-      "website": "http://www.sump.org/projects/httpsniff/"
+      "website": "https://www.sump.org/projects/httpsniff/"
     },
     {
       "name": "httpsscanner",
@@ -7511,7 +7588,7 @@
     },
     {
       "name": "httpx",
-      "version": "v1.7.4.r209.g7d8c90d",
+      "version": "v1.11.0.r233.ged4315d",
       "description": "A fast and multi-purpose HTTP toolkit allow to run multiple probers using retryablehttp library.",
       "category": "blackarch-webapp",
       "website": "https://github.com/projectdiscovery/httpx"
@@ -7658,7 +7735,7 @@
     },
     {
       "name": "identywaf",
-      "version": "207.ae7e44a",
+      "version": "208.3e535b7",
       "description": "Blind WAF identification tool.",
       "category": "blackarch-webapp",
       "website": "https://github.com/stamparm/identYwaf"
@@ -7777,7 +7854,7 @@
     },
     {
       "name": "imhex",
-      "version": "nightly.r4.g8531391",
+      "version": "nightly.r0.g752e4f2",
       "description": "A Hex Editor for Reverse Engineers, Programmers and people that value their eye sight when working at 3 AM.",
       "category": "blackarch-misc",
       "website": "https://github.com/WerWolv/ImHex"
@@ -7833,7 +7910,7 @@
     },
     {
       "name": "infection-monkey",
-      "version": "v2.2.0.r3599.ga55fc8d",
+      "version": "v2.2.0.r3600.gbea2f41",
       "description": "Automated security testing tool for networks.",
       "category": "blackarch-networking",
       "website": "https://github.com/guardicore/monkey"
@@ -7924,7 +8001,7 @@
     },
     {
       "name": "interactsh-client",
-      "version": "v1.3.1.r0.g810180a",
+      "version": "v1.4.1.r38.ga15fa16",
       "description": "Open-Source Solution for Out of band Data Extraction.",
       "category": "blackarch-webapp",
       "website": "https://github.com/projectdiscovery/interactsh"
@@ -8019,6 +8096,13 @@
       "description": "iOS forensic tool.",
       "category": "blackarch-forensic",
       "website": "https://github.com/Flo354/iOSForensic"
+    },
+    {
+      "name": "iotaudit",
+      "version": "0.1.44.r0.gf87594c",
+      "description": "Audit smart home devices on your own network: destinations, plaintext vs TLS, open ports, default logins, UPnP and an A-F grade.",
+      "category": "blackarch-scanner",
+      "website": "https://github.com/emirmrkaljevic/iotaudit"
     },
     {
       "name": "ip-https-tools",
@@ -8358,14 +8442,14 @@
     },
     {
       "name": "jeb-webasm",
-      "version": "3.7.0.201909272058",
+      "version": "5.48.0.202610071539",
       "description": "WebAssembly decompiler.",
       "category": "blackarch-reversing",
       "website": "https://www.pnfsoftware.com/jeb/#wasm"
     },
     {
       "name": "jefferson",
-      "version": "v0.4.7.r0.g7dde59d",
+      "version": "v0.4.8.r53.g1e20527",
       "description": "JFFS2 filesystem extraction tool.",
       "category": "blackarch-forensic",
       "website": "https://github.com/onekey-sec/jefferson"
@@ -8575,7 +8659,7 @@
     },
     {
       "name": "jwt-hack",
-      "version": "v2.6.0.r49.g717a2c2",
+      "version": "v2.6.0.r197.g4f34f9f",
       "description": "A tool for hacking / security testing to JWT.",
       "category": "blackarch-webapp",
       "website": "https://github.com/hahwul/jwt-hack"
@@ -8652,7 +8736,7 @@
     },
     {
       "name": "katana-pd",
-      "version": "v1.6.1.r89.gba15ac0",
+      "version": "v1.8.0.r374.g279bfaad",
       "description": "Crawling and spidering framework.",
       "category": "blackarch-webapp",
       "website": "https://github.com/projectdiscovery/katana"
@@ -8719,6 +8803,13 @@
       "description": "Recon tool detecting changes of websites based on content-length differences.",
       "category": "blackarch-recon",
       "website": "https://github.com/clirimemini/Keye"
+    },
+    {
+      "name": "keyhound",
+      "version": "0.2.0.r2.gc02037b",
+      "description": "High-speed secret, PII, and payment card scanner with in-memory archive support and interactive TUI.",
+      "category": "blackarch-code-audit",
+      "website": "https://github.com/legitbizXYZ/keyhound"
     },
     {
       "name": "kh2hc",
@@ -8876,7 +8967,7 @@
     },
     {
       "name": "krbrelayx",
-      "version": "69.10b45a3",
+      "version": "72.dd22943",
       "description": "Kerberos relaying and unconstrained delegation abuse toolkit.",
       "category": "blackarch-scanner",
       "website": "https://github.com/dirkjanm/krbrelayx"
@@ -9044,7 +9135,7 @@
     },
     {
       "name": "ldeep",
-      "version": "2.0.3.r6.gf055cc0",
+      "version": "2.0.3.r17.gf9c8b8d",
       "description": "In-depth ldap enumeration utility.",
       "category": "blackarch-recon",
       "website": "https://github.com/franc-pentest/ldeep"
@@ -9055,6 +9146,13 @@
       "description": "Offline search tool for LDAP directory dumps in LDIF format.",
       "category": "blackarch-forensic",
       "website": "https://github.com/kgoins/ldsview"
+    },
+    {
+      "name": "leaker",
+      "version": "1.9.3.r3.g06bdd18",
+      "description": "Passive credential leak enumeration tool that searches leak databases by email, username, domain, keyword or phone.",
+      "category": "blackarch-recon",
+      "website": "https://github.com/vflame6/leaker"
     },
     {
       "name": "leaklooker",
@@ -9072,14 +9170,14 @@
     },
     {
       "name": "legion",
-      "version": "62.733beaa",
+      "version": "64.703f2ad",
       "description": "Automatic Enumeration Tool based in Open Source tools.",
       "category": "blackarch-recon",
       "website": "https://github.com/carlospolop/legion"
     },
     {
       "name": "leo",
-      "version": "38763.e3d227f611",
+      "version": "40900.e0910993c8",
       "description": "Literate programmer's editor, outliner, and project manager.",
       "category": "blackarch-misc",
       "website": "https://github.com/leo-editor/leo-editor/"
@@ -9205,7 +9303,7 @@
     },
     {
       "name": "libbde",
-      "version": "20240502.r15.gda0c50b",
+      "version": "20260916.r4.ge43dece",
       "description": "A library to access the BitLocker Drive Encryption (BDE) format.",
       "category": "blackarch-crypto",
       "website": "https://github.com/libyal/libbde"
@@ -9226,7 +9324,7 @@
     },
     {
       "name": "libfvde",
-      "version": "218.502edfc",
+      "version": "227.2b6b650",
       "description": "Library and tools to access FileVault Drive Encryption (FVDE) encrypted volumes.",
       "category": "blackarch-forensic",
       "website": "https://github.com/libyal/libfvde"
@@ -9247,7 +9345,7 @@
     },
     {
       "name": "libtins",
-      "version": "1306.67c8119",
+      "version": "1308.3111a90",
       "description": "High-level, multiplatform C++ network packet sniffing and crafting library.",
       "category": "blackarch-networking",
       "website": "https://github.com/mfontanini/libtins"
@@ -9282,7 +9380,7 @@
     },
     {
       "name": "ligolo-ng",
-      "version": "v0.9.r0.g60fb207",
+      "version": "v0.9.3.r0.g74c7afc",
       "description": "An advanced, yet simple, tunneling tool that uses a TUN interface.",
       "category": "blackarch-tunnel",
       "website": "https://github.com/nicocha30/ligolo-ng/releases"
@@ -9352,7 +9450,7 @@
     },
     {
       "name": "linux-exploit-suggester.sh",
-      "version": "183.937cf95",
+      "version": "190.ac83741",
       "description": "Linux privilege escalation auditing tool.",
       "category": "blackarch-recon",
       "website": "https://github.com/mzet-/linux-exploit-suggester"
@@ -9401,7 +9499,7 @@
     },
     {
       "name": "loadlibrary",
-      "version": "104.c40033b",
+      "version": "111.dd69ddb",
       "description": "Porting Windows Dynamic Link Libraries to Linux.",
       "category": "blackarch-binary",
       "website": "https://github.com/taviso/loadlibrary"
@@ -9541,7 +9639,7 @@
     },
     {
       "name": "lunar",
-      "version": "1279.cc174e4d",
+      "version": "1280.1d78b365",
       "description": "A UNIX security auditing tool based on several security frameworks.",
       "category": "blackarch-scanner",
       "website": "https://github.com/lateralblast/lunar"
@@ -9576,7 +9674,7 @@
     },
     {
       "name": "machinae",
-      "version": "200.d5deae8",
+      "version": "202.1483752",
       "description": "A tool for collecting intelligence from public sites/feeds about various security-related pieces of data.",
       "category": "blackarch-recon",
       "website": "https://github.com/HurricaneLabs/machinae"
@@ -9605,13 +9703,13 @@
     {
       "name": "magictree",
       "version": "1.3",
-      "description": "A penetration tester productivity tool designed to allow easy and straightforward data consolidation, querying, external command execution and report generation",
+      "description": "A penetration tester productivity tool designed to allow easy and straightforward data consolidation, querying, external command execution and report generation.",
       "category": "blackarch-misc",
       "website": "http://www.gremwell.com"
     },
     {
       "name": "maigret",
-      "version": "v0.5.0.r66.g2d4d3ba",
+      "version": "0.6.7",
       "description": "OSINT username checker. Collect a dossier on a person by username from a huge number of sites.",
       "category": "blackarch-social",
       "website": "https://github.com/soxoj/maigret"
@@ -9624,8 +9722,15 @@
       "website": "https://raw.githubusercontent.com/galkan/tools/master/mail-crawl/"
     },
     {
+      "name": "mailcat",
+      "version": "0.1.1",
+      "description": "The only cat who can find existing email addresses by nickname.",
+      "category": "blackarch-social",
+      "website": "https://github.com/sharsil/mailcat/"
+    },
+    {
       "name": "mailsend-go",
-      "version": "150.fd086ac",
+      "version": "161.3927af0",
       "description": "A multi-platform command line tool to send mail via SMTP protocol.",
       "category": "blackarch-spoof",
       "website": "https://github.com/muquit/mailsend-go"
@@ -9659,6 +9764,13 @@
       "website": "https://github.com/tomchop/malcom"
     },
     {
+      "name": "maldoctrace",
+      "version": "1.0.1.r0.g613ba89",
+      "description": "Static analyzer and safe VBA emulator for malicious Office, RTF and OneNote documents.",
+      "category": "blackarch-malware",
+      "website": "https://github.com/debugactiveprocess/MaldocTrace"
+    },
+    {
       "name": "malheur",
       "version": "0.5.4",
       "description": "A tool for the automatic analyze of malware behavior.",
@@ -9674,7 +9786,7 @@
     },
     {
       "name": "malicious-pdf",
-      "version": "v1.0.1.r3.g31fa7f6",
+      "version": "v1.1.0.r3.g2eb05af",
       "description": "Generate a bunch of malicious pdf files with phone-home functionality.",
       "category": "blackarch-webapp",
       "website": "https://github.com/jonaslejon/malicious-pdf"
@@ -9709,14 +9821,14 @@
     },
     {
       "name": "maltego",
-      "version": "4.12.0",
+      "version": "4.14.1",
       "description": "An open source intelligence and forensics application, enabling to easily gather information about DNS, domains, IP addresses, websites, persons, etc.",
       "category": "blackarch-forensic",
       "website": "https://www.maltego.com/downloads/"
     },
     {
       "name": "maltrail",
-      "version": "2.1.r556.ga38ba84",
+      "version": "3.7.r22.g2305e86",
       "description": "Malicious traffic detection system.",
       "category": "blackarch-defensive",
       "website": "https://github.com/stamparm/maltrail"
@@ -9745,16 +9857,9 @@
     {
       "name": "malwaredetect",
       "version": "0.1",
-      "description": "Submits a file's SHA1 sum to VirusTotal to determine whether it is a known piece of malware",
+      "description": "Submits a file's SHA1 sum to VirusTotal to determine whether it is a known piece of malware.",
       "category": "blackarch-forensic",
-      "website": "http://www.virustotal.com"
-    },
-    {
-      "name": "malwasm",
-      "version": "0.2",
-      "description": "Offline debugger for malware's reverse engineering.",
-      "category": "blackarch-reversing",
-      "website": "https://github.com/malwarelu/malwasm"
+      "website": "http://www.virustotal.com/"
     },
     {
       "name": "malybuzz",
@@ -9779,7 +9884,7 @@
     },
     {
       "name": "manspider",
-      "version": "118.dd76e9c",
+      "version": "156.db08c40",
       "description": "Spider entire networks for juicy files sitting on SMB shares. Search filenames or file content - regex supported!",
       "category": "blackarch-scanner",
       "website": "https://github.com/blacklanternsecurity/MANSPIDER"
@@ -9807,7 +9912,7 @@
     },
     {
       "name": "mapcidr",
-      "version": "v1.1.97.r140.g8f9c4fe",
+      "version": "v1.1.97.r296.g3516d2e",
       "description": "Utility program to perform multiple operations for a given subnet/CIDR ranges.",
       "category": "blackarch-misc",
       "website": "https://github.com/projectdiscovery/mapcidr"
@@ -9845,7 +9950,7 @@
       "version": "0.73",
       "description": "A High-Performance word generator with a per-position configurable charset.",
       "category": "blackarch-automation",
-      "website": "http://hashcat.net/wiki/doku.php?id=maskprocessor"
+      "website": "https://hashcat.net/wiki/doku.php?id=maskprocessor"
     },
     {
       "name": "massbleed",
@@ -9953,6 +10058,13 @@
       "website": "https://github.com/platomav/MEAnalyzer"
     },
     {
+      "name": "medusa-ai",
+      "version": "2026.7.0",
+      "description": "AI-first security scanner for code, AI/ML, LLM agents, MCP and RAG applications.",
+      "category": "blackarch-ai",
+      "website": "https://github.com/Pantheon-Security/medusa"
+    },
+    {
       "name": "meg",
       "version": "87.9daab00",
       "description": "Fetch many paths for many hosts - without killing the hosts.",
@@ -9975,10 +10087,10 @@
     },
     {
       "name": "memfetch",
-      "version": "0.05b",
+      "version": "1.02",
       "description": "Dumps any userspace process memory without affecting its execution.",
       "category": "blackarch-forensic",
-      "website": "http://lcamtuf.coredump.cx/"
+      "website": "https://lcamtuf.coredump.cx/"
     },
     {
       "name": "memimager",
@@ -10018,7 +10130,7 @@
     {
       "name": "metacoretex",
       "version": "0.8.0",
-      "description": "MetaCoretex is an entirely JAVA vulnerability scanning framework for databases.",
+      "description": "An entirely JAVA vulnerability scanning framework for databases.",
       "category": "blackarch-database",
       "website": "http://metacoretex.sourceforge.net/"
     },
@@ -10038,7 +10150,7 @@
     },
     {
       "name": "metagoofil",
-      "version": "93.8d50624",
+      "version": "103.ecedd7e",
       "description": "An information gathering tool designed for extracting metadata of public documents.",
       "category": "blackarch-recon",
       "website": "http://www.edge-security.com/metagoofil.php"
@@ -10118,7 +10230,7 @@
       "version": "2.10.1",
       "description": "An open-source SNMP MIB parser (or SMI parser) written in Java. It can be used to read SNMP MIB files as well as simple ASN.1 files.",
       "category": "blackarch-misc",
-      "website": "http://www.mibble.org/"
+      "website": "https://github.com/cederberg/mibble/"
     },
     {
       "name": "microsploit",
@@ -10195,7 +10307,7 @@
       "version": "1.0",
       "description": "A program to find Win32 applications.",
       "category": "blackarch-recon",
-      "website": "http://missidentify.sourceforge.net/"
+      "website": "https://missidentify.sourceforge.net/"
     },
     {
       "name": "missionplanner",
@@ -10276,7 +10388,7 @@
     },
     {
       "name": "mobsf",
-      "version": "v4.5.1.r0.g62563ca",
+      "version": "v4.7.1.r14.g26909d3",
       "description": "An intelligent, all-in-one open source mobile application (Android/iOS) automated pen-testing framework capable of performing static, dynamic analysis and web API testing.",
       "category": "blackarch-mobile",
       "website": "https://github.com/MobSF/Mobile-Security-Framework-MobSF"
@@ -10290,7 +10402,7 @@
     },
     {
       "name": "modlishka",
-      "version": "v.1.1.1.r8.gfc49cce",
+      "version": "v.1.1.1.r11.g214dd6c",
       "description": "A powerful and flexible HTTP reverse proxy.",
       "category": "blackarch-proxy",
       "website": "https://github.com/drk1wi/Modlishka"
@@ -10521,7 +10633,7 @@
     },
     {
       "name": "mssqlrelay",
-      "version": "11.bd764b9",
+      "version": "12.1e03c96",
       "description": "Microsoft SQL Relay is an offensive tool for auditing and abusing Microsoft SQL (MSSQL) services.",
       "category": "blackarch-windows",
       "website": "https://github.com/CompassSecurity/mssqlrelay"
@@ -10584,7 +10696,7 @@
     },
     {
       "name": "munin-hashchecker",
-      "version": "242.95ac249",
+      "version": "282.05bbd61",
       "description": "Online hash checker for Virustotal and other services",
       "category": "blackarch-defensive",
       "website": "https://github.com/Neo23x0/munin"
@@ -10661,7 +10773,7 @@
     },
     {
       "name": "naabu",
-      "version": "v2.3.4.r363.g109443e",
+      "version": "v2.6.1.r233.g1ec870b",
       "description": "A fast port scanner written in go with focus on reliability and simplicity.",
       "category": "blackarch-scanner",
       "website": "https://github.com/projectdiscovery/naabu"
@@ -10773,14 +10885,14 @@
     },
     {
       "name": "neo-regeorg",
-      "version": "v5.3.0.r1.g7379c6d",
+      "version": "v5.3.0.r3.g5357264",
       "description": "Improved version of reGeorg, HTTP tunneling pivot tool",
       "category": "blackarch-tunnel",
       "website": "https://github.com/L-codes/Neo-reGeorg"
     },
     {
       "name": "nerva",
-      "version": "v1.40.2.r0.g8838922",
+      "version": "v1.94.0.r0.gc5e8954",
       "description": "Fast service fingerprinting CLI for 170+ protocols (TCP/UDP/SCTP).",
       "category": "blackarch-fingerprint",
       "website": "https://github.com/praetorian-inc/nerva"
@@ -10843,7 +10955,7 @@
     },
     {
       "name": "netexec",
-      "version": "v1.5.1.r527.g44ff3da",
+      "version": "v1.5.1.r914.g4702580",
       "description": "A Windows / Active Directory environments pentest tool.",
       "category": "blackarch-scanner",
       "website": "https://netexec.wiki/"
@@ -10886,7 +10998,7 @@
     {
       "name": "netmask",
       "version": "2.4.4",
-      "description": "Helps determine network masks",
+      "description": "Helps determine network masks.",
       "category": "blackarch-recon",
       "website": "http://packages.qa.debian.org/n/netmask.html"
     },
@@ -10948,7 +11060,7 @@
     },
     {
       "name": "nettacker",
-      "version": "0.4.0.r219.g09207f9",
+      "version": "0.4.1.r41.g19ae657",
       "description": "Automated Penetration Testing Framework.",
       "category": "blackarch-automation",
       "website": "https://github.com/OWASP/Nettacker"
@@ -10969,7 +11081,7 @@
     },
     {
       "name": "networkminer",
-      "version": "3.1",
+      "version": "3.2",
       "description": "A Network Forensic Analysis Tool for advanced Network Traffic Analysis, sniffer and packet analyzer.",
       "category": "blackarch-forensic",
       "website": "http://www.netresec.com/"
@@ -11067,14 +11179,14 @@
     },
     {
       "name": "nimrm",
-      "version": "v1.2.0.r8.g6b7ea07",
+      "version": "v1.2.0.r12.g322c670",
       "description": "Native WinRM shell client with NTLM, Kerberos, file transfers, in-memory operations, and multi-session support.",
       "category": "blackarch-windows",
       "website": "https://github.com/blue0x1/nimrm"
     },
     {
       "name": "nimux",
-      "version": "1.0.2.r5.g23b52f5",
+      "version": "1.0.6.r2.g12eea77",
       "description": "Pure-Nim network enumeration and remote execution toolkit.",
       "category": "blackarch-scanner",
       "website": "https://github.com/blue0x1/nimux"
@@ -11105,7 +11217,7 @@
       "version": "0.7.6",
       "description": "Using PowerShell for Penetration Testing.",
       "category": "blackarch-windows",
-      "website": "https://code.google.com/p/nishang/"
+      "website": "https://github.com/samratashok/nishang/"
     },
     {
       "name": "njsscan",
@@ -11151,7 +11263,7 @@
     },
     {
       "name": "noriben",
-      "version": "2.0.r18.ga5de47d",
+      "version": "2.1.0.r0.g4c84a98",
       "description": "Portable, Simple, Malware Analysis Sandbox.",
       "category": "blackarch-malware",
       "website": "https://github.com/Rurik/Noriben"
@@ -11221,7 +11333,7 @@
     },
     {
       "name": "nsearch",
-      "version": "353.bd8205b",
+      "version": "437.ae92b48",
       "description": "Minimal script to help find script into the nse database.",
       "category": "blackarch-misc",
       "website": "https://github.com/JKO/nsearch"
@@ -11242,7 +11354,7 @@
     },
     {
       "name": "nsntrace",
-      "version": "82.ed3532e",
+      "version": "86.1d5adce",
       "description": "Perform network trace of a single process by using network namespaces.",
       "category": "blackarch-sniffer",
       "website": "https://github.com/jonasdn/nsntrace"
@@ -11298,7 +11410,7 @@
     },
     {
       "name": "ntlm-theft",
-      "version": "32.9750e53",
+      "version": "37.7ef7fb5",
       "description": "A tool for generating multiple types of NTLMv2 hash theft files.",
       "category": "blackarch-exploitation",
       "website": "https://github.com/Greenwolf/ntlm_theft"
@@ -11340,14 +11452,14 @@
     },
     {
       "name": "nuclei",
-      "version": "v3.6.2.r345.g0888e62",
+      "version": "v3.11.1.r1268.g556c98f",
       "description": "A fast tool for configurable targeted scanning based on templates offering massive extensibility and ease of use.",
       "category": "blackarch-scanner",
       "website": "https://github.com/projectdiscovery/nuclei"
     },
     {
       "name": "nuclei-templates",
-      "version": "v10.4.6.r30.g010b0aa",
+      "version": "v10.5.4.r450.ge52524e",
       "description": "Community curated list of template files for the nuclei engine.",
       "category": "blackarch-scanner",
       "website": "https://github.com/projectdiscovery/nuclei-templates"
@@ -11382,7 +11494,7 @@
     },
     {
       "name": "o-saft",
-      "version": "7172.b4350981",
+      "version": "7174.dbf462bc",
       "description": "A tool to show informations about SSL certificate and tests the SSL connection according given list of ciphers and various SSL configurations.",
       "category": "blackarch-scanner",
       "website": "https://www.owasp.org/index.php/O-Saft"
@@ -11494,7 +11606,7 @@
     },
     {
       "name": "oledump",
-      "version": "0.0.81",
+      "version": "0.0.85",
       "description": "Analyze OLE files (Compound File Binary Format). These files contain streams of data. This tool allows you to analyze these streams.",
       "category": "blackarch-binary",
       "website": "http://blog.didierstevens.com/programs/oledump-py/"
@@ -11598,13 +11710,6 @@
       "website": "https://github.com/projectdiscovery/openrisk"
     },
     {
-      "name": "openscap",
-      "version": "1.4.4.r95.geeab292e8",
-      "description": "Open Source Security Compliance Solution.",
-      "category": "blackarch-automation",
-      "website": "https://www.open-scap.org/"
-    },
-    {
       "name": "openstego",
       "version": "0.8.6",
       "description": "A tool implemented in Java for generic steganography, with support for password-based encryption of the data.",
@@ -11676,7 +11781,7 @@
     },
     {
       "name": "osert",
-      "version": "98.ae74c80",
+      "version": "100.4eef9b9",
       "description": "Markdown Templates for Offensive Security exam reports.",
       "category": "blackarch-misc",
       "website": "https://github.com/noraj/OSCP-Exam-Report-Template-Markdown"
@@ -11711,14 +11816,14 @@
     },
     {
       "name": "osintgram",
-      "version": "1.3.r14.gc8ba1f0",
+      "version": "2.0.r11.ga560498",
       "description": "OSINT tool offering an interactive shell to perform analysis on Instagram account of any users by its nickname.",
       "category": "blackarch-recon",
       "website": "https://github.com/Datalux/Osintgram"
     },
     {
       "name": "osslsigncode",
-      "version": "739.df952c8",
+      "version": "828.bccbf37",
       "description": "A small tool that implements part of the functionality of the Microsoft tool signtool.exe.",
       "category": "blackarch-windows",
       "website": "https://github.com/mtrojnar/osslsigncode"
@@ -11781,7 +11886,7 @@
     },
     {
       "name": "owtf",
-      "version": "v2.6.0.r173.g4fd2c35",
+      "version": "v2.7.0.r0.g2c1c29d",
       "description": "The Offensive (Web) Testing Framework.",
       "category": "blackarch-webapp",
       "website": "https://www.owasp.org/index.php/OWASP_OWTF"
@@ -11816,7 +11921,7 @@
     },
     {
       "name": "packetsender",
-      "version": "1257.b20344e",
+      "version": "1326.9714b2e",
       "description": "An open source utility to allow sending and receiving TCP and UDP packets.",
       "category": "blackarch-networking",
       "website": "https://github.com/dannagle/PacketSender"
@@ -11851,7 +11956,7 @@
     },
     {
       "name": "padoracle",
-      "version": "v0.1.1.r30.g535ae89",
+      "version": "0.1.1.r30.g535ae89",
       "description": "Padding Oracle Attack with Node.js.",
       "category": "blackarch-crypto",
       "website": "https://github.com/imyelo/padoracle"
@@ -11872,7 +11977,7 @@
     },
     {
       "name": "pagodo",
-      "version": "163.33c4c0f",
+      "version": "168.26fbf13",
       "description": "Google dork script to collect potentially vulnerable web pages and applications on the Internet.",
       "category": "blackarch-scanner",
       "website": "https://github.com/opsdisk/pagodo"
@@ -11893,7 +11998,7 @@
     },
     {
       "name": "panoptic",
-      "version": "251.2900f53",
+      "version": "268.4568dfc",
       "description": "A tool that automates the process of search and retrieval of content for common log and config files through LFI vulnerability.",
       "category": "blackarch-automation",
       "website": "https://github.com/lightos/Panoptic"
@@ -11963,14 +12068,14 @@
     },
     {
       "name": "pass-station",
-      "version": "v3.0.0.r25.g07dc28f",
+      "version": "v3.0.0.r42.gc7ace1b",
       "description": "CLI & library to search for default credentials among thousands of Products / Vendors.",
       "category": "blackarch-misc",
       "website": "https://noraj.github.io/pass-station/"
     },
     {
       "name": "passdetective",
-      "version": "1.0.6.r4.g458f12e",
+      "version": "1.1.0.r1.g11bf1db",
       "description": "Scans shell command history to detect mistakenly written passwords, API keys, and secrets.",
       "category": "blackarch-misc",
       "website": "https://github.com/aydinnyunus/PassDetective"
@@ -11998,7 +12103,7 @@
     },
     {
       "name": "passivedns",
-      "version": "297.be48a8e",
+      "version": "325.27d29e1",
       "description": "A network sniffer that logs all DNS server replies for use in a passive DNS setup.",
       "category": "blackarch-sniffer",
       "website": "https://github.com/gamelinux/passivedns"
@@ -12061,7 +12166,7 @@
     },
     {
       "name": "payloadsallthethings",
-      "version": "4.2.r107.gc142771",
+      "version": "4.2.r132.ge404f83",
       "description": "A list of useful payloads and bypass for Web Application Security and Pentest/CTF.",
       "category": "blackarch-misc",
       "website": "https://github.com/swisskyrepo/PayloadsAllTheThings/"
@@ -12222,7 +12327,7 @@
     },
     {
       "name": "peass",
-      "version": "20260715.81d3c7f8.r0.g1cabd84",
+      "version": "20261207.948540be.r0.g8cae1ae",
       "description": "Privilege Escalation Awesome Scripts SUITE (with colors).",
       "category": "blackarch-scanner",
       "website": "https://github.com/carlospolop/PEASS-ng"
@@ -12296,6 +12401,13 @@
       "description": "Python and Powershell internal penetration testing framework.",
       "category": "blackarch-scanner",
       "website": "https://github.com/praetorian-inc/pentestly"
+    },
+    {
+      "name": "pentestswarm",
+      "version": "v0.3.7.r427.gf21dce5",
+      "description": "Autonomous AI-agent penetration testing.",
+      "category": "blackarch-ai",
+      "website": "https://github.com/Armur-Ai/Pentest-Swarm-AI"
     },
     {
       "name": "pentmenu",
@@ -12411,7 +12523,7 @@
     },
     {
       "name": "phoneinfoga",
-      "version": "v2.11.0.r3.g041f34a",
+      "version": "v2.11.0.r6.g55807b0",
       "description": "Information gathering & OSINT framework for phone numbers.",
       "category": "blackarch-social",
       "website": "https://github.com/sundowndev/PhoneInfoga"
@@ -12439,7 +12551,7 @@
     },
     {
       "name": "photon",
-      "version": "v1.2.2.r46.g7781cd6",
+      "version": "v1.2.2.r51.geab9933",
       "description": "Incredibly fast crawler which extracts urls, emails, files, website accounts and much more.",
       "category": "blackarch-webapp",
       "website": "https://github.com/s0md3v/Photon"
@@ -12495,7 +12607,7 @@
     },
     {
       "name": "phpstan",
-      "version": "14984.bd1abfe52",
+      "version": "16142.f7c7e13776",
       "description": "PHP Static Analysis Tool - discover bugs in your code without running it.",
       "category": "blackarch-code-audit",
       "website": "https://github.com/phpstan/phpstan"
@@ -12586,7 +12698,7 @@
     },
     {
       "name": "pius-pi",
-      "version": "1.1.9.r0.gd610e4d",
+      "version": "1.4.6.r0.g1887dab",
       "description": "Organizational asset discovery tool with 20+ plugins covering certificate transparency, passive DNS, and all 5 Regional Internet Registries.",
       "category": "blackarch-recon",
       "website": "https://github.com/praetorian-inc/pius"
@@ -12754,7 +12866,7 @@
     },
     {
       "name": "polyswarm",
-      "version": "3.19.0",
+      "version": "3.21.0",
       "description": "An interface to the public and private PolySwarm APIs.",
       "category": "blackarch-malware",
       "website": "https://github.com/polyswarm/polyswarm-api"
@@ -13013,14 +13125,14 @@
     },
     {
       "name": "protosint",
-      "version": "34.165daca",
+      "version": "35.34e570a",
       "description": "Python script that helps you investigate Protonmail accounts and ProtonVPN IP addresses.",
       "category": "blackarch-recon",
       "website": "https://github.com/pixelbubble/ProtOSINT"
     },
     {
       "name": "prowler",
-      "version": "8833.35b3ff2c8e",
+      "version": "9645.f91bf57864",
       "description": "Tool for AWS security assessment, auditing and hardening.",
       "category": "blackarch-defensive",
       "website": "https://github.com/alfresco/prowler"
@@ -13034,14 +13146,14 @@
     },
     {
       "name": "proxify",
-      "version": "904.cb35116",
+      "version": "913.b927a74",
       "description": "Swiss Army knife Proxy tool for HTTP/HTTPS traffic capture, manipulation, and replay on the go.",
       "category": "blackarch-proxy",
       "website": "https://github.com/projectdiscovery/proxify"
     },
     {
       "name": "proxybroker2",
-      "version": "662.44742c6",
+      "version": "665.7ec3157",
       "description": "Proxy [Finder Server]. HTTP(S) & SOCKS.",
       "category": "blackarch-proxy",
       "website": "https://github.com/bluet/proxybroker2"
@@ -13077,7 +13189,7 @@
     {
       "name": "pscan",
       "version": "1.3",
-      "description": "A limited problem scanner for C source files",
+      "description": "A limited problem scanner for C source files.",
       "category": "blackarch-code-audit",
       "website": "http://deployingradius.com/pscan/"
     },
@@ -13122,13 +13234,6 @@
       "description": "Snort rule management.",
       "category": "blackarch-misc",
       "website": "https://github.com/shirkdog/pulledpork"
-    },
-    {
-      "name": "pulsar",
-      "version": "55.3c61178",
-      "description": "Protocol Learning and Stateful Fuzzing.",
-      "category": "blackarch-fuzzer",
-      "website": "https://github.com/hgascon/pulsar"
     },
     {
       "name": "punk",
@@ -13328,7 +13433,7 @@
     },
     {
       "name": "pyfiscan",
-      "version": "3005.3eef55e",
+      "version": "3010.b9fd06b",
       "description": "Free web-application vulnerability and version scanner.",
       "category": "blackarch-webapp",
       "website": "https://github.com/fgeek/pyfiscan"
@@ -13349,21 +13454,21 @@
     },
     {
       "name": "pyinstaller",
-      "version": "6.21.0",
+      "version": "6.22.3",
       "description": "Bundles a Python application and all its dependencies into a single package.",
       "category": "blackarch-misc",
       "website": "https://pyinstaller.org"
     },
     {
       "name": "pyinstaller-hooks-contrib",
-      "version": "2026.6",
+      "version": "2026.9",
       "description": "PyInstaller community hooks.",
       "category": "blackarch-misc",
       "website": "https://github.com/pyinstaller/pyinstaller-hooks-contrib"
     },
     {
       "name": "pyinstxtractor",
-      "version": "2026.04.r1.g815d31c",
+      "version": "2026.07.r0.g815d31c",
       "description": "PyInstaller Extractor.",
       "category": "blackarch-reversing",
       "website": "https://github.com/extremecoders-re/pyinstxtractor"
@@ -13461,7 +13566,7 @@
     },
     {
       "name": "python-flow.record",
-      "version": "3.21.r16.ge6b58fd",
+      "version": "3.21.r25.g8cdcff6",
       "description": "Recordization library.",
       "category": "blackarch-forensic",
       "website": "https://github.com/fox-it/flow.record"
@@ -13475,7 +13580,7 @@
     },
     {
       "name": "python-frida-tools",
-      "version": "14.10.4",
+      "version": "14.11.0",
       "description": "Frida CLI tools.",
       "category": "blackarch-mobile",
       "website": "https://pypi.org/project/frida-tools/#files"
@@ -13531,7 +13636,7 @@
     },
     {
       "name": "python-peid",
-      "version": "2.2.1",
+      "version": "2.4.0",
       "description": "Python implementation of the Packed Executable iDentifier (PEiD).",
       "category": "blackarch-binary",
       "website": ""
@@ -13545,7 +13650,7 @@
     },
     {
       "name": "python-ssh-mitm",
-      "version": "5.0.1",
+      "version": "6.0.1",
       "description": "SSH mitm server for security audits supporting public key authentication, session hijacking and file manipulation.",
       "category": "blackarch-exploitation",
       "website": "https://pypi.org/project/ssh-mitm/#files"
@@ -13601,7 +13706,7 @@
     },
     {
       "name": "python2-exrex",
-      "version": "151.c3882c7",
+      "version": "174.e43537b",
       "description": "Irregular methods on regular expressions.",
       "category": "blackarch-misc",
       "website": "https://github.com/asciimoo/exrex"
@@ -13720,7 +13825,7 @@
     },
     {
       "name": "qbdi",
-      "version": "v0.12.1.r10.gf317a31",
+      "version": "v0.12.1.r61.gf0f3574",
       "description": "A Dynamic Binary Instrumentation framework based on LLVM.",
       "category": "blackarch-binary",
       "website": "https://github.com/QBDI/QBDI"
@@ -13776,14 +13881,14 @@
     },
     {
       "name": "quickscope",
-      "version": "547.4f867a3",
+      "version": "555.180d44f",
       "description": "Statically analyze windows, linux, osx, executables and also APK files.",
       "category": "blackarch-binary",
       "website": "https://github.com/CYB3RMX/Qu1cksc0pe"
     },
     {
       "name": "rabid",
-      "version": "v0.3.0.r25.g9ad3f8d",
+      "version": "v0.3.0.r41.g7b20118",
       "description": "A CLI tool and library allowing to simply decode all kind of BigIP cookies.",
       "category": "blackarch-webapp",
       "website": "https://noraj.github.io/rabid/"
@@ -13797,7 +13902,7 @@
     },
     {
       "name": "radare2-keystone",
-      "version": "933.e3111fc",
+      "version": "1024.db50194",
       "description": "Keystone assembler plugins for radare2.",
       "category": "blackarch-reversing",
       "website": "https://github.com/radare/radare2-extras/tree/master/unicorn"
@@ -13881,7 +13986,7 @@
     },
     {
       "name": "rbac-lookup",
-      "version": "v0.10.3.r0.g46385c5",
+      "version": "v0.10.3.r8.geb5ad2a",
       "description": "A CLI that allows you to easily find Kubernetes roles and cluster roles bound to any user.",
       "category": "blackarch-scanner",
       "website": "https://github.com/FairwindsOps/rbac-lookup"
@@ -13965,7 +14070,7 @@
     },
     {
       "name": "recaf",
-      "version": "4.0.0.alpha.r22.g709b3f9",
+      "version": "4.0.0.alpha.r727.g90d1713",
       "description": "Modern Java bytecode editor.",
       "category": "blackarch-decompiler",
       "website": "https://github.com/Col-E/Recaf"
@@ -13993,7 +14098,7 @@
     },
     {
       "name": "recon-ng",
-      "version": "v5.1.2.r7.gc08acee",
+      "version": "v5.1.2.r8.g32b08fe",
       "description": "A full-featured Web Reconnaissance framework written in Python.",
       "category": "blackarch-recon",
       "website": "https://github.com/lanmaster53/recon-ng"
@@ -14035,7 +14140,7 @@
     },
     {
       "name": "recuperabit",
-      "version": "96.2d11260",
+      "version": "98.90930dc",
       "description": "A tool for forensic file system reconstruction.",
       "category": "blackarch-forensic",
       "website": "https://github.com/Lazza/RecuperaBit"
@@ -14119,7 +14224,7 @@
     },
     {
       "name": "reglookup",
-      "version": "1.0.1+svn296.2.r0.gcab83db",
+      "version": "1.0.1+svn296.3.r0.gbc96ca3",
       "description": "Command line utility for reading and querying Windows NT registries.",
       "category": "blackarch-forensic",
       "website": "https://projects.sentinelchicken.org/reglookup"
@@ -14192,7 +14297,7 @@
       "version": "1.1",
       "description": "Forensic tool to replay web-based attacks (and also general HTTP traffic) that were captured in a pcap file.",
       "category": "blackarch-forensic",
-      "website": "https://code.google.com/p/replayproxy/"
+      "website": "https://code.google.com/archive/p/replayproxy/"
     },
     {
       "name": "reptor",
@@ -14273,7 +14378,7 @@
     },
     {
       "name": "rfcat",
-      "version": "v2.0.1.r6.g9b95b81",
+      "version": "v3.0.0.r6.g0618051",
       "description": "Swiss-army knife of ISM band radio.",
       "category": "blackarch-radio",
       "website": "https://code.google.com/archive/p/rfcat/"
@@ -14287,7 +14392,7 @@
     },
     {
       "name": "rfidiot",
-      "version": "107.88f2ef9",
+      "version": "331.57c030b",
       "description": "An open source python library for exploring RFID devices.",
       "category": "blackarch-wireless",
       "website": "http://rfidiot.org/"
@@ -14312,6 +14417,13 @@
       "description": "Exploitation toolkit for RichFaces.",
       "category": "blackarch-exploitation",
       "website": "https://github.com/redtimmy/Richsploit"
+    },
+    {
+      "name": "rickshell",
+      "version": "3.4.1",
+      "description": "Modular Python C2 framework — generate, encode, catch, and interact with reverse shells.",
+      "category": "blackarch-exploitation",
+      "website": "https://github.com/Rickidevs/RickShell"
     },
     {
       "name": "ridenum",
@@ -14350,7 +14462,7 @@
     },
     {
       "name": "rita",
-      "version": "v5.1.2.r5.g1317d70",
+      "version": "v5.1.3.r0.gbf1a126",
       "description": "Real Intelligence Threat Analytics.",
       "category": "blackarch-recon",
       "website": "https://github.com/activecm/rita"
@@ -14378,28 +14490,28 @@
     },
     {
       "name": "roadlib",
-      "version": "505.081fcdc",
+      "version": "516.e847728",
       "description": "Azure AD and O365 exploration framework.",
       "category": "blackarch-windows",
       "website": "https://github.com/dirkjanm/ROADtools"
     },
     {
       "name": "roadoidc",
-      "version": "505.081fcdc",
+      "version": "516.e847728",
       "description": "Azure AD and O365 exploration framework.",
       "category": "blackarch-windows",
       "website": "https://github.com/dirkjanm/ROADtools"
     },
     {
       "name": "roadrecon",
-      "version": "505.081fcdc",
+      "version": "516.e847728",
       "description": "Azure AD and O365 exploration framework.",
       "category": "blackarch-windows",
       "website": "https://github.com/dirkjanm/ROADtools"
     },
     {
       "name": "roadtx",
-      "version": "505.081fcdc",
+      "version": "516.e847728",
       "description": "Azure AD and O365 exploration framework.",
       "category": "blackarch-windows",
       "website": "https://github.com/dirkjanm/ROADtools"
@@ -14525,7 +14637,7 @@
     },
     {
       "name": "rsactftool",
-      "version": "597.7c98848",
+      "version": "727.7b0dc13",
       "description": "RSA tool for ctf - retrieve private key from weak public key and/or uncipher data.",
       "category": "blackarch-crypto",
       "website": "https://github.com/Ganapati/RsaCtfTool"
@@ -14539,7 +14651,7 @@
     },
     {
       "name": "rsatool",
-      "version": "33.c7ef31d",
+      "version": "34.b34862a",
       "description": "Tool that can be used to calculate RSA and RSA-CRT parameters.",
       "category": "blackarch-crypto",
       "website": "https://github.com/ius/rsatool"
@@ -14574,21 +14686,21 @@
     },
     {
       "name": "rtl",
-      "version": "25.12+318.r4016.20260719.27e548ab",
+      "version": "25.12+499.r4197.20261209.58a94555",
       "description": "A generic software defined radio data receiver, mainly for the 433.92 MHz, 868 MHz (SRD), 315 MHz, 345 MHz, and 915 MHz ISM bands.",
       "category": "blackarch-radio",
       "website": "https://github.com/merbanan/rtl_433"
     },
     {
       "name": "rtl-wmbus",
-      "version": "1.1.0.r0.g34684e6",
+      "version": "1.2.0.r3.gd74d6da",
       "description": "Software defined receiver for wireless M-Bus with RTL-SDR.",
       "category": "blackarch-radio",
       "website": "https://github.com/xaelsouth/rtl-wmbus"
     },
     {
       "name": "rtl8814au-dkms-git",
-      "version": "5.8.5.1.r206.gb1866ce",
+      "version": "5.8.5.1.r207.g1840d7b",
       "description": "RTL8814AU and RTL8813AU chipset driver with firmware v5.8.5.1.",
       "category": "blackarch-wireless",
       "website": "https://github.com/morrownr/8814au"
@@ -14602,7 +14714,7 @@
     },
     {
       "name": "rtlizer",
-      "version": "35.5614163",
+      "version": "2.1.r1.g5614163",
       "description": "Simple spectrum analyzer.",
       "category": "blackarch-scanner",
       "website": "https://github.com/csete/rtlizer"
@@ -14671,8 +14783,15 @@
       "website": "https://github.com/robiot/rustcat"
     },
     {
+      "name": "rusthound",
+      "version": "1.1.69.r5.g467dc17",
+      "description": "Active Directory data collector for BloodHound written in Rust.",
+      "category": "blackarch-recon",
+      "website": "https://github.com/NH-RED-TEAM/RustHound"
+    },
+    {
       "name": "rusthound-ce",
-      "version": "v2.4.91.r0.gf97e7b4",
+      "version": "v2.5.53.r1.gc20df41",
       "description": "Active Directory data collector for BloodHound community edition (v5).",
       "category": "blackarch-recon",
       "website": "https://github.com/g0h4n/RustHound-CE"
@@ -14724,7 +14843,7 @@
       "version": "1.7",
       "description": "A disk data recovery tool to extract data from damaged media.",
       "category": "blackarch-forensic",
-      "website": "http://safecopy.sourceforge.net/"
+      "website": "https://sourceforge.net/projects/safecopy/files/safecopy/"
     },
     {
       "name": "sagan",
@@ -14819,14 +14938,14 @@
     },
     {
       "name": "sasm",
-      "version": "3.2.0",
+      "version": "3.16.0",
       "description": "A simple crossplatform IDE for NASM, MASM, GAS and FASM assembly languages.",
       "category": "blackarch-misc",
       "website": "https://github.com/Dman95/SASM"
     },
     {
       "name": "savvycan",
-      "version": "continuous.r0.g2f683fd",
+      "version": "continuous.r0.g7f8f605",
       "description": "QT-based CAN bus analysis tool.",
       "category": "blackarch-automobile",
       "website": "https://github.com/collin80/SavvyCAN"
@@ -14840,10 +14959,10 @@
     },
     {
       "name": "sb0x",
-      "version": "19.04f40fe",
+      "version": "2.0.1rc3.r2.gd863070",
       "description": "A simple and Lightweight framework for Penetration testing.",
       "category": "blackarch-scanner",
-      "website": "https://github.com/levi0x0/sb0x-project"
+      "website": "https://github.com/lostcitizen/sb0x-project"
     },
     {
       "name": "sbd",
@@ -14924,14 +15043,14 @@
     },
     {
       "name": "scavenger",
-      "version": "103.75907e8",
+      "version": "164.61d245c",
       "description": "Crawler (Bot) searching for credential leaks on different paste sites.",
       "category": "blackarch-recon",
       "website": "https://github.com/rndinfosecguy/Scavenger"
     },
     {
       "name": "sccmhunter",
-      "version": "v2.0.0.r50.g780bc71",
+      "version": "v2.0.0.r80.g1c59720",
       "description": "Identifying, profiling, and attacking SCCM related assets in an Active Directory domain.",
       "category": "blackarch-windows",
       "website": "https://github.com/garrettfoster13/sccmhunter"
@@ -15000,13 +15119,6 @@
       "website": "http://www.p1sec.com/"
     },
     {
-      "name": "scylla",
-      "version": "101.f6617d8",
-      "description": "Find Advanced Information on a Username, Website, Phone Number, etc.",
-      "category": "blackarch-recon",
-      "website": "https://github.com/josh0xA/Scylla"
-    },
-    {
       "name": "sdn-toolkit",
       "version": "1.21",
       "description": "Discover, Identify, and Manipulate SDN-Based Networks",
@@ -15015,21 +15127,21 @@
     },
     {
       "name": "sdnpwn",
-      "version": "85.0080574",
+      "version": "89.6f9fb65",
       "description": "An SDN penetration testing toolkit.",
       "category": "blackarch-scanner",
       "website": "https://github.com/smythtech/sdnpwn"
     },
     {
       "name": "sdrangel",
-      "version": "v7.27.1.r30.g50fee6f",
+      "version": "v8.2.0.r6.g73fdf03",
       "description": "Qt6/OpenGL SDR and signal analyzer frontend.",
       "category": "blackarch-radio",
       "website": "https://github.com/f4exb/sdrangel"
     },
     {
       "name": "sdrpp",
-      "version": "nightly.r345.g8c9f5ee",
+      "version": "nightly.r369.g349e059",
       "description": "The bloat-free SDR receiver.",
       "category": "blackarch-radio",
       "website": "https://www.sdrpp.org"
@@ -15078,7 +15190,7 @@
     },
     {
       "name": "seclists",
-      "version": "2026.1.r219.gf0e9596",
+      "version": "2026.2.r111.g91d7294",
       "description": "A collection of multiple types of lists used during security assessments.",
       "category": "blackarch-wordlist",
       "website": "https://github.com/danielmiessler/SecLists/"
@@ -15102,7 +15214,7 @@
       "version": "1.5",
       "description": "Web Apps Scanner and Much more utilities.",
       "category": "blackarch-webapp",
-      "website": "http://code.google.com/p/secscan-py/"
+      "website": "https://code.google.com/archive/p/secscan-py/"
     },
     {
       "name": "secure-delete",
@@ -15127,7 +15239,7 @@
     },
     {
       "name": "seeker",
-      "version": "381.7bf501a",
+      "version": "383.47298d9",
       "description": "Accurately Locate People using Social Engineering.",
       "category": "blackarch-social",
       "website": "https://github.com/thewhiteh4t/seeker"
@@ -15148,7 +15260,7 @@
     },
     {
       "name": "semgrep",
-      "version": "1.164.0",
+      "version": "1.186.0",
       "description": "Lightweight static analysis for many languages.",
       "category": "blackarch-code-audit",
       "website": "https://pypi.org/project/semgrep/"
@@ -15225,7 +15337,7 @@
     },
     {
       "name": "sfuzz",
-      "version": "200.e1b62bd",
+      "version": "201.9c01dab",
       "description": "A simple fuzzer.",
       "category": "blackarch-fuzzer",
       "website": "http://aconole.brad-x.com/programs/sfuzz.html"
@@ -15267,7 +15379,7 @@
     },
     {
       "name": "shadowfinder",
-      "version": "0.7.0.r0.gf12f8d6",
+      "version": "0.7.1.r1.g5a96f17",
       "description": "Find possible locations of shadows around the world.",
       "category": "blackarch-misc",
       "website": "https://github.com/bellingcat/ShadowFinder"
@@ -15277,7 +15389,7 @@
       "version": "1.5",
       "description": "A command line tool to detect shared passwords.",
       "category": "blackarch-recon",
-      "website": "https://github.com/philwantsfish/shard"
+      "website": "https://github.com/philwantsfish/shard/releases"
     },
     {
       "name": "shareenum",
@@ -15305,7 +15417,7 @@
       "version": "2.0.0",
       "description": ".NET runtime inspector.",
       "category": "blackarch-windows",
-      "website": "https://github.com/enkomio/shed"
+      "website": "https://github.com/enkomio/shed/releases"
     },
     {
       "name": "shellcode-compiler",
@@ -15477,14 +15589,14 @@
     },
     {
       "name": "shuffledns",
-      "version": "851.bc31821",
+      "version": "858.209d66a",
       "description": "A wrapper around massdns written in GO.",
       "category": "blackarch-webapp",
       "website": "https://github.com/projectdiscovery/shuffledns.git"
     },
     {
       "name": "shuji",
-      "version": "v0.8.0.r116.g99adc69",
+      "version": "0.8.0.r149.ged2f52e",
       "description": "Reverse engineering JavaScript and CSS sources from sourcemaps.",
       "category": "blackarch-decompiler",
       "website": "https://github.com/paazmaya/shuji"
@@ -15659,7 +15771,7 @@
     },
     {
       "name": "sippts",
-      "version": "v4.1.2.r8.gf0b3851",
+      "version": "v4.2.2.r0.gab75989",
       "description": "Set of tools to audit SIP based VoIP Systems.",
       "category": "blackarch-voip",
       "website": "https://github.com/Pepelux/sippts"
@@ -15701,7 +15813,7 @@
     },
     {
       "name": "sitadel",
-      "version": "123.e4d9ed4",
+      "version": "199.077c4e4",
       "description": "Web Application Security Scanner.",
       "category": "blackarch-webapp",
       "website": "https://github.com/shenril/Sitadel"
@@ -15715,7 +15827,7 @@
     },
     {
       "name": "sj",
-      "version": "2.7.0.r0.g90e9c78",
+      "version": "2.8.4.r0.ge1aea16",
       "description": "A tool for auditing endpoints defined in exposed (Swagger/OpenAPI) definition files.",
       "category": "blackarch-webapp",
       "website": "https://github.com/BishopFox/sj"
@@ -15791,6 +15903,13 @@
       "website": "https://github.com/RhinoSecurityLabs/SleuthQL"
     },
     {
+      "name": "slipit",
+      "version": "1.0.1",
+      "description": "Utility for creating archives with path traversal elements for ZipSlip attacks.",
+      "category": "blackarch-misc",
+      "website": "https://github.com/usdAG/slipit"
+    },
+    {
       "name": "slither",
       "version": "4851.f9710ded1",
       "description": "Solidity static analysis framework written in Python 3.",
@@ -15799,7 +15918,7 @@
     },
     {
       "name": "sliver",
-      "version": "v1.7.3.r190.gfa95573",
+      "version": "v1.7.9.r11.g536a8b6",
       "description": "Opensource C2 framework.",
       "category": "blackarch-backdoor",
       "website": "https://github.com/BishopFox/sliver"
@@ -15827,10 +15946,10 @@
     },
     {
       "name": "slurp-scanner",
-      "version": "93.2dea27e",
+      "version": "18.38f0cc7",
       "description": "Evaluate the security of S3 buckets.",
       "category": "blackarch-scanner",
-      "website": "https://github.com/0xbharath/slurp"
+      "website": "https://codeberg.org/invirtuate/slurp"
     },
     {
       "name": "smali-cfgs",
@@ -15876,7 +15995,7 @@
     },
     {
       "name": "smbclient-ng",
-      "version": "3.1.0.r2.g58fbd9e",
+      "version": "3.2.0.r0.gff5edbd",
       "description": "Interact with SMB shares.",
       "category": "blackarch-networking",
       "website": "https://github.com/p0dalirius/smbclient-ng"
@@ -16002,7 +16121,7 @@
     },
     {
       "name": "smuggler-py",
-      "version": "v2.0.0.r0.g48df0e7",
+      "version": "v2.0.0.r2.ge4b0dfa",
       "description": "Python tool used to test for HTTP Desync/Request Smuggling attacks.",
       "category": "blackarch-webapp",
       "website": "https://github.com/gwen001/pentest-tools/blob/master/smuggler.py"
@@ -16016,14 +16135,14 @@
     },
     {
       "name": "sn1per",
-      "version": "722.a5450bc",
+      "version": "724.0e1cbf4",
       "description": "Automated Pentest Recon Scanner.",
       "category": "blackarch-automation",
       "website": "https://github.com/1N3/Sn1per"
     },
     {
       "name": "snallygaster",
-      "version": "v0.0.15.r3.gce5efc4",
+      "version": "v0.0.15.r5.g1819e27",
       "description": "Tool to scan for secret files on HTTP servers.",
       "category": "blackarch-webapp",
       "website": "https://github.com/hannob/snallygaster"
@@ -16152,7 +16271,7 @@
       "version": "20130616",
       "description": "Steganography program for concealing messages in text files.",
       "category": "blackarch-crypto",
-      "website": "http://darkside.com.au/snow/index.html"
+      "website": "https://darkside.com.au/snow/index.html"
     },
     {
       "name": "snowman",
@@ -16275,7 +16394,7 @@
     },
     {
       "name": "sourcemapper",
-      "version": "39.442aed2",
+      "version": "40.f739bd5",
       "description": "Extract JavaScript source trees from Sourcemap files.",
       "category": "blackarch-webapp",
       "website": "https://github.com/denandz/sourcemapper"
@@ -16296,7 +16415,7 @@
     },
     {
       "name": "sparrow-wifi",
-      "version": "v2.0.r28.g63ae24f",
+      "version": "v2.0.r50.gd3ea46d",
       "description": "Next-Gen GUI-based WiFi and Bluetooth Analyzer.",
       "category": "blackarch-bluetooth",
       "website": "https://github.com/ghostop14/sparrow-wifi"
@@ -16429,7 +16548,7 @@
     },
     {
       "name": "spoofy",
-      "version": "v1.0.3.r0.g28db5fd",
+      "version": "v1.0.3.r10.g8e6982e",
       "description": "Check if a list of domains can be spoofed based on SPF and DMARC records.",
       "category": "blackarch-spoof",
       "website": "https://github.com/MattKeeley/Spoofy"
@@ -16681,7 +16800,7 @@
     },
     {
       "name": "sslscan2",
-      "version": "771.1f02241",
+      "version": "794.27a1663",
       "description": "Tests SSL/TLS enabled services to discover supported cipher suites.",
       "category": "blackarch-scanner",
       "website": "https://github.com/rbsec/sslscan"
@@ -16730,14 +16849,14 @@
     },
     {
       "name": "ssrfmap",
-      "version": "120.69103b2",
+      "version": "127.290e07d",
       "description": "Automatic SSRF fuzzer and exploitation tool.",
       "category": "blackarch-webapp",
       "website": "https://github.com/swisskyrepo/SSRFmap"
     },
     {
       "name": "sstimap",
-      "version": "v1.3.3.7.r0.gd4f0905",
+      "version": "v1.4.r0.g1c27fdb",
       "description": "Automatic SSTI detection tool with interactive interface.",
       "category": "blackarch-exploitation",
       "website": "https://github.com/vladko312/SSTImap"
@@ -16789,7 +16908,7 @@
       "version": "0.11",
       "description": "A high-performance word-generator based on per-position Markov-attack.",
       "category": "blackarch-automation",
-      "website": "http://hashcat.net/wiki/doku.php?id=statsprocessor"
+      "website": "https://hashcat.net/wiki/doku.php?id=statsprocessor"
     },
     {
       "name": "stegcracker",
@@ -16873,7 +16992,7 @@
       "version": "0.0.4",
       "description": "An advanced utility to test the quality of WWW session identifiers and other tokens that are meant to be unpredictable.",
       "category": "blackarch-misc",
-      "website": "http://lcamtuf.coredump.cx/"
+      "website": "https://lcamtuf.coredump.cx/"
     },
     {
       "name": "stoq",
@@ -16933,7 +17052,7 @@
     },
     {
       "name": "stunner",
-      "version": "v0.5.8.r169.g76645a9",
+      "version": "v0.5.8.r199.g4097379",
       "description": "Test and exploit STUN, TURN and TURN over TCP servers.",
       "category": "blackarch-networking",
       "website": "https://github.com/firefart/stunner"
@@ -16961,7 +17080,7 @@
     },
     {
       "name": "subfinder",
-      "version": "v2.14.0.r16.gd0ea1029",
+      "version": "v2.14.0.r177.gf0f5dc83",
       "description": "Modular subdomain discovery tool that can discover massive amounts of valid subdomains for any target.",
       "category": "blackarch-recon",
       "website": "https://github.com/projectdiscovery/subfinder"
@@ -17031,7 +17150,7 @@
     },
     {
       "name": "suid3num",
-      "version": "63.881b488",
+      "version": "71.34296a7",
       "description": "Python script which utilizes python's built-in modules to enumerate SUID binaries.",
       "category": "blackarch-exploitation",
       "website": "https://github.com/Anon-Exploiter/SUID3NUM"
@@ -17059,7 +17178,7 @@
     },
     {
       "name": "suricata-verify",
-      "version": "suricata.7.0.17.r53.gfd3abc0",
+      "version": "suricata.8.0.8.r263.g4c9632f",
       "description": "Suricata Verification Tests - Testing Suricata Output.",
       "category": "blackarch-misc",
       "website": "https://github.com/OISF/suricata-verify"
@@ -17097,7 +17216,7 @@
       "version": "0.9.1",
       "description": "First tool for testing security in Flash movies. A runtime analyzer for SWF external movies. It helps to find flaws in Flash.",
       "category": "blackarch-reversing",
-      "website": "http://code.google.com/p/swfintruder/"
+      "website": "https://code.google.com/archive/p/swfintruder/"
     },
     {
       "name": "syborg",
@@ -17137,9 +17256,9 @@
     {
       "name": "synscan",
       "version": "5.02",
-      "description": "fast asynchronous half-open TCP portscanner",
+      "description": "Fast asynchronous half-open TCP portscanner.",
       "category": "blackarch-scanner",
-      "website": "http://www.digit-labs.org/files/tools/synscan/"
+      "website": "https://www.digit-labs.org/files/tools/synscan/"
     },
     {
       "name": "syringe",
@@ -17171,14 +17290,14 @@
     },
     {
       "name": "tachyon-scanner",
-      "version": "3.5.6.r2.g6029e1c",
+      "version": "3.5.6.r4.gba0fe61",
       "description": "Fast Multi-Threaded Web Discovery Tool.",
       "category": "blackarch-scanner",
       "website": "https://github.com/delvelabs/tachyon"
     },
     {
       "name": "tactical-exploitation",
-      "version": "100.7e95146",
+      "version": "102.2789e9f",
       "description": "Modern tactical exploitation toolkit.",
       "category": "blackarch-scanner",
       "website": "https://github.com/0xdea/tactical-exploitation"
@@ -17213,7 +17332,7 @@
     },
     {
       "name": "targetedkerberoast",
-      "version": "27.ebed079",
+      "version": "30.5857fb4",
       "description": "Kerberoast with ACL abuse capabilities.",
       "category": "blackarch-windows",
       "website": "https://github.com/ShutdownRepo/targetedkerberoast"
@@ -17238,6 +17357,13 @@
       "description": "Reveal encrypted files stored on a filesystem.",
       "category": "blackarch-forensic",
       "website": "https://github.com/antagon/TCHunt-ng"
+    },
+    {
+      "name": "tcpcat",
+      "version": "v1.14.0.r2.gc9d7a63",
+      "description": "Network scanner that shows what your servers expose, with an offline AI that explains each open port.",
+      "category": "blackarch-scanner",
+      "website": "https://github.com/NycolazSec/tcpcat"
     },
     {
       "name": "tcpcontrol-fuzzer",
@@ -17437,7 +17563,7 @@
     },
     {
       "name": "theharvester",
-      "version": "4.11.1.r60.ge83b4a8",
+      "version": "4.11.1.r76.g760b386",
       "description": "E-mails, subdomains and names Harvester - OSINT",
       "category": "blackarch-recon",
       "website": "https://github.com/laramies/theHarvester"
@@ -17451,7 +17577,7 @@
     },
     {
       "name": "thezoo",
-      "version": "230.a474575",
+      "version": "238.48515e4",
       "description": "A project created to make the possibility of malware analysis open and available to the public.",
       "category": "blackarch-malware",
       "website": "https://github.com/ytisf/theZoo"
@@ -17462,6 +17588,13 @@
       "description": "Electron Threat Modelling and diagramming tool.",
       "category": "blackarch-threat-model",
       "website": "https://owasp.org/www-project-threat-dragon/"
+    },
+    {
+      "name": "threat-finder",
+      "version": "0.5.0.r0.g4a5d8d3",
+      "description": "Runtime vulnerability scanner that finds CVEs in running services and ranks them by network exposure.",
+      "category": "blackarch-scanner",
+      "website": "https://github.com/offseq/threat-finder"
     },
     {
       "name": "threatspec",
@@ -17479,7 +17612,7 @@
     },
     {
       "name": "tidos-framework",
-      "version": "v2.0.beta2.r22.g4098187",
+      "version": "v3.0.r0.gccef7b6",
       "description": "Offensive Web Application Penetration Testing Framework.",
       "category": "blackarch-webapp",
       "website": "https://github.com/0xInfection/TIDoS-Framework"
@@ -17503,7 +17636,7 @@
       "version": "0.4",
       "description": "This program generates a *.wav file to \"send\" an own time signal to DCF77 compatible devices.",
       "category": "blackarch-wireless",
-      "website": "http://bastianborn.de/radio-clock-hack/"
+      "website": "https://bastianborn.de/radio-clock-hack/"
     },
     {
       "name": "timeverter",
@@ -17535,14 +17668,14 @@
     },
     {
       "name": "titus",
-      "version": "v1.2.7.r0.g20bb4d6",
+      "version": "v1.3.1.r2.g73b41d8",
       "description": "High-performance secrets scanner based on NoseyParker.",
       "category": "blackarch-scanner",
       "website": "https://github.com/praetorian-inc/titus"
     },
     {
       "name": "tls-attacker",
-      "version": "9146.19d0f885e",
+      "version": "9246.931058ef3",
       "description": "A Java-based framework for analyzing TLS libraries.",
       "category": "blackarch-crypto",
       "website": "https://github.com/RUB-NDS/TLS-Attacker"
@@ -17556,7 +17689,7 @@
     },
     {
       "name": "tls-map",
-      "version": "v3.2.0.r29.g7796ac6",
+      "version": "v3.4.0.r14.g87ed58c",
       "description": "CLI & library for TLS cipher suites manipulation.",
       "category": "blackarch-crypto",
       "website": "https://noraj.github.io/tls-map/"
@@ -17577,14 +17710,14 @@
     },
     {
       "name": "tlsfuzzer",
-      "version": "1961.5eebc44",
+      "version": "1966.51aad6e",
       "description": "SSL and TLS protocol test suite and fuzzer.",
       "category": "blackarch-crypto",
       "website": "https://github.com/tomato42/tlsfuzzer"
     },
     {
       "name": "tlshelpers",
-      "version": "40.a8de547",
+      "version": "43.2b0ce92",
       "description": "A collection of shell scripts that help handling X.509 certificate and TLS issues.",
       "category": "blackarch-crypto",
       "website": "https://github.com/hannob/tlshelpers"
@@ -17605,7 +17738,7 @@
     },
     {
       "name": "tlsx",
-      "version": "v1.2.2.r2.gd13b67f",
+      "version": "v1.5.2.r9.g7ecaded",
       "description": "TLS grabber focused on TLS based data collection.",
       "category": "blackarch-scanner",
       "website": "https://github.com/projectdiscovery/tlsx"
@@ -17654,10 +17787,10 @@
     },
     {
       "name": "tor-browser",
-      "version": "15.0.18",
+      "version": "16.0.4",
       "description": "Tor Browser Bundle: anonymous browsing using Firefox and Tor.",
       "category": "blackarch-defensive",
-      "website": "https://www.torproject.org/projects/torbrowser.html"
+      "website": "https://download.torproject.org/tor-browser-for-desktop/"
     },
     {
       "name": "tor-router",
@@ -17759,7 +17892,7 @@
     },
     {
       "name": "triton",
-      "version": "4382.bc84cf74",
+      "version": "4457.c1e57f01",
       "description": "A Dynamic Binary Analysis (DBA) framework.",
       "category": "blackarch-binary",
       "website": "https://github.com/JonathanSalwan/Triton"
@@ -17794,7 +17927,7 @@
     },
     {
       "name": "trufflehog",
-      "version": "v3.95.9.r10.g870880131",
+      "version": "v3.100.1.r48.g0818c00ed",
       "description": "Searches through git repositories for high entropy strings, digging deep into commit history.",
       "category": "blackarch-code-audit",
       "website": "https://github.com/dxa4481/truffleHog"
@@ -17892,7 +18025,7 @@
     },
     {
       "name": "uacme",
-      "version": "311.e79481f",
+      "version": "319.3f1885c",
       "description": "Defeating Windows User Account Control.",
       "category": "blackarch-windows",
       "website": "https://github.com/hfiref0x/UACME"
@@ -17900,9 +18033,9 @@
     {
       "name": "uatester",
       "version": "1.06",
-      "description": "User Agent String Tester",
+      "description": "User Agent String Tester.",
       "category": "blackarch-misc",
-      "website": "http://code.google.com/p/ua-tester/"
+      "website": "https://code.google.com/archive/p/ua-tester/"
     },
     {
       "name": "uberfile",
@@ -17913,7 +18046,7 @@
     },
     {
       "name": "ubertooth",
-      "version": "2020.12.R1.r35.gc9dfdbd",
+      "version": "2020.12.R1.r36.gd6d7cc6",
       "description": "A 2.4 GHz wireless development board suitable for Bluetooth experimentation. Open source hardware and software. Tools only.",
       "category": "blackarch-bluetooth",
       "website": "https://github.com/greatscottgadgets/ubertooth"
@@ -17930,7 +18063,7 @@
       "version": "0.3",
       "description": "Tool, which automates some of the tasks you might need on a (wireless) penetration test or while you are on the go.",
       "category": "blackarch-wireless",
-      "website": "https://code.google.com/p/ubitack/"
+      "website": "https://code.google.com/archive/p/ubitack/"
     },
     {
       "name": "udis86",
@@ -17965,7 +18098,7 @@
       "version": "19",
       "description": "Tunnels TCP over UDP packets.",
       "category": "blackarch-networking",
-      "website": "http://code.google.com/p/udptunnel/"
+      "website": "https://code.google.com/archive/p/udptunnel/"
     },
     {
       "name": "udsim",
@@ -17976,7 +18109,7 @@
     },
     {
       "name": "uefi-firmware-parser",
-      "version": "214.86d2834",
+      "version": "215.c4b8c64",
       "description": "Parse BIOS/Intel ME/UEFI firmware related structures: Volumes, FileSystems, Files, etc.",
       "category": "blackarch-firmware",
       "website": "https://github.com/theopolis/uefi-firmware-parser"
@@ -18032,7 +18165,7 @@
     },
     {
       "name": "unblob",
-      "version": "26.6.4.r99.g897fed6",
+      "version": "26.11.26.r27.g36752c5",
       "description": "Extract files from any kind of container formats.",
       "category": "blackarch-forensic",
       "website": "https://github.com/onekey-sec/unblob"
@@ -18074,7 +18207,7 @@
     },
     {
       "name": "unicorn-powershell",
-      "version": "217.172027b",
+      "version": "221.c1d914d",
       "description": "A simple tool for using a PowerShell downgrade attack and inject shellcode straight into memory.",
       "category": "blackarch-backdoor",
       "website": "https://github.com/trustedsec/unicorn"
@@ -18182,7 +18315,7 @@
       "version": "02c",
       "description": "A python tool to extract URL addresses from different HOT sources and/or detect SPAM and malicious code",
       "category": "blackarch-webapp",
-      "website": "https://code.google.com/p/urldigger/"
+      "website": "https://code.google.com/archive/p/urldigger/"
     },
     {
       "name": "urlextractor",
@@ -18200,7 +18333,7 @@
     },
     {
       "name": "urx",
-      "version": "0.10.0.r35.gace8d5c",
+      "version": "0.11.0.r252.g49ddfcc",
       "description": "Extracts URLs from OSINT Archives for Security Insights.",
       "category": "blackarch-webapp",
       "website": "https://github.com/hahwul/urx"
@@ -18221,7 +18354,7 @@
     },
     {
       "name": "user-scanner",
-      "version": "1.4.1",
+      "version": "1.5.2",
       "description": "OSINT tool that analyzes username and email presence across multiple platforms, intended for security research, investigations, legitimate analysis.",
       "category": "blackarch-social",
       "website": "https://github.com/kaifcodec/user-scanner"
@@ -18354,7 +18487,7 @@
     },
     {
       "name": "vbsmin",
-      "version": "v1.2.0.r27.gb641197",
+      "version": "v1.2.0.r40.g803c47c",
       "description": "VBScript minifier.",
       "category": "blackarch-packer",
       "website": "https://noraj.github.io/vbsmin/"
@@ -18365,13 +18498,6 @@
       "description": "A plugin-based tool to scan public version control systems for sensitive information.",
       "category": "blackarch-scanner",
       "website": "https://github.com/melvinsh/vcsmap"
-    },
-    {
-      "name": "vega",
-      "version": "1.0",
-      "description": "An open source platform to test the security of web applications.",
-      "category": "blackarch-webapp",
-      "website": "https://github.com/subgraph/Vega/wiki"
     },
     {
       "name": "veil",
@@ -18418,9 +18544,9 @@
     {
       "name": "videosnarf",
       "version": "0.63",
-      "description": "A new security assessment tool for pcap analysis",
+      "description": "A new security assessment tool for pcap analysis.",
       "category": "blackarch-scanner",
-      "website": "http://ucsniff.sourceforge.net/videosnarf.html"
+      "website": "https://ucsniff.sourceforge.net/videosnarf.html"
     },
     {
       "name": "villain",
@@ -18480,7 +18606,7 @@
     },
     {
       "name": "vivisect",
-      "version": "v1.3.2.r4.gaae5debc",
+      "version": "v1.3.2.r10.g66c93f0c",
       "description": "A Python based static analysis and reverse engineering framework.",
       "category": "blackarch-debugger",
       "website": "https://github.com/vivisect/vivisect"
@@ -18620,7 +18746,7 @@
     },
     {
       "name": "vt-cli",
-      "version": "0.13.0",
+      "version": "1.3.1",
       "description": "VirusTotal Command Line Interface.",
       "category": "blackarch-malware",
       "website": "https://github.com/VirusTotal/vt-cli"
@@ -18654,6 +18780,13 @@
       "website": "https://github.com/future-architect/vuls"
     },
     {
+      "name": "vulture-black",
+      "version": "147.8b7a1ce",
+      "description": "Modular intelligence, research, engineering, and automation platform combining RF analysis, signal processing, AI/ML, scientific computing, and more.",
+      "category": "blackarch-radio",
+      "website": "https://github.com/black/VULTURE"
+    },
+    {
       "name": "w13scan",
       "version": "430.432b835",
       "description": "Passive Security Scanner.",
@@ -18669,7 +18802,7 @@
     },
     {
       "name": "wafninja",
-      "version": "25.379cd98",
+      "version": "26.ce6ea60",
       "description": "A tool which contains two functions to attack Web Application Firewalls.",
       "category": "blackarch-webapp",
       "website": "https://github.com/khalilbijjou/WAFNinja"
@@ -18711,7 +18844,7 @@
     },
     {
       "name": "wapiti",
-      "version": "3.3.0.r36.g1697bcb",
+      "version": "3.3.7.r5.gc4f0ac3",
       "description": "A vulnerability scanner for web applications.",
       "category": "blackarch-webapp",
       "website": "https://github.com/wapiti-scanner/wapiti"
@@ -18746,14 +18879,14 @@
     },
     {
       "name": "wayparam",
-      "version": "0.3.0",
+      "version": "1.0.0",
       "description": "Fetch and normalize parameterized URLs from the Wayback CDX API.",
       "category": "blackarch-webapp",
       "website": "https://github.com/aleff-github/wayparam"
     },
     {
       "name": "wcc",
-      "version": "v0.0.11.r34.gdced7e9",
+      "version": "v0.0.14.r58.g1c63749",
       "description": "The Witchcraft Compiler Collection.",
       "category": "blackarch-binary",
       "website": "https://github.com/endrazine/wcc"
@@ -18802,7 +18935,7 @@
     },
     {
       "name": "webanalyze",
-      "version": "123.ad06133",
+      "version": "131.1c20ce2",
       "description": "Port of Wappalyzer (uncovers technologies used on websites) in go to automate scanning.",
       "category": "blackarch-webapp",
       "website": "https://github.com/rverton/webanalyze"
@@ -18903,11 +19036,11 @@
       "version": "5",
       "description": "A tool designed for brute forcing Web Applications.",
       "category": "blackarch-webapp",
-      "website": "https://code.google.com/p/webslayer/"
+      "website": "https://code.google.com/archive/p/webslayer/"
     },
     {
       "name": "websockify",
-      "version": "997.3dd228b",
+      "version": "998.1e284ea",
       "description": "WebSocket to TCP proxy/bridge.",
       "category": "blackarch-networking",
       "website": "http://github.com/kanaka/websockify"
@@ -18971,13 +19104,13 @@
     {
       "name": "wepbuster",
       "version": "1.0_beta_0.7",
-      "description": "script for automating aircrack-ng",
+      "description": "Script for automating aircrack-ng.",
       "category": "blackarch-wireless",
-      "website": "http://code.google.com/p/wepbuster/"
+      "website": "https://code.google.com/archive/p/wepbuster/"
     },
     {
       "name": "wesng",
-      "version": "475.9643c10",
+      "version": "502.c74730c",
       "description": "Windows Exploit Suggester - Next Generation.",
       "category": "blackarch-exploitation",
       "website": "https://github.com/bitsadmin/wesng"
@@ -18991,7 +19124,7 @@
     },
     {
       "name": "whapa",
-      "version": "389.8e5beae",
+      "version": "394.c17ca34",
       "description": "WhatsApp Parser Tool.",
       "category": "blackarch-misc",
       "website": "https://github.com/B16f00t/whapa"
@@ -19012,7 +19145,7 @@
     },
     {
       "name": "whatsmyname",
-      "version": "2858.7c44595",
+      "version": "2936.abcb19d",
       "description": "Tool to perform user and username enumeration on various websites.",
       "category": "blackarch-social",
       "website": "https://github.com/WebBreacher/WhatsMyName"
@@ -19235,13 +19368,6 @@
       "website": "https://github.com/S3cur3Th1sSh1t/WinPwn"
     },
     {
-      "name": "winregfs",
-      "version": "161.209a5d6",
-      "description": "Windows Registry FUSE filesystem.",
-      "category": "blackarch-misc",
-      "website": "https://github.com/jbruchon/winregfs"
-    },
-    {
       "name": "winrelay",
       "version": "2.0",
       "description": "A TCP/UDP forwarder/redirector that works with both IPv4 and IPv6.",
@@ -19274,7 +19400,7 @@
       "version": "1.3",
       "description": "Re-writes 802.11 captures into standard Ethernet frames.",
       "category": "blackarch-wireless",
-      "website": "http://www.willhackforsushi.com/?page_id=79"
+      "website": "https://www.willhackforsushi.com/resources/wlan2eth/"
     },
     {
       "name": "wmat",
@@ -19316,7 +19442,7 @@
       "version": "2.0",
       "description": "A suite of tools for the Wake on LAN feature of network attached computers.",
       "category": "blackarch-misc",
-      "website": "http://code.google.com/p/wol-e/"
+      "website": "https://code.google.com/archive/p/wol-e/"
     },
     {
       "name": "wolpertinger",
@@ -19481,7 +19607,7 @@
     },
     {
       "name": "wssip",
-      "version": "75.56d0d2c",
+      "version": "1.1.0.r14.g56d0d2c",
       "description": "Application for capturing, modifying and sending custom WebSocket data from client to server and vice versa.",
       "category": "blackarch-webapp",
       "website": "https://github.com/nccgroup/wssip"
@@ -19502,7 +19628,7 @@
     },
     {
       "name": "wuzz",
-      "version": "v0.5.0.r18.g06eb2a2",
+      "version": "v0.5.0.r24.g82195c6",
       "description": "Interactive cli tool for HTTP inspection.",
       "category": "blackarch-webapp",
       "website": "https://github.com/asciimoo/wuzz"
@@ -19631,7 +19757,7 @@
       "version": "0.3",
       "description": "An active OS fingerprinting tool.",
       "category": "blackarch-fingerprint",
-      "website": "http://sourceforge.net/apps/mediawiki/xprobe/index.php?title=Main_Page"
+      "website": "https://sourceforge.net/apps/mediawiki/xprobe/index.php?title=Main_Page"
     },
     {
       "name": "xray",
@@ -19691,7 +19817,7 @@
     },
     {
       "name": "xsser",
-      "version": "1.8",
+      "version": "1.9",
       "description": "A penetration testing tool for detecting and exploiting XSS vulnerabilites.",
       "category": "blackarch-webapp",
       "website": "https://xsser.03c8.net/"
@@ -19761,7 +19887,7 @@
     },
     {
       "name": "xxeinjector",
-      "version": "56.150067a",
+      "version": "61.8409e31",
       "description": "Tool for automatic exploitation of XXE vulnerability using direct and different out of band methods.",
       "category": "blackarch-exploitation",
       "website": "https://github.com/enjoiz/XXEinjector"
@@ -19820,7 +19946,7 @@
       "version": "2.1",
       "description": "Multi-Language Static Analysis Toolset.",
       "category": "blackarch-code-audit",
-      "website": "http://www.scovetta.com/yasca.html"
+      "website": "https://sourceforge.net/projects/yasca/files/Yasca%202.x/"
     },
     {
       "name": "yasuo",
@@ -19845,7 +19971,7 @@
     },
     {
       "name": "yay",
-      "version": "13.0.1",
+      "version": "13.1.0",
       "description": "Yet another yogurt. Pacman wrapper and AUR helper written in go.",
       "category": "blackarch-misc",
       "website": "https://github.com/Jguer/yay"
@@ -19866,7 +19992,7 @@
     },
     {
       "name": "yeti",
-      "version": "3475.ad89b3ae",
+      "version": "3592.075339f3",
       "description": "A platform meant to organize observables, indicators of compromise, TTPs, and knowledge on threats in a single, unified repository.",
       "category": "blackarch-defensive",
       "website": "https://github.com/yeti-platform/yeti"
@@ -19894,7 +20020,7 @@
     },
     {
       "name": "zarn",
-      "version": "0.0.9.r134.gb808e66",
+      "version": "0.0.9.r149.gb7cc92d",
       "description": "A lightweight static security analysis tool for modern Perl Apps.",
       "category": "blackarch-code-audit",
       "website": "https://github.com/htrgouvea/zarn"
@@ -19908,21 +20034,21 @@
     },
     {
       "name": "zdns",
-      "version": "v2.1.1.r7.g5edb8b9",
+      "version": "v2.1.1.r8.g81eff11",
       "description": "Fast CLI DNS Lookup Tool.",
       "category": "blackarch-networking",
       "website": "https://github.com/zmap/zdns"
     },
     {
       "name": "zeek",
-      "version": "v9.0.0.dev.r680.gf74e1d9",
+      "version": "v9.1.0.dev.r465.g1638b40",
       "description": "A powerful network analysis framework that is much different from the typical IDS you may know.",
       "category": "blackarch-networking",
       "website": "https://github.com/zeek/zeek"
     },
     {
       "name": "zeek-aux",
-      "version": "789.e1cc034",
+      "version": "800.5fc29c8",
       "description": "Handy auxiliary programs related to the use of the Zeek Network Security Monitor.",
       "category": "blackarch-networking",
       "website": "https://github.com/zeek/zeek-aux"
@@ -19971,7 +20097,7 @@
     },
     {
       "name": "zgrab2",
-      "version": "v1.0.0.r70.ge8fbc9e",
+      "version": "v1.0.0.r93.g835aa53",
       "description": "Fast Application Layer Scanner.",
       "category": "blackarch-fingerprint",
       "website": "https://github.com/zmap/zgrab2"
@@ -20005,6 +20131,13 @@
       "website": "https://github.com/cyrus-and/zizzania"
     },
     {
+      "name": "zond",
+      "version": "0.19.0.r11.gc57ba92",
+      "description": "Network scanner that finds hosts, ports and services and matches them against distribution security data.",
+      "category": "blackarch-scanner",
+      "website": "https://github.com/zond-rs/zond"
+    },
+    {
       "name": "zsteg",
       "version": "v0.2.14.r0.gb75b578",
       "description": "Detect stegano-hidden data in PNG and BMP.",
@@ -20031,6 +20164,134 @@
       "description": "Demonstrates how default wireless settings are derived on some models of ZyXEL routers.",
       "category": "blackarch-wireless",
       "website": "http://packetstormsecurity.com/files/119156/Zykeys-Wireless-Tool.html"
+    }
+  ],
+  "retirement_history": [
+    {
+      "source": "blackarch",
+      "name": "cuckoo",
+      "tool": {
+        "name": "cuckoo",
+        "version": "2.0.7",
+        "description": "Automated malware analysis system.",
+        "category": "blackarch-malware",
+        "website": "http://cuckoosandbox.org/"
+      },
+      "last_seen_at": "2026-07-28T11:05:33+00:00",
+      "retired_at": "2026-12-19T18:20:48+00:00",
+      "returned_at": null
+    },
+    {
+      "source": "blackarch",
+      "name": "darkscrape",
+      "tool": {
+        "name": "darkscrape",
+        "version": "68.2ca0e37",
+        "description": "OSINT Tool For Scraping Dark Websites.",
+        "category": "blackarch-webapp",
+        "website": "https://github.com/itsmehacker/DarkScrape"
+      },
+      "last_seen_at": "2026-07-28T11:05:33+00:00",
+      "retired_at": "2026-12-19T18:20:48+00:00",
+      "returned_at": null
+    },
+    {
+      "source": "blackarch",
+      "name": "dnsa",
+      "tool": {
+        "name": "dnsa",
+        "version": "0.6",
+        "description": "A dns security swiss army knife.",
+        "category": "blackarch-scanner",
+        "website": "http://packetfactory.openwall.net/projects/dnsa/index.html"
+      },
+      "last_seen_at": "2026-07-28T11:05:33+00:00",
+      "retired_at": "2026-12-19T18:20:48+00:00",
+      "returned_at": null
+    },
+    {
+      "source": "blackarch",
+      "name": "malwasm",
+      "tool": {
+        "name": "malwasm",
+        "version": "0.2",
+        "description": "Offline debugger for malware's reverse engineering.",
+        "category": "blackarch-reversing",
+        "website": "https://github.com/malwarelu/malwasm"
+      },
+      "last_seen_at": "2026-07-28T11:05:33+00:00",
+      "retired_at": "2026-12-19T18:20:48+00:00",
+      "returned_at": null
+    },
+    {
+      "source": "blackarch",
+      "name": "openscap",
+      "tool": {
+        "name": "openscap",
+        "version": "1.4.4.r95.geeab292e8",
+        "description": "Open Source Security Compliance Solution.",
+        "category": "blackarch-automation",
+        "website": "https://www.open-scap.org/"
+      },
+      "last_seen_at": "2026-07-28T11:05:33+00:00",
+      "retired_at": "2026-12-19T18:20:48+00:00",
+      "returned_at": null
+    },
+    {
+      "source": "blackarch",
+      "name": "pulsar",
+      "tool": {
+        "name": "pulsar",
+        "version": "55.3c61178",
+        "description": "Protocol Learning and Stateful Fuzzing.",
+        "category": "blackarch-fuzzer",
+        "website": "https://github.com/hgascon/pulsar"
+      },
+      "last_seen_at": "2026-07-28T11:05:33+00:00",
+      "retired_at": "2026-12-19T18:20:48+00:00",
+      "returned_at": null
+    },
+    {
+      "source": "blackarch",
+      "name": "scylla",
+      "tool": {
+        "name": "scylla",
+        "version": "101.f6617d8",
+        "description": "Find Advanced Information on a Username, Website, Phone Number, etc.",
+        "category": "blackarch-recon",
+        "website": "https://github.com/josh0xA/Scylla"
+      },
+      "last_seen_at": "2026-07-28T11:05:33+00:00",
+      "retired_at": "2026-12-19T18:20:48+00:00",
+      "returned_at": null
+    },
+    {
+      "source": "blackarch",
+      "name": "vega",
+      "tool": {
+        "name": "vega",
+        "version": "1.0",
+        "description": "An open source platform to test the security of web applications.",
+        "category": "blackarch-webapp",
+        "website": "https://github.com/subgraph/Vega/wiki"
+      },
+      "last_seen_at": "2026-07-28T11:05:33+00:00",
+      "retired_at": "2026-12-19T18:20:48+00:00",
+      "returned_at": null
+    },
+    {
+      "source": "blackarch",
+      "name": "winregfs",
+      "tool": {
+        "name": "winregfs",
+        "version": "161.209a5d6",
+        "description": "Windows Registry FUSE filesystem.",
+        "category": "blackarch-misc",
+        "website": "https://github.com/jbruchon/winregfs"
+      },
+      "last_seen_at": "2026-07-28T11:05:33+00:00",
+      "retired_at": "2026-12-19T18:20:48+00:00",
+      "returned_at": null
     }
   ]
 }

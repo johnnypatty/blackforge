@@ -6,6 +6,7 @@ from types import SimpleNamespace
 import pytest
 
 from blackforge import cli, tui
+from blackforge.commands import tui as tui_commands
 from blackforge.install_center import (
     InstallCandidate,
     InstallCenterResult,
@@ -249,13 +250,13 @@ def test_cli_tui_routes_to_the_goal_complete_install_center(monkeypatch):
 
     monkeypatch.setattr(cli, "PacmanBackend", Backend)
     monkeypatch.setattr(
-        cli,
+        tui_commands,
         "_build_install_center_controller",
         lambda _catalog, _backend: controller,
         raising=False,
     )
     monkeypatch.setattr(
-        cli,
+        tui_commands,
         "run_install_center",
         lambda value: launched.append(value) or value.state,
         raising=False,

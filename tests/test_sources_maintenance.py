@@ -289,6 +289,8 @@ def test_checked_at_legacy_omission_is_distinct_from_null_and_missing_record() -
 
     assert snapshot.for_tool("legacy").checked_at == date(2026, 9, 5)
     assert snapshot.for_tool("legacy").to_dict()["freshness"] == "fresh"
+    later = snapshot.reclassified(stale_years=3, as_of=date(2026, 10, 6))
+    assert later.for_tool("legacy").to_dict()["freshness"] == "expired"
     assert snapshot.for_tool("reconciled").checked_at is None
     assert snapshot.for_tool("reconciled").to_dict()["freshness"] == "unknown"
     assert snapshot.for_tool("absent").checked_at is None

@@ -63,6 +63,23 @@ def _github_result(owner: str, name: str, pushed_at: str) -> dict[str, object]:
     }
 
 
+@pytest.mark.parametrize("successful,code", [(True, 0), (False, 1)])
+def test_reviewed_partial_refresh_requires_success(tmp_path, monkeypatch, successful, code):
+    catalog, output = tmp_path / "input.json", tmp_path / "output.json"
+    _write_catalog(catalog, [_tool(n, f"https://github.com/example/{n}") for n in ("a", "b")])
+    found = _github_result("example", "a", "2026-01-01T00:00:00Z")
+    monkeypatch.setattr(update_maintenance, "query_batch", lambda *a, **k: {
+        ("example", "a"): found if successful else None, ("example", "b"): None,
+    })
+    assert update_maintenance.main([
+        "--catalog", str(catalog), "--output", str(output), "--allow-partial"
+    ]) == code
+    records = json.loads(output.read_text())["records"]
+    assert records["b"]["checked_at"] is None
+    assert records["b"]["observation_error"]
+    assert bool(records["a"]["checked_at"]) == successful
+
+
 def test_query_batch_bounds_retries_timeout_and_redacts_errors(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

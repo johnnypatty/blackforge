@@ -3,7 +3,7 @@ name: Reviewed catalog and maintenance refresh
 on:
   workflow_dispatch:
   schedule:
-    - cron: "17 5 * * 1"
+    - cron: "17 5 * * *"
 
 permissions:
   contents: read

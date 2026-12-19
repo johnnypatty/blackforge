@@ -26,7 +26,7 @@ def _count(summary: object, key: str) -> int:
     return value
 
 
-def check_coverage_report(report: object) -> dict[str, tuple[float, float]]:
+def check_coverage_report(report: object, *, app: bool = False) -> dict[str, tuple[float, float]]:
     if not isinstance(report, dict):
         raise CoverageCheckError("Coverage report must be a JSON object")
     meta = report.get("meta")
@@ -37,7 +37,8 @@ def check_coverage_report(report: object) -> dict[str, tuple[float, float]]:
         raise CoverageCheckError("Coverage report has no files map")
     normalized = {str(path).replace("\\", "/"): value for path, value in files.items()}
     result: dict[str, tuple[float, float]] = {}
-    for module in MODULES:
+    modules = MODULES + (("app_state.py", "app_generations.py") if app else ())
+    for module in modules:
         path = f"src/blackforge/{module}"
         entry = normalized.get(path)
         if not isinstance(entry, dict):
@@ -63,8 +64,9 @@ def check_coverage_report(report: object) -> dict[str, tuple[float, float]]:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("report", type=Path, help="coverage.py JSON report")
+    parser.add_argument("--app", action="store_true", help="also enforce lifecycle coverage")
     args = parser.parse_args(argv)
-    result = check_coverage_report(json.loads(args.report.read_text(encoding="utf-8")))
+    result = check_coverage_report(json.loads(args.report.read_text(encoding="utf-8")), app=args.app)
     for module, (statements, branches) in result.items():
         print(f"{module}: statements {statements:.1f}%, branches {branches:.1f}%")
     return 0

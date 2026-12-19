@@ -25,7 +25,8 @@ jobs:
       - run: ruff check .
       - run: python -m coverage run -m pytest
       - run: python -m coverage json -o coverage.json
-      - run: python scripts/check_coverage.py coverage.json
+      - run: python scripts/check_coverage.py coverage.json --app
+      - run: python scripts/command_reference.py --check
       - run: python -m coverage report
       - run: python scripts/validate_community.py
       - run: python scripts/build_site.py _site
@@ -34,6 +35,46 @@ jobs:
       - run: blackforge --version
       - run: blackforge search network mapper --limit 5
       - run: blackforge --json plan install arch:extra/nmap
+
+  portable-linux:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        image: ["debian:trixie", "ubuntu:24.04"]
+    container: ${{ matrix.image }}
+    steps:
+      - run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y git python3 python3-venv python3-pip shellcheck ca-certificates
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Check portable install, local APT metadata and app recovery
+        shell: bash
+        run: |
+          shellcheck install.sh uninstall.sh
+          useradd -m tester
+          cp -r . "/home/tester/source tree"
+          chown -R tester:tester "/home/tester/source tree"
+          cd "/home/tester/source tree"
+          runuser -u tester -- env HOME=/home/tester bash -eu <<'EOF'
+          test "$(id -u)" != 0
+          export PATH="$HOME/.local/bin:$PATH"
+          export XDG_DATA_HOME="$HOME/data with spaces"
+          bash install.sh --portable
+          blackforge system --json | python3 -c 'import json,sys; assert json.load(sys.stdin)["mode"] == "catalog-only"'
+          blackforge --read-only compatibility arch:extra/clamav --json | python3 -c 'import json,sys; assert json.load(sys.stdin)["entries"][0]["availability"] == "local-candidate"'
+          blackforge workspace create ./demo arch:extra/clamav
+          blackforge passport export ./demo --output inventory.json
+          blackforge --read-only passport check inventory.json --distro ubuntu
+          bash install.sh --portable
+          blackforge update app --rollback --dry-run
+          blackforge self-update --rollback --yes
+          blackforge --version
+          bash uninstall.sh
+          test -f demo/blackforge.workspace.json
+          test ! -e "$HOME/.local/bin/blackforge"
+          EOF
 
   arch-first-run:
     runs-on: ubuntu-latest
@@ -166,8 +207,8 @@ jobs:
             "cd '$candidate_dir' && makepkg --noconfirm"
           runuser -u builder -- bash -lc \
             "cd '$candidate_dir' && makepkg --printsrcinfo | diff - .SRCINFO"
-          namcap "${candidate_dir}/PKGBUILD"
-          namcap "${candidate_dir}"/blackforge-*.pkg.tar.zst
+          runuser -u builder -- namcap "${candidate_dir}/PKGBUILD"
+          runuser -u builder -- namcap "${candidate_dir}"/blackforge-*.pkg.tar.zst
           echo "CANDIDATE_AUR_DIR=${candidate_dir}" >> "$GITHUB_ENV"
       - name: Stage native package and checksum
         shell: bash
@@ -187,16 +228,14 @@ jobs:
         run: |
           version="$(sed -n 's/^pkgver=//p' packaging/aur/blackforge-bin/PKGBUILD)"
           asset="blackforge-${version}-1-any.pkg.tar.zst"
-          binary_dir="$GITHUB_WORKSPACE/packaging/aur/blackforge-bin"
+          binary_dir="$(mktemp -d)"
+          cp packaging/aur/blackforge-bin/PKGBUILD packaging/aur/blackforge-bin/.SRCINFO "$binary_dir/"
           release_url="https://github.com/${GITHUB_REPOSITORY}/releases/download/v${version}/${asset}"
           if curl --fail --location --silent --show-error \
             --output "${binary_dir}/${asset}" "$release_url"; then
             echo "Validating committed metadata against published ${asset}"
           else
             rm -f "${binary_dir}/${asset}"
-            binary_dir="$(mktemp -d)"
-            cp packaging/aur/blackforge-bin/PKGBUILD "${binary_dir}/PKGBUILD"
-            cp packaging/aur/blackforge-bin/.SRCINFO "${binary_dir}/.SRCINFO"
             cp blackforge-*.pkg.tar.zst "${binary_dir}/${asset}"
             python scripts/render_binary_aur.py \
               --package "${binary_dir}/${asset}" \
@@ -204,12 +243,22 @@ jobs:
               --srcinfo-template "${binary_dir}/.SRCINFO" \
               --pkgbuild-output "${binary_dir}/PKGBUILD" \
               --srcinfo-output "${binary_dir}/.SRCINFO"
-            chown -R builder:builder "$binary_dir"
             echo "Release absent; validated rendered pre-release metadata"
           fi
+          chown -R builder:builder "$binary_dir"
           runuser -u builder -- bash -lc \
             "cd '$binary_dir' && makepkg --noconfirm"
           runuser -u builder -- bash -lc \
             "cd '$binary_dir' && makepkg --printsrcinfo | diff - .SRCINFO"
-          namcap "${binary_dir}/PKGBUILD"
-          namcap "${binary_dir}"/blackforge-bin-*.pkg.tar.zst
+          runuser -u builder -- namcap "${binary_dir}/PKGBUILD"
+          runuser -u builder -- namcap "${binary_dir}"/blackforge-bin-*.pkg.tar.zst
+      - name: Verify the native development package
+        shell: bash
+        run: |
+          pacman -U --noconfirm ./blackforge-*.pkg.tar.zst
+          /usr/bin/blackforge system
+          /usr/bin/blackforge --read-only compatibility --distro debian
+          if /usr/bin/blackforge update app --rollback --dry-run; then
+            echo "Native installation incorrectly accepted user app rollback" >&2
+            exit 1
+          fi

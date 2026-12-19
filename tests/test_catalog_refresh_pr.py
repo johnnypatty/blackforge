@@ -146,6 +146,7 @@ def test_release_gate_accepts_validated_retired_evidence(monkeypatch) -> None:
         fetched_at=original.fetched_at,
         source_sha256=original.source_sha256,
         retirement_history=[
+            *original.retirement_history,
             {
                 "source": "blackarch",
                 "name": retired.name,
@@ -173,6 +174,7 @@ def test_candidate_flags_retired_preset_reference_for_review(monkeypatch) -> Non
         fetched_at=original.fetched_at,
         source_sha256=original.source_sha256,
         retirement_history=[
+            *original.retirement_history,
             {
                 "source": "blackarch",
                 "name": "amass",
@@ -233,8 +235,29 @@ def test_candidate_reconciles_before_bounded_api_failure_and_keeps_report(
     with pytest.raises(RefreshError, match="Command failed"):
         prepare_candidate(tmp_path, report, runner=runner)
     assert calls[-2][-1] == "--reconcile-only"
-    assert calls[-1][-2:] == ["--limit", "80"]
+    assert calls[-1][-3:] == ["--limit", "120", "--allow-partial"]
     assert json.loads(report.read_text(encoding="utf-8"))["status"] == "blocked"
+
+
+def test_timestamp_only_refresh_does_not_create_proposal(tmp_path, monkeypatch):
+    from scripts import catalog_refresh_pr as refresh
+
+    for relative in (refresh.MAINTENANCE, refresh.CATALOG):
+        path = tmp_path / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text('{"generated_at":"old","records":{}}', encoding="utf-8")
+
+    def runner(args, **kwargs):
+        if args[0] == "git":
+            return subprocess.CompletedProcess(args, 0, BASE, "")
+        (tmp_path / refresh.MAINTENANCE).write_text(
+            '{"generated_at":"today","records":{}}', encoding="utf-8"
+        )
+        return subprocess.CompletedProcess(args, 0, "{}", "")
+
+    monkeypatch.setattr(refresh, "_validate_candidate", lambda root: None)
+    result = refresh.prepare_candidate(tmp_path, tmp_path / "report.json", runner=runner)
+    assert not result["changed"]
 
 
 def test_no_change_skips_all_remote_calls(tmp_path: Path) -> None:

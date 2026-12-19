@@ -2,9 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
 import re
-import subprocess
 import tempfile
 import urllib.error
 import urllib.parse
@@ -13,6 +11,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from . import __version__
+from .app_generations import install_generation
+from .app_state import AppStateError, require_running_app, user_app_paths
 
 LATEST_RELEASE_URL = (
     "https://api.github.com/repos/johnnypatty/blackforge/releases/latest"
@@ -28,7 +28,6 @@ ALLOWED_METADATA_HOSTS = {"api.github.com"}
 _ASSET_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._+-]{0,255}$")
 _RELEASE_VERSION = re.compile(r"^\d+\.\d+\.\d+$")
 WHEEL_DISTRIBUTION = "blackforge_cli"
-METADATA_DISTRIBUTION = "blackforge-cli"
 
 
 class SelfUpdateError(RuntimeError):
@@ -177,18 +176,6 @@ def check_latest(url: str = LATEST_RELEASE_URL) -> ReleaseInfo:
     )
 
 
-def _user_install_paths() -> tuple[Path, Path]:
-    data_root = os.environ.get("XDG_DATA_HOME")
-    if data_root:
-        base = Path(data_root)
-        if not base.is_absolute():
-            raise SelfUpdateError("XDG_DATA_HOME must be an absolute path")
-    else:
-        base = Path.home() / ".local" / "share"
-    install_root = base / "blackforge"
-    return install_root, install_root / "venv" / "bin" / "python"
-
-
 def _validate_release_asset(asset: ReleaseAsset) -> None:
     if not _ASSET_NAME.fullmatch(asset.name):
         raise SelfUpdateError(f"Release has an unsafe asset name: {asset.name!r}")
@@ -219,21 +206,11 @@ def apply_release(release: ReleaseInfo) -> str:
         if asset.name in names:
             raise SelfUpdateError(f"Release repeats asset name {asset.name!r}")
         names.add(asset.name)
-    install_root, interpreter = _user_install_paths()
-    marker = install_root / ".blackforge-install"
-    if install_root.is_symlink() or marker.is_symlink():
-        raise SelfUpdateError("Refusing a symbolic-link BlackForge installation")
     try:
-        marker_value = marker.read_text(encoding="utf-8").strip()
-    except OSError as exc:
-        raise SelfUpdateError(
-            "Self-update only supports installations created by install.sh. "
-            "Use pacman/makepkg or git for this installation."
-        ) from exc
-    if marker_value != "blackforge-user-install-v1" or not interpreter.is_file():
-        raise SelfUpdateError(
-            "The BlackForge user installation is incomplete or untrusted"
-        )
+        paths=user_app_paths()
+        require_running_app(paths)
+    except AppStateError as exc:
+        raise SelfUpdateError(str(exc)) from exc
     expected_wheel_name = _expected_wheel_name(release.version)
     wheel = next(
         (asset for asset in release.assets if asset.name == expected_wheel_name),
@@ -285,51 +262,10 @@ def apply_release(release: ReleaseInfo) -> str:
                 f"Wheel checksum mismatch (expected {expected}, got {actual})"
             )
         try:
-            completed = subprocess.run(
-                [
-                    str(interpreter),
-                    "-m",
-                    "pip",
-                    "install",
-                    "--disable-pip-version-check",
-                    "--no-index",
-                    "--no-deps",
-                    "--upgrade",
-                    str(wheel_path),
-                ],
-                check=False,
-                text=True,
-            )
-        except OSError as exc:
-            raise SelfUpdateError(f"Unable to run the installed Python: {exc}") from exc
-        if completed.returncode != 0:
-            raise SelfUpdateError("pip could not install the verified release wheel")
-        try:
-            verified = subprocess.run(
-                [
-                    str(interpreter),
-                    "-I",
-                    "-c",
-                    (
-                        "from importlib.metadata import version; "
-                        f"print(version({METADATA_DISTRIBUTION!r}), end='')"
-                    ),
-                ],
-                check=False,
-                capture_output=True,
-                text=True,
-                timeout=30,
-            )
-        except (OSError, subprocess.TimeoutExpired) as exc:
-            raise SelfUpdateError(
-                f"Unable to verify the installed BlackForge version: {exc}"
-            ) from exc
-        installed_version = (verified.stdout or "").strip()
-        if verified.returncode != 0 or installed_version != release.version:
-            raise SelfUpdateError(
-                "The installed package version could not be verified "
-                f"(expected {release.version!r}, got {installed_version!r})"
-            )
+            install_generation(paths,wheel_path,version=release.version,
+                               artifact_sha256=expected,verification="release-sha256")
+        except AppStateError as exc:
+            raise SelfUpdateError(str(exc)) from exc
     return f"Updated BlackForge from {__version__} to {release.version}."
 
 

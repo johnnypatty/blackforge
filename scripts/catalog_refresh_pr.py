@@ -93,6 +93,13 @@ def _validate_candidate(root: Path) -> None:
             ) from exc
 
 
+def _meaningful_content(raw: bytes) -> dict:
+    document = json.loads(raw)
+    for key in ("generated_at", "fetched_at", "cutoff", "source_sha256"):
+        document.pop(key, None)
+    return document
+
+
 def prepare_candidate(
     root: Path, report_path: Path, *, runner=subprocess.run
 ) -> dict[str, object]:
@@ -123,7 +130,8 @@ def prepare_candidate(
                 sys.executable,
                 str(root / "scripts/update_maintenance.py"),
                 "--limit",
-                "80",
+                "120",
+                "--allow-partial",
             ],
         )
         _run(
@@ -132,7 +140,8 @@ def prepare_candidate(
         )
         _validate_candidate(root)
         report["changed"] = any(
-            (root / path).read_bytes() != before[path] for path in before
+            _meaningful_content((root / path).read_bytes()) != _meaningful_content(before[path])
+            for path in before
         )
         report["digests"] = {
             str(path).replace("\\", "/"): hashlib.sha256(

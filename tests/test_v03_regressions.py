@@ -9,6 +9,10 @@ import pytest
 from blackforge import cli
 from blackforge.backend import BackendError, CommandResult, PacmanBackend
 from blackforge.catalog import CatalogError, bundled_catalog, download_catalog
+from blackforge.commands import package_support as package_support_commands
+from blackforge.commands import resume as resume_commands
+from blackforge.commands import update as update_commands
+from blackforge.commands import updates as updates_commands
 from blackforge.history import HistoryStore
 from blackforge.planner import plan_install, plan_remove
 from blackforge.sources import resolve_arch_tool
@@ -22,8 +26,9 @@ def test_install_retries_only_a_recognized_transient_failure(
 ) -> None:
     journal = TransactionJournal(tmp_path / "transactions.json")
     history = HistoryStore(tmp_path / "history.json")
-    monkeypatch.setattr(cli, "TransactionJournal", lambda: journal)
-    monkeypatch.setattr(cli, "HistoryStore", lambda: history)
+
+    monkeypatch.setattr(package_support_commands, "TransactionJournal", lambda: journal)
+    monkeypatch.setattr(package_support_commands, "HistoryStore", lambda: history)
 
     class Backend:
         installed_calls = 0
@@ -50,7 +55,7 @@ def test_install_retries_only_a_recognized_transient_failure(
         return next(results)
 
     assert (
-        cli._recorded_package_operation(
+        package_support_commands._recorded_package_operation(
             Backend(),
             "install",
             ["amass"],
@@ -79,8 +84,6 @@ def test_successful_resume_records_before_and_after_history(
         max_attempts=3,
     )
     journal.mark_failed(transaction.transaction_id, "failed retrieving file")
-    monkeypatch.setattr(cli, "TransactionJournal", lambda: journal)
-    monkeypatch.setattr(cli, "HistoryStore", lambda: history)
 
     class Backend:
         def require_supported(self) -> None:
@@ -116,11 +119,11 @@ def test_successful_resume_records_before_and_after_history(
         assert confirmer("already confirmed") is True
         return SimpleNamespace(status="completed", record=resumed_record)
 
-    monkeypatch.setattr(cli, "prepare_operation", prepare)
-    monkeypatch.setattr(cli, "execute_operation", execute)
-    monkeypatch.setattr(cli, "render_confirmation", lambda _plan: "safe resume?")
-    monkeypatch.setattr(cli, "_display_plan_v2", lambda *_args, **_kwargs: None)
-    monkeypatch.setattr(cli, "_confirm", lambda prompt: prompt == "safe resume?")
+    monkeypatch.setattr(resume_commands, "prepare_operation", prepare)
+    monkeypatch.setattr(resume_commands, "execute_operation", execute)
+    monkeypatch.setattr(resume_commands, "render_confirmation", lambda _plan: "safe resume?")
+    monkeypatch.setattr(resume_commands, "_display_plan_v2", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(resume_commands, "_confirm", lambda prompt: prompt == "safe resume?")
     args = SimpleNamespace(
         transaction_id=transaction.transaction_id,
         apply=True,
@@ -129,7 +132,7 @@ def test_successful_resume_records_before_and_after_history(
         yes=False,
     )
 
-    assert cli._handle_resume(args, backend) == 0
+    assert resume_commands._handle_resume(args, backend, journal, history) == 0
     assert captured["operation"] == "install"
     assert captured["references"] == ("arch:extra/nmap",)
     assert captured["backend"] is backend
@@ -162,7 +165,6 @@ def test_resume_interruption_cannot_leave_transaction_pending(
         max_attempts=3,
     )
     journal.mark_failed(transaction.transaction_id, "failed retrieving file")
-    monkeypatch.setattr(cli, "TransactionJournal", lambda: journal)
 
     class Backend:
         def require_supported(self) -> None:
@@ -172,10 +174,10 @@ def test_resume_interruption_cannot_leave_transaction_pending(
             raise AssertionError("resume bypassed the reviewed v0.6 operation pipeline")
 
     plan = SimpleNamespace(digest="b" * 64)
-    monkeypatch.setattr(cli, "prepare_operation", lambda *_args, **_kwargs: plan)
-    monkeypatch.setattr(cli, "_display_plan_v2", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(resume_commands, "prepare_operation", lambda *_args, **_kwargs: plan)
+    monkeypatch.setattr(resume_commands, "_display_plan_v2", lambda *_args, **_kwargs: None)
     monkeypatch.setattr(
-        cli,
+        resume_commands,
         "execute_operation",
         lambda *_args, **_kwargs: (_ for _ in ()).throw(interruption),
     )
@@ -188,7 +190,7 @@ def test_resume_interruption_cannot_leave_transaction_pending(
         yes=True,
     )
     with pytest.raises(expected_type):
-        cli._handle_resume(args, Backend())
+        resume_commands._handle_resume(args, Backend(), journal, HistoryStore())
 
     failed = journal.get(transaction.transaction_id)
     assert failed.status == "failed"
@@ -272,9 +274,10 @@ def test_global_dry_run_prevents_catalog_profile_and_update_report_writes(
     tmp_path: Path,
 ) -> None:
     catalog = bundled_catalog()
-    monkeypatch.setattr(cli, "download_catalog", lambda _url: catalog)
+    monkeypatch.setattr(update_commands, "download_catalog", lambda _url: catalog)
+    monkeypatch.setattr(updates_commands, "download_catalog", lambda _url: catalog)
     monkeypatch.setattr(
-        cli,
+        updates_commands,
         "save_report",
         lambda _report: pytest.fail("dry-run saved an update report"),
     )

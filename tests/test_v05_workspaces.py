@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 from blackforge import cli
+from blackforge.commands import workspace as workspace_commands
 from blackforge.lockfiles import LockfileError
 from blackforge.planner import plan_install
 from blackforge.workspaces import (
@@ -138,11 +139,11 @@ def test_workspace_apply_writes_lock_and_sbom_after_success(
         lambda _self: {"nmap": "7.97-1"},
     )
     monkeypatch.setattr(
-        cli,
+        workspace_commands,
         "plan_install",
         lambda names, **_kwargs: plan_install(names),
     )
-    monkeypatch.setattr(cli, "_recorded_package_operation", lambda *_a, **_k: 0)
+    monkeypatch.setattr(workspace_commands, "_recorded_package_operation", lambda *_a, **_k: 0)
     # v0.6 applies after normal confirmation; the old --apply flag remains a no-op.
     assert cli.run(["--yes", "workspace", "apply", str(root)]) == 0
     assert (root / "blackforge.lock.json").exists()
@@ -164,11 +165,11 @@ def test_workspace_apply_json_emits_one_machine_readable_document(
         lambda _self: {"nmap": "7.97-1"},
     )
     monkeypatch.setattr(
-        cli,
+        workspace_commands,
         "plan_install",
         lambda names, **_kwargs: plan_install(names),
     )
-    monkeypatch.setattr(cli, "_recorded_package_operation", lambda *_a, **_k: 0)
+    monkeypatch.setattr(workspace_commands, "_recorded_package_operation", lambda *_a, **_k: 0)
     assert (
         cli.run(["--json", "--yes", "workspace", "apply", str(root), "--apply"])
         == 0
@@ -188,11 +189,11 @@ def test_workspace_failed_apply_preserves_previous_artifacts(
     monkeypatch.setattr(cli.PacmanBackend, "supported", property(lambda _self: True))
     monkeypatch.setattr(cli.PacmanBackend, "repo_enabled", property(lambda _self: True))
     monkeypatch.setattr(
-        cli,
+        workspace_commands,
         "plan_install",
         lambda names, **_kwargs: plan_install(names),
     )
-    monkeypatch.setattr(cli, "_recorded_package_operation", lambda *_a, **_k: 1)
+    monkeypatch.setattr(workspace_commands, "_recorded_package_operation", lambda *_a, **_k: 1)
     assert cli.run(["--yes", "workspace", "apply", str(root), "--apply"]) == 1
     assert lock.read_text(encoding="utf-8") == '{"old": true}\n'
 
@@ -214,13 +215,13 @@ def test_workspace_metadata_failure_preserves_previous_artifacts(
         lambda _self: {"nmap": "7.97-1"},
     )
     monkeypatch.setattr(
-        cli,
+        workspace_commands,
         "plan_install",
         lambda names, **_kwargs: plan_install(names),
     )
-    monkeypatch.setattr(cli, "_recorded_package_operation", lambda *_a, **_k: 0)
+    monkeypatch.setattr(workspace_commands, "_recorded_package_operation", lambda *_a, **_k: 0)
     monkeypatch.setattr(
-        cli,
+        workspace_commands,
         "sbom_from_lock",
         lambda *_args: (_ for _ in ()).throw(LockfileError("SBOM failed")),
     )

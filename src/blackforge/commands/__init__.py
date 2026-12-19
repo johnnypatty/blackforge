@@ -1,21 +1,50 @@
-"""Goal-oriented v0.6 command registry and handler boundaries."""
+"""The runtime command registry: parser, help, aliases and dispatch."""
 
 from __future__ import annotations
 
 import argparse
-from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import NoReturn, Protocol
+from typing import NoReturn
 
 from .. import __version__
-from ..backend import PacmanBackend
-from ..catalog import Catalog
-from ..sources import ArchToolCatalog
-from ..transactions import TransactionJournal
+from . import (
+    audit,
+    aur,
+    collection,
+    community,
+    completion,
+    dashboard,
+    environment,
+    export,
+    help,
+    history,
+    install,
+    integration,
+    lock,
+    maintenance,
+    mirror,
+    plan,
+    portable,
+    profile,
+    remove,
+    resume,
+    search,
+    setup,
+    show,
+    snapshot,
+    status,
+    tui,
+    update,
+    updates,
+    upgrade,
+    workspace,
+)
+from .context import CommandContext, CommandSpec
+from .legacy import LegacyRoute
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass
 class CliUsageError(Exception):
     message: str
     usage: str
@@ -29,67 +58,47 @@ class BlackForgeArgumentParser(argparse.ArgumentParser):
         raise CliUsageError(message=message, usage=self.format_usage())
 
 
-class OutputWriter(Protocol):
-    def success(self, payload: Mapping[str, object], human: str) -> None: ...
-
-    def error(
-        self,
-        payload: Mapping[str, object],
-        human: str,
-        *,
-        exit_code: int,
-    ) -> None: ...
-
-
-CommandDispatcher = Callable[[str, argparse.Namespace], int]
-
-
-@dataclass(frozen=True, slots=True)
-class CommandServices:
-    backend: PacmanBackend
-    catalog: Catalog
-    arch_catalog: ArchToolCatalog
-    journal: TransactionJournal
-    output: OutputWriter
-    dispatch: CommandDispatcher
-
-
-@dataclass(frozen=True, slots=True)
-class CommandSpec:
-    name: str
-    help: str
-    configure: Callable[[argparse.ArgumentParser], None]
-    handler: Callable[[argparse.Namespace, CommandServices], int]
-    mutation_cases: tuple[tuple[str, ...], ...] = ()
-
-
-@dataclass(frozen=True, slots=True)
-class LegacyRoute:
-    alias: str
-    destination: tuple[str, ...]
-    configure: Callable[[argparse.ArgumentParser], None]
-    handler: Callable[[argparse.Namespace, CommandServices], int]
-    mutation_cases: tuple[tuple[str, ...], ...] = ()
-
-
-def _dispatch(name: str, args: argparse.Namespace, services: CommandServices) -> int:
-    return services.dispatch(name, args)
-
-
-from . import (
-    history,
-    install,
-    legacy,
-    remove,
-    search,
-    setup,
-    show,
-    status,
-    tui,
-    update,
-    workspace,
+SPECS = (
+    help.SPEC,
+    help.VERSION_SPEC,
+    setup.SPEC,
+    update.SYNC_SPEC,
+    search.LIST_SPEC,
+    search.NAMES_SPEC,
+    search.SPEC,
+    show.SPEC,
+    search.CATEGORIES_SPEC,
+    setup.DOCTOR_SPEC,
+    status.SPEC,
+    install.SPEC,
+    remove.SPEC,
+    upgrade.SPEC,
+    update.SPEC,
+    setup.REPO_SPEC,
+    profile.SPEC,
+    export.SPEC,
+    completion.SPEC,
+    tui.INTERACTIVE_SPEC,
+    tui.SPEC,
+    plan.SPEC,
+    history.SPEC,
+    resume.SPEC,
+    mirror.SPEC,
+    updates.SPEC,
+    update.SELF_UPDATE_SPEC,
+    environment.SPEC,
+    maintenance.SPEC,
+    collection.SPEC,
+    audit.SPEC,
+    lock.SPEC,
+    snapshot.SPEC,
+    community.SPEC,
+    aur.SPEC,
+    dashboard.SPEC,
+    integration.SPEC,
+    workspace.SPEC,
 )
-
+ROUTES = {name: spec for spec in SPECS for name in (spec.name, *spec.aliases)}
 PRIMARY_COMMAND_SPECS = (
     setup.SPEC,
     search.SPEC,
@@ -102,90 +111,32 @@ PRIMARY_COMMAND_SPECS = (
     history.SPEC,
     tui.SPEC,
 )
-
-PRIMARY_ROUTE_ADAPTERS = {
-    ("setup",): setup.SPEC,
-    ("search",): search.SPEC,
-    ("show",): show.SPEC,
-    ("install",): install.SPEC,
-    ("remove",): remove.SPEC,
-    ("update",): update.SPEC,
-    ("status",): status.SPEC,
-    ("workspace",): workspace.SPEC,
-    ("history",): history.SPEC,
-    ("tui",): tui.SPEC,
+PRIMARY_ROUTE_ADAPTERS = {(spec.name,): spec for spec in PRIMARY_COMMAND_SPECS}
+V05_COMPAT_ADAPTERS = {
+    spec.name: spec for spec in SPECS if spec not in PRIMARY_COMMAND_SPECS
 }
-
-V05_COMPAT_ADAPTERS = legacy.COMPAT_SPECS
-
 LEGACY_ROUTE_DESTINATIONS = {
-    "help": ("compat", "help"),
-    "version": ("compat", "version"),
-    "sync": ("compat", "sync"),
-    "update-catalog": ("compat", "sync"),
-    "list": ("search",),
-    "names": ("search",),
-    "info": ("show",),
-    "categories": ("compat", "categories"),
-    "doctor": ("setup",),
-    "check": ("compat", "check"),
-    "get": ("install",),
-    "add": ("install",),
-    "rm": ("remove",),
-    "uninstall": ("remove",),
-    "upgrade": ("update",),
-    "repo": ("setup",),
-    "profile": ("compat", "profile"),
-    "export": ("compat", "export"),
-    "completion": ("compat", "completion"),
-    "interactive": ("tui",),
-    "plan": ("compat", "plan"),
-    "resume": ("history",),
-    "mirror": ("compat", "mirror"),
-    "updates": ("compat", "updates"),
-    "self-update": ("update",),
-    "env": ("compat", "env"),
-    "maintenance": ("status",),
-    "collection": ("compat", "collection"),
-    "audit": ("status",),
-    "lock": ("compat", "lock"),
-    "snapshot": ("compat", "snapshot"),
-    "community": ("compat", "community"),
-    "aur": ("compat", "aur"),
-    "dashboard": ("compat", "dashboard"),
-    "integration": ("compat", "integration"),
+    name: (spec.name,) if spec in PRIMARY_COMMAND_SPECS else ("compat", spec.name)
+    for name, spec in ROUTES.items()
+    if (name,) not in PRIMARY_ROUTE_ADAPTERS
 }
 
 
 def route_adapter(destination: tuple[str, ...]) -> CommandSpec:
     if destination in PRIMARY_ROUTE_ADAPTERS:
         return PRIMARY_ROUTE_ADAPTERS[destination]
-    if len(destination) == 2 and destination[0] == "compat":
-        try:
-            return V05_COMPAT_ADAPTERS[destination[1]]
-        except KeyError as exc:
-            raise RuntimeError(
-                f"Unregistered compatibility destination: {destination}"
-            ) from exc
+    if (
+        len(destination) == 2
+        and destination[0] == "compat"
+        and destination[1] in V05_COMPAT_ADAPTERS
+    ):
+        return V05_COMPAT_ADAPTERS[destination[1]]
     raise RuntimeError(f"Unregistered compatibility destination: {destination}")
 
 
-def legacy_route(alias: str, destination: tuple[str, ...]) -> LegacyRoute:
-    adapter = route_adapter(destination)
-    return LegacyRoute(
-        alias=alias,
-        destination=destination,
-        configure=adapter.configure,
-        handler=adapter.handler,
-        mutation_cases=tuple(
-            (alias, *arguments[1:]) for arguments in adapter.mutation_cases
-        ),
-    )
-
-
 LEGACY_ROUTES = tuple(
-    legacy_route(alias, destination)
-    for alias, destination in LEGACY_ROUTE_DESTINATIONS.items()
+    LegacyRoute(name, destination, route_adapter(destination))
+    for name, destination in LEGACY_ROUTE_DESTINATIONS.items()
 )
 
 ALL_MUTATING_ROUTES = tuple(
@@ -200,53 +151,89 @@ ALL_MUTATING_ROUTES = tuple(
 )
 
 
-def register_legacy_aliases(subcommands: argparse._SubParsersAction) -> None:
-    for route in LEGACY_ROUTES:
-        child = subcommands.add_parser(route.alias, help=argparse.SUPPRESS)
-        route.configure(child)
-        child.set_defaults(command_handler=route.handler, compatibility=route)
+class _BlackForgeRootParser(BlackForgeArgumentParser):
+    def format_help(self) -> str:
+        return (
+            "usage: blackforge [GLOBAL OPTIONS] COMMAND ...\n\n"
+            "Safely discover, review, install, and manage Arch security tools.\n\n"
+            "commands:\n"
+            "  setup      check readiness and perform separately confirmed setup\n"
+            "  search     discover reviewed packages and metadata\n"
+            "  show       inspect one source-qualified package\n"
+            "  install    review and install signed packages\n"
+            "  remove     review and remove installed packages\n"
+            "  update     update packages, repositories, catalog, or BlackForge\n"
+            "  status     inspect system, package, maintenance, or security state\n"
+            "  workspace  create and apply reproducible tool workspaces\n"
+            "  history    inspect transactions and recovery guidance\n"
+            "  tui        open the guided full-screen Install Center\n\n"
+            "global options:\n"
+            "  -h, --help  show help   --version  show version   --json  JSON output\n"
+            "  --dry-run   validate and preview without writes   -y, --yes  confirm\n"
+            "  --catalog PATH  use a catalog file   --no-color  disable color\n\n"
+            "  --read-only  reject changes   blackforge help --all  show every command\n"
+        )
 
 
-def build_primary_parser() -> BlackForgeArgumentParser:
-    parser = BlackForgeArgumentParser(
+def build_parser() -> argparse.ArgumentParser:
+    parser = _BlackForgeRootParser(
         prog="blackforge",
-        description="Safely discover, review, and manage Arch security tools.",
+        description="Navigate and manage the official BlackArch tool repository.",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog=(
+            "Start here:\n"
+            "  blackforge help install\n"
+            '  blackforge search "network mapper"\n'
+            "  blackforge --dry-run install amass\n"
+            "  blackforge doctor\n\n"
+            "Security tools must only be used on systems you own or are authorized to test."
+        ),
     )
-    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
-    parser.add_argument("--json", action="store_true")
-    parser.add_argument("--dry-run", action="store_true")
-    parser.add_argument("-y", "--yes", action="store_true")
-    parser.add_argument("--catalog", type=Path)
-    parser.add_argument("--no-color", action="store_true")
-    names = ",".join(spec.name for spec in PRIMARY_COMMAND_SPECS)
-    subcommands = parser.add_subparsers(
+    parser.add_argument(
+        "--version", action="version", version=f"%(prog)s {__version__}"
+    )
+    parser.add_argument("--catalog", type=Path, help="use a specific catalog JSON file")
+    parser.add_argument(
+        "--json", action="store_true", help="emit machine-readable JSON"
+    )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="preview the command without changing packages or files",
+    )
+    parser.add_argument(
+        "-y",
+        "--yes",
+        action="store_true",
+        help="skip confirmation and pass --noconfirm to pacman",
+    )
+    parser.add_argument(
+        "--no-color",
+        action="store_true",
+        help="disable terminal color",
+    )
+    parser.add_argument(
+        "--read-only",
+        action="store_true",
+        default=argparse.SUPPRESS,
+        help="reject commands that could change state",
+    )
+    subparsers = parser.add_subparsers(
         dest="command",
-        required=True,
-        metavar="{" + names + "}",
+        metavar="COMMAND",
+        parser_class=BlackForgeArgumentParser,
     )
-    for spec in PRIMARY_COMMAND_SPECS:
-        child = subcommands.add_parser(spec.name, help=spec.help)
+    for spec in SPECS:
+        child = subparsers.add_parser(spec.name, aliases=spec.aliases, help=spec.help)
         spec.configure(child)
-        child.set_defaults(command_handler=spec.handler)
-    register_legacy_aliases(subcommands)
+    portable.register(subparsers)
     return parser
 
 
-__all__ = [
-    "ALL_MUTATING_ROUTES",
-    "LEGACY_ROUTES",
-    "LEGACY_ROUTE_DESTINATIONS",
-    "PRIMARY_COMMAND_SPECS",
-    "PRIMARY_ROUTE_ADAPTERS",
-    "V05_COMPAT_ADAPTERS",
-    "BlackForgeArgumentParser",
-    "CliUsageError",
-    "CommandServices",
-    "CommandSpec",
-    "LegacyRoute",
-    "OutputWriter",
-    "build_primary_parser",
-    "legacy_route",
-    "register_legacy_aliases",
-    "route_adapter",
-]
+build_primary_parser = build_parser
+
+
+def dispatch(args: argparse.Namespace, context: CommandContext) -> int:
+    if args.command in portable.COMMANDS:
+        return portable.handle(args)
+    return ROUTES[args.command].handler(args, context)

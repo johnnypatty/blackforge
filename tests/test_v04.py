@@ -12,6 +12,7 @@ from blackforge.audit import _outdated, _vulnerabilities
 from blackforge.aur import AurError, _normalize
 from blackforge.backend import CommandResult
 from blackforge.catalog import bundled_catalog
+from blackforge.commands import context as context_commands
 from blackforge.community import (
     CommunityPresetError,
     bundled_community_presets,
@@ -257,6 +258,6 @@ def test_turkish_quick_help_is_available_without_catalog(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    monkeypatch.setattr(cli, "load_catalog", lambda *_args: pytest.fail("help loaded catalog"))
+    monkeypatch.setattr(context_commands, "load_catalog", lambda *_args: pytest.fail("help loaded catalog"))
     assert cli.run(["help", "--lang", "tr"]) == 0
     assert "Turkce yardim" in capsys.readouterr().out

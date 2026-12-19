@@ -156,3 +156,22 @@ def test_renderer_rejects_additional_architecture_checksum_array(tmp_path: Path)
         render_source_aur.render_source_aur_metadata(
             archive, pkgbuild, SRCINFO.read_text(encoding="utf-8")
         )
+
+
+def test_renderer_rejects_additional_architecture_source_array(tmp_path: Path) -> None:
+    archive = _archive(tmp_path)
+    pkgbuild = PKGBUILD.read_text(encoding="utf-8")
+    pkgbuild += '\nsource_x86_64=("https://example.invalid/other.tar.gz")\n'
+    with pytest.raises(render_source_aur.SourceAurError, match="source"):
+        render_source_aur.render_source_aur_metadata(
+            archive, pkgbuild, SRCINFO.read_text(encoding="utf-8")
+        )
+
+
+def test_renderer_rejects_additional_architecture_srcinfo_source(tmp_path: Path) -> None:
+    srcinfo = SRCINFO.read_text(encoding="utf-8")
+    srcinfo += "\n\tsource_aarch64 = https://example.invalid/other.tar.gz\n"
+    with pytest.raises(render_source_aur.SourceAurError, match="source"):
+        render_source_aur.render_source_aur_metadata(
+            _archive(tmp_path), PKGBUILD.read_text(encoding="utf-8"), srcinfo
+        )

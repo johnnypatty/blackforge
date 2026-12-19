@@ -744,7 +744,9 @@ class PacmanBackend:
 
     @property
     def supported(self) -> bool:
-        return platform.system() == "Linux" and shutil.which("pacman") is not None
+        from .platform_support import native_supported
+
+        return native_supported()
 
     @property
     def repo_enabled(self) -> bool:

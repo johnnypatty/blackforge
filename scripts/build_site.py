@@ -39,7 +39,8 @@ def main() -> int:
     )
     records = maintenance.get("records", {})
     counts = {state: 0 for state in ("current", "stale", "unknown", "archived")}
-    for item in records.values():
+    for tool in catalog["tools"]:
+        item = records[tool["name"]]
         status = item.get("status", "unknown")
         counts[status if status in counts else "unknown"] += 1
     meta = {

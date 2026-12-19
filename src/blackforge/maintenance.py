@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timezone
 from enum import Enum
 from importlib import resources
@@ -142,6 +142,7 @@ class MaintenanceEvidence:
     note: str = ""
     last_attempt_at: date | None = None
     observation_error: str = ""
+    as_of: date | None = field(default=None, compare=False, repr=False)
 
     def __post_init__(self) -> None:
         if not isinstance(self.status, MaintenanceStatus):
@@ -185,7 +186,7 @@ class MaintenanceEvidence:
             MaintenanceStatus.UNKNOWN,
             MaintenanceStatus.ARCHIVED,
         }:
-            return self
+            return replace(self, as_of=as_of)
         return MaintenanceEvidence(
             status=classify_maintenance(
                 self.last_activity,
@@ -200,6 +201,7 @@ class MaintenanceEvidence:
             note=self.note,
             last_attempt_at=self.last_attempt_at,
             observation_error=self.observation_error,
+            as_of=as_of,
         )
 
     def to_dict(self) -> dict[str, object]:
@@ -210,7 +212,7 @@ class MaintenanceEvidence:
                 self.last_activity.isoformat() if self.last_activity else None
             ),
             "checked_at": self.checked_at.isoformat() if self.checked_at else None,
-            "freshness": observation_freshness(self.checked_at),
+            "freshness": observation_freshness(self.checked_at, as_of=self.as_of),
             "last_attempt_at": (
                 self.last_attempt_at.isoformat() if self.last_attempt_at else None
             ),
@@ -290,6 +292,7 @@ class MaintenanceEvidence:
             note=str(value.get("note", "")),
             last_attempt_at=last_attempt_at,
             observation_error=str(value.get("observation_error", "")),
+            as_of=as_of,
         )
 
 

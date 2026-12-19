@@ -7,6 +7,9 @@ import pytest
 
 from blackforge import cli
 from blackforge.catalog import Catalog, CatalogError
+from blackforge.commands import context as context_commands
+from blackforge.commands import package_support as package_support_commands
+from blackforge.commands import update as update_commands
 from blackforge.models import Tool
 
 
@@ -74,7 +77,7 @@ def test_refresh_spellings_write_guarded_snapshot_and_json_report(
     previous = _catalog()
     destination.parent.mkdir()
     destination.write_text(json.dumps(previous.to_dict()), encoding="utf-8")
-    monkeypatch.setattr(cli, "download_catalog", lambda _url: _changed_catalog())
+    monkeypatch.setattr(update_commands, "download_catalog", lambda _url: _changed_catalog())
 
     assert cli.run([*argv, "--output", str(destination), "--json"]) == 0
 
@@ -97,8 +100,8 @@ def test_refresh_read_only_modes_do_not_create_destination_or_parent(
     tmp_path: Path, monkeypatch, capsys
 ) -> None:
     destination = tmp_path / "missing" / "tools.json"
-    monkeypatch.setattr(cli, "download_catalog", lambda _url: _changed_catalog())
-    monkeypatch.setattr(cli, "load_catalog", lambda _path: _catalog())
+    monkeypatch.setattr(update_commands, "download_catalog", lambda _url: _changed_catalog())
+    monkeypatch.setattr(context_commands, "load_catalog", lambda _path: _catalog())
 
     assert cli.run(["update", "catalog", "--dry-run", "--output", str(destination), "--json"]) == 0
     dry_run_payload = json.loads(capsys.readouterr().out)
@@ -119,8 +122,8 @@ def test_refresh_check_returns_zero_when_catalog_has_no_drift(
     tmp_path: Path, monkeypatch, capsys
 ) -> None:
     destination = tmp_path / "missing" / "tools.json"
-    monkeypatch.setattr(cli, "download_catalog", lambda _url: _catalog())
-    monkeypatch.setattr(cli, "load_catalog", lambda _path: _catalog())
+    monkeypatch.setattr(update_commands, "download_catalog", lambda _url: _catalog())
+    monkeypatch.setattr(context_commands, "load_catalog", lambda _path: _catalog())
 
     assert cli.run(["sync", "--check", "--output", str(destination), "--json"]) == 0
     assert json.loads(capsys.readouterr().out)["reconciliation"]["counts"] == {
@@ -139,7 +142,7 @@ def test_refresh_rejects_unsafe_candidate_and_preserves_existing_bytes(
     destination = tmp_path / "tools.json"
     destination.write_bytes(json.dumps(_catalog().to_dict()).encode("utf-8"))
     previous_bytes = destination.read_bytes()
-    monkeypatch.setattr(cli, "download_catalog", lambda _url: _catalog(count=2499))
+    monkeypatch.setattr(update_commands, "download_catalog", lambda _url: _catalog(count=2499))
 
     with pytest.raises(CatalogError, match="Only 2499 rows"):
         cli.run(["update", "catalog", "--output", str(destination)])
@@ -154,7 +157,7 @@ def test_refresh_preserves_existing_bytes_when_download_parsing_fails(
     destination.write_bytes(json.dumps(_catalog().to_dict()).encode("utf-8"))
     previous_bytes = destination.read_bytes()
     monkeypatch.setattr(
-        cli,
+        update_commands,
         "download_catalog",
         lambda _url: (_ for _ in ()).throw(CatalogError("catalog parsing failed")),
     )
@@ -171,7 +174,7 @@ def test_refresh_requires_recorded_reason_for_exceptional_shrink(
     destination = tmp_path / "tools.json"
     destination.write_bytes(json.dumps(_catalog().to_dict()).encode("utf-8"))
     previous_bytes = destination.read_bytes()
-    monkeypatch.setattr(cli, "download_catalog", lambda _url: _exceptional_shrink_catalog())
+    monkeypatch.setattr(update_commands, "download_catalog", lambda _url: _exceptional_shrink_catalog())
 
     with pytest.raises(CatalogError, match="2%"):
         cli.run(["update", "catalog", "--output", str(destination)])
@@ -228,7 +231,7 @@ def test_refresh_rejects_corrupt_selected_destination_instead_of_hiding_it(
 ) -> None:
     destination = tmp_path / "tools.json"
     destination.write_text("not catalog json", encoding="utf-8")
-    monkeypatch.setattr(cli, "download_catalog", lambda _url: _catalog())
+    monkeypatch.setattr(update_commands, "download_catalog", lambda _url: _catalog())
 
     with pytest.raises(CatalogError, match="Unable to read catalog"):
         cli.run(["sync", "--output", str(destination)])
@@ -242,7 +245,7 @@ def test_refresh_rejects_storage_failure_without_replacing_existing_bytes(
     destination = tmp_path / "tools.json"
     destination.write_bytes(json.dumps(_catalog().to_dict()).encode("utf-8"))
     previous_bytes = destination.read_bytes()
-    monkeypatch.setattr(cli, "download_catalog", lambda _url: _changed_catalog())
+    monkeypatch.setattr(update_commands, "download_catalog", lambda _url: _changed_catalog())
     monkeypatch.setattr(
         catalog_updates,
         "atomic_write_json_durable",
@@ -264,7 +267,7 @@ def test_show_retired_blackarch_tool_is_explicitly_non_installable(
     from blackforge.catalog_reconcile import prepare_catalog_update
 
     catalog = prepare_catalog_update(previous, retired)
-    monkeypatch.setattr(cli, "load_catalog", lambda _path: catalog)
+    monkeypatch.setattr(context_commands, "load_catalog", lambda _path: catalog)
 
     assert cli.run([command, "tool-0", "--json"]) == 0
 
@@ -280,4 +283,4 @@ def test_removal_keeps_a_retired_installed_identity_subject_to_name_validation()
 
     catalog = prepare_catalog_update(_catalog(), _changed_catalog())
 
-    assert cli._resolve_removal_names(catalog, ["tool-0"]) == ["tool-0"]
+    assert package_support_commands._resolve_removal_names(catalog, ["tool-0"]) == ["tool-0"]

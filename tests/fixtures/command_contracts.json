@@ -1,0 +1,1675 @@
+[
+  {
+    "argv": [
+      "help",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "help",
+      "path": [],
+      "all": false,
+      "lang": "en"
+    }
+  },
+  {
+    "argv": [
+      "version",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "version"
+    }
+  },
+  {
+    "argv": [
+      "setup",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "setup",
+      "setup_command": null,
+      "strap_sha256": null
+    }
+  },
+  {
+    "argv": [
+      "sync",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "sync",
+      "url": "https://www.blackarch.org/tools.html",
+      "output": null,
+      "diff": false,
+      "check": false,
+      "approve_removals": null
+    }
+  },
+  {
+    "argv": [
+      "update-catalog",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "update-catalog",
+      "url": "https://www.blackarch.org/tools.html",
+      "output": null,
+      "diff": false,
+      "check": false,
+      "approve_removals": null
+    }
+  },
+  {
+    "argv": [
+      "list",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "list",
+      "category": null,
+      "source": "all",
+      "limit": 100
+    }
+  },
+  {
+    "argv": [
+      "names",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "names",
+      "prefix": "",
+      "category": null,
+      "categories": false
+    }
+  },
+  {
+    "argv": [
+      "search",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "search",
+      "query": [],
+      "category": null,
+      "source": "all",
+      "installed": "all",
+      "available": "all",
+      "maintenance": "all",
+      "limit": 50
+    }
+  },
+  {
+    "argv": [
+      "show",
+      "lab",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "show",
+      "name": "lab"
+    }
+  },
+  {
+    "argv": [
+      "info",
+      "lab",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "info",
+      "name": "lab"
+    }
+  },
+  {
+    "argv": [
+      "categories",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "categories",
+      "source": "all"
+    }
+  },
+  {
+    "argv": [
+      "doctor",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "doctor",
+      "fix": false,
+      "install_completions": false
+    }
+  },
+  {
+    "argv": [
+      "status",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "status",
+      "names": [],
+      "all": false,
+      "executables": false,
+      "remote": false,
+      "repo_db": null,
+      "output": null
+    }
+  },
+  {
+    "argv": [
+      "check",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "check",
+      "names": [],
+      "all": false,
+      "executables": false,
+      "remote": false,
+      "repo_db": null,
+      "output": null
+    }
+  },
+  {
+    "argv": [
+      "install",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "install",
+      "names": [],
+      "category": null,
+      "profile": null,
+      "retries": 2,
+      "setup_repo": false,
+      "snapshot": false,
+      "stage_downloads": false,
+      "snapshot_policy": null
+    }
+  },
+  {
+    "argv": [
+      "get",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "get",
+      "names": [],
+      "category": null,
+      "profile": null,
+      "retries": 2,
+      "setup_repo": false,
+      "snapshot": false,
+      "stage_downloads": false,
+      "snapshot_policy": null
+    }
+  },
+  {
+    "argv": [
+      "add",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "add",
+      "names": [],
+      "category": null,
+      "profile": null,
+      "retries": 2,
+      "setup_repo": false,
+      "snapshot": false,
+      "stage_downloads": false,
+      "snapshot_policy": null
+    }
+  },
+  {
+    "argv": [
+      "remove",
+      "lab",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "remove",
+      "names": [
+        "lab"
+      ],
+      "purge": false,
+      "snapshot_policy": "off"
+    }
+  },
+  {
+    "argv": [
+      "rm",
+      "lab",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "rm",
+      "names": [
+        "lab"
+      ],
+      "purge": false,
+      "snapshot_policy": "off"
+    }
+  },
+  {
+    "argv": [
+      "uninstall",
+      "lab",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "uninstall",
+      "names": [
+        "lab"
+      ],
+      "purge": false,
+      "snapshot_policy": "off"
+    }
+  },
+  {
+    "argv": [
+      "upgrade",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "upgrade",
+      "names": [],
+      "snapshot": false
+    }
+  },
+  {
+    "argv": [
+      "update",
+      "packages",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "update",
+      "update_command": "packages",
+      "names": [],
+      "snapshot_policy": "off"
+    }
+  },
+  {
+    "argv": [
+      "update",
+      "repositories",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "update",
+      "update_command": "repositories"
+    }
+  },
+  {
+    "argv": [
+      "update",
+      "catalog",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "update",
+      "update_command": "catalog",
+      "url": "https://www.blackarch.org/tools.html",
+      "output": null,
+      "diff": false,
+      "check": false,
+      "approve_removals": null
+    }
+  },
+  {
+    "argv": [
+      "update",
+      "app",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "update",
+      "update_command": "app",
+      "apply": false
+    }
+  },
+  {
+    "argv": [
+      "repo",
+      "status",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "repo",
+      "repo_command": "status"
+    }
+  },
+  {
+    "argv": [
+      "repo",
+      "enable",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "repo",
+      "repo_command": "enable",
+      "strap_sha256": null
+    }
+  },
+  {
+    "argv": [
+      "profile",
+      "create",
+      "lab",
+      "lab",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "profile",
+      "profile_command": "create",
+      "path": "lab",
+      "packages": [
+        "lab"
+      ],
+      "name": null
+    }
+  },
+  {
+    "argv": [
+      "profile",
+      "show",
+      "lab",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "profile",
+      "profile_command": "show",
+      "path": "lab"
+    }
+  },
+  {
+    "argv": [
+      "profile",
+      "apply",
+      "lab",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "profile",
+      "profile_command": "apply",
+      "path": "lab"
+    }
+  },
+  {
+    "argv": [
+      "export",
+      "lab",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "export",
+      "path": "lab",
+      "format": "json"
+    }
+  },
+  {
+    "argv": [
+      "completion",
+      "bash",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "completion",
+      "shell": "bash"
+    }
+  },
+  {
+    "argv": [
+      "interactive",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "interactive"
+    }
+  },
+  {
+    "argv": [
+      "tui",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "tui"
+    }
+  },
+  {
+    "argv": [
+      "plan",
+      "install",
+      "lab",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "plan",
+      "plan_command": "install",
+      "names": [
+        "lab"
+      ]
+    }
+  },
+  {
+    "argv": [
+      "plan",
+      "remove",
+      "lab",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "plan",
+      "plan_command": "remove",
+      "names": [
+        "lab"
+      ],
+      "purge": false
+    }
+  },
+  {
+    "argv": [
+      "plan",
+      "upgrade",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "plan",
+      "plan_command": "upgrade",
+      "names": []
+    }
+  },
+  {
+    "argv": [
+      "history",
+      "list",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "history",
+      "history_command": "list",
+      "limit": 25
+    }
+  },
+  {
+    "argv": [
+      "history",
+      "show",
+      "lab",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "history",
+      "history_command": "show",
+      "transaction_id": "lab"
+    }
+  },
+  {
+    "argv": [
+      "history",
+      "undo",
+      "lab",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "history",
+      "history_command": "undo",
+      "transaction_id": "lab",
+      "apply": false
+    }
+  },
+  {
+    "argv": [
+      "resume",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "resume",
+      "transaction_id": null,
+      "apply": false
+    }
+  },
+  {
+    "argv": [
+      "mirror",
+      "list",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "mirror",
+      "mirror_command": "list",
+      "path": null
+    }
+  },
+  {
+    "argv": [
+      "mirror",
+      "test",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "mirror",
+      "mirror_command": "test",
+      "path": null,
+      "timeout": 5
+    }
+  },
+  {
+    "argv": [
+      "mirror",
+      "recommend",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "mirror",
+      "mirror_command": "recommend",
+      "path": null
+    }
+  },
+  {
+    "argv": [
+      "mirror",
+      "apply",
+      "lab",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "mirror",
+      "mirror_command": "apply",
+      "url": "lab",
+      "path": null
+    }
+  },
+  {
+    "argv": [
+      "updates",
+      "check",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "updates",
+      "updates_command": "check",
+      "url": "https://www.blackarch.org/tools.html"
+    }
+  },
+  {
+    "argv": [
+      "updates",
+      "show",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "updates",
+      "updates_command": "show"
+    }
+  },
+  {
+    "argv": [
+      "self-update",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "self-update",
+      "check": false,
+      "apply": false
+    }
+  },
+  {
+    "argv": [
+      "env",
+      "export",
+      "lab",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "env",
+      "environment_command": "export",
+      "path": "lab"
+    }
+  },
+  {
+    "argv": [
+      "env",
+      "import",
+      "lab",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "env",
+      "environment_command": "import",
+      "path": "lab",
+      "apply": false,
+      "allow_newer": false
+    }
+  },
+  {
+    "argv": [
+      "maintenance",
+      "summary",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "maintenance",
+      "maintenance_command": "summary",
+      "stale_years": 3
+    }
+  },
+  {
+    "argv": [
+      "maintenance",
+      "list",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "maintenance",
+      "maintenance_command": "list",
+      "group": null,
+      "status": null,
+      "stale_years": 3,
+      "limit": 100
+    }
+  },
+  {
+    "argv": [
+      "collection",
+      "list",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "collection",
+      "collection_command": "list"
+    }
+  },
+  {
+    "argv": [
+      "collection",
+      "show",
+      "lab",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "collection",
+      "collection_command": "show",
+      "name": "lab"
+    }
+  },
+  {
+    "argv": [
+      "collection",
+      "apply",
+      "lab",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "collection",
+      "collection_command": "apply",
+      "name": "lab",
+      "apply": false,
+      "snapshot": false
+    }
+  },
+  {
+    "argv": [
+      "audit",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "audit",
+      "output": null
+    }
+  },
+  {
+    "argv": [
+      "lock",
+      "create",
+      "lab",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "lock",
+      "lock_command": "create",
+      "path": "lab",
+      "names": []
+    }
+  },
+  {
+    "argv": [
+      "lock",
+      "compare",
+      "lab",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "lock",
+      "lock_command": "compare",
+      "path": "lab"
+    }
+  },
+  {
+    "argv": [
+      "lock",
+      "sbom",
+      "lab",
+      "lab",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "lock",
+      "lock_command": "sbom",
+      "path": "lab",
+      "output": "lab",
+      "format": "cyclonedx"
+    }
+  },
+  {
+    "argv": [
+      "snapshot",
+      "status",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "snapshot",
+      "snapshot_command": "status"
+    }
+  },
+  {
+    "argv": [
+      "snapshot",
+      "create",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "snapshot",
+      "snapshot_command": "create",
+      "description": "BlackForge manual snapshot",
+      "apply": false
+    }
+  },
+  {
+    "argv": [
+      "snapshot",
+      "rollback-plan",
+      "lab",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "snapshot",
+      "snapshot_command": "rollback-plan",
+      "lockfile": "lab",
+      "cache": "/var/cache/pacman/pkg"
+    }
+  },
+  {
+    "argv": [
+      "community",
+      "list",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "community",
+      "community_command": "list"
+    }
+  },
+  {
+    "argv": [
+      "community",
+      "show",
+      "lab",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "community",
+      "community_command": "show",
+      "name": "lab"
+    }
+  },
+  {
+    "argv": [
+      "community",
+      "validate",
+      "lab",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "community",
+      "community_command": "validate",
+      "path": "lab"
+    }
+  },
+  {
+    "argv": [
+      "community",
+      "compare",
+      "lab",
+      "lab",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "community",
+      "community_command": "compare",
+      "left": "lab",
+      "right": "lab"
+    }
+  },
+  {
+    "argv": [
+      "community",
+      "apply",
+      "lab",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "community",
+      "community_command": "apply",
+      "name": "lab",
+      "apply": false,
+      "snapshot": false
+    }
+  },
+  {
+    "argv": [
+      "aur",
+      "search",
+      "lab",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "aur",
+      "enable_aur": false,
+      "aur_command": "search",
+      "query": [
+        "lab"
+      ],
+      "limit": 25
+    }
+  },
+  {
+    "argv": [
+      "aur",
+      "info",
+      "lab",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "aur",
+      "enable_aur": false,
+      "aur_command": "info",
+      "name": "lab"
+    }
+  },
+  {
+    "argv": [
+      "dashboard",
+      "build",
+      "lab",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "dashboard",
+      "dashboard_command": "build",
+      "path": "lab",
+      "record": false,
+      "history": null
+    }
+  },
+  {
+    "argv": [
+      "integration",
+      "systemd",
+      "lab",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "integration",
+      "integration_command": "systemd",
+      "path": "lab"
+    }
+  },
+  {
+    "argv": [
+      "integration",
+      "packagekit",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "integration",
+      "integration_command": "packagekit"
+    }
+  },
+  {
+    "argv": [
+      "workspace",
+      "create",
+      "lab",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "workspace",
+      "workspace_command": "create",
+      "path": "lab",
+      "packages": [],
+      "preset": null,
+      "snapshot_policy": "off",
+      "force": false
+    }
+  },
+  {
+    "argv": [
+      "workspace",
+      "show",
+      "lab",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "workspace",
+      "workspace_command": "show",
+      "path": "lab"
+    }
+  },
+  {
+    "argv": [
+      "workspace",
+      "plan",
+      "lab",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "workspace",
+      "workspace_command": "plan",
+      "path": "lab"
+    }
+  },
+  {
+    "argv": [
+      "workspace",
+      "verify",
+      "lab",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "workspace",
+      "workspace_command": "verify",
+      "path": "lab"
+    }
+  },
+  {
+    "argv": [
+      "workspace",
+      "apply",
+      "lab",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "workspace",
+      "workspace_command": "apply",
+      "path": "lab",
+      "apply": false
+    }
+  },
+  {
+    "argv": [
+      "workspace",
+      "migrate",
+      "lab",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "workspace",
+      "workspace_command": "migrate",
+      "path": "lab"
+    }
+  },
+  {
+    "argv": [
+      "setup",
+      "check",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "setup",
+      "setup_command": "check",
+      "strap_sha256": null
+    }
+  },
+  {
+    "argv": [
+      "setup",
+      "repair",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "setup",
+      "setup_command": "repair",
+      "strap_sha256": null
+    }
+  },
+  {
+    "argv": [
+      "setup",
+      "completions",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "setup",
+      "setup_command": "completions",
+      "strap_sha256": null
+    }
+  },
+  {
+    "argv": [
+      "setup",
+      "repository",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "setup",
+      "setup_command": "repository",
+      "strap_sha256": null
+    }
+  },
+  {
+    "argv": [
+      "--catalog",
+      "tools.json",
+      "install",
+      "arch:extra/nmap",
+      "--stage-downloads",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": "tools.json",
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "install",
+      "names": [
+        "arch:extra/nmap"
+      ],
+      "category": null,
+      "profile": null,
+      "retries": 2,
+      "setup_repo": false,
+      "snapshot": false,
+      "stage_downloads": true,
+      "snapshot_policy": null
+    }
+  },
+  {
+    "argv": [
+      "sync",
+      "--check",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "sync",
+      "url": "https://www.blackarch.org/tools.html",
+      "output": null,
+      "diff": false,
+      "check": true,
+      "approve_removals": null
+    }
+  },
+  {
+    "argv": [
+      "update",
+      "catalog",
+      "--diff",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "update",
+      "update_command": "catalog",
+      "url": "https://www.blackarch.org/tools.html",
+      "output": null,
+      "diff": true,
+      "check": false,
+      "approve_removals": null
+    }
+  },
+  {
+    "argv": [
+      "self-update",
+      "--check",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "self-update",
+      "check": true,
+      "apply": false
+    }
+  },
+  {
+    "argv": [
+      "update",
+      "app",
+      "--apply",
+      "--dry-run",
+      "--json"
+    ],
+    "namespace": {
+      "catalog": null,
+      "json": true,
+      "dry_run": true,
+      "yes": false,
+      "no_color": false,
+      "command": "update",
+      "update_command": "app",
+      "apply": true
+    }
+  }
+]

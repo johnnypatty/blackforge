@@ -48,13 +48,68 @@ between separate menus.
 **[Read the searchable wiki](https://johnnypatty.github.io/blackforge/wiki/)** ·
 **[Browse community presets](https://johnnypatty.github.io/blackforge/#presets)**
 
+## Development preview · Linux and ForgePassport
+
+The public release is v0.6.0. These examples apply to the development branch.
+Use Python 3.10+ with venv and pip. On Debian or Ubuntu, install the distribution's
+`python3-venv` and `python3-pip` packages first. From a trusted checkout, run:
+
+```bash
+bash install.sh --portable
+export PATH="$HOME/.local/bin:$PATH"
+blackforge system
+blackforge --read-only search clamav
+blackforge compatibility --distro debian
+blackforge workspace create ./demo arch:extra/clamav arch:core/audit
+blackforge passport export ./demo --output inventory.json
+blackforge --read-only passport check inventory.json --distro ubuntu
+```
+
+| Host | What you can do |
+| --- | --- |
+| Arch and BlackArch with pacman | Native package management after normal setup and confirmation |
+| Debian and Ubuntu | Catalog browsing, workspace inspection and local APT candidate checks |
+| Other Linux distributions with Bash and Python | Experimental catalog browsing and offline comparisons |
+
+Portable setup skips the privileged package lock. Use the normal installer for
+native Arch transactions. Add `--read-only` for a conservative command allowlist
+that also blocks report files and interactive actions. Network reads are possible.
+
+ForgePassport exports only a format identifier and sorted package identities.
+Review the names before sharing. A direct match means the package names agree.
+An equivalent is a reviewed name mapping such as Arch audit to Debian auditd.
+The initial Debian and Ubuntu list covers AppArmor, ClamAV, Lynis and auditd.
+Unknown mappings require review. Local APT candidates can reflect stale indexes.
+Cross-host comparisons run offline and cannot establish availability or runtime success.
+No passport can execute commands, add a repository or install a package.
+
+### Recover a user installation
+
+Use the staged installer for the first migration from v0.6. Its old updater
+still changes files in place. New installs keep versioned environments and
+select one after verification and smoke checks. Inspect any reported incomplete
+directory before cleanup. Never move an installed virtual environment.
+
+```bash
+blackforge update app --rollback --dry-run
+blackforge self-update --rollback
+```
+
+Rollback changes only the selected app. Installed packages, history and workspaces
+stay in place. Native installations use pacman. Uninstall preserves modified
+integrations and shared lock infrastructure. A release requires a separately
+authorized annotated version tag pointing to the tested commit. Reruns cannot
+replace existing releases.
+
+[Full command reference](docs/command-reference.md) · `blackforge help --all`
+
 ## At a glance
 
 | Evidence snapshot | Count | What it means |
 | --- | ---: | --- |
-| BlackArch website entries | **2,861** | Catalog rows bundled with BlackForge |
-| Published in the audited x86-64 repository | **2,858** | Package appeared in the refreshed 2026-07-29 repository database check |
-| Website-listed but absent from that snapshot | **3** | `rtl`, `sr`, and `vega`; not proof their upstreams are dead |
+| BlackArch website entries | **2,880** | Catalog rows bundled with the development branch |
+| Published in the audited x86-64 repository | **2,878** | Package appeared in the 2026-12-19 repository database check |
+| Website-listed but absent from that snapshot | **2** | `rtl` and `sr` require review |
 | BlackArch functional categories | **49** | Scanner, webapp, forensic, wireless, and other BlackArch categories |
 | Curated official Arch packages | **17** | Reviewed metadata from official repositories; seven are new in v0.6 |
 | Reviewed community presets | **3** | Data-only, source-qualified package sets; no commands or hooks |
@@ -228,7 +283,7 @@ BlackForge deliberately keeps the sources separate.
 
 | Source | Scope | Example reference | Installed by |
 | --- | --- | --- | --- |
-| **BlackArch** | All 2,861 bundled website entries | `amass` or `blackarch:amass` | `pacman` from `[blackarch]` |
+| **BlackArch** | All 2,880 bundled website entries | `amass` or `blackarch:amass` | `pacman` from `[blackarch]` |
 | **Official Arch, curated** | 17 reviewed packages from official repositories | `arch:extra/nmap` | `pacman` from `core`/`extra`/`multilib` |
 
 The curated official Arch list currently contains:
@@ -282,21 +337,22 @@ CycloneDX SBOM. Failed package operations leave previous artifacts untouched.
 
 ## Maintenance evidence
 
-BlackForge exposes two top-level maintenance groups for the **2,861 BlackArch
+BlackForge exposes two top-level maintenance groups for the **2,880 BlackArch
 catalog entries**:
 
 1. **Recently maintained** — verified upstream activity newer than the cutoff.
 2. **Needs attention** — stale, archived, or unknown upstream evidence.
 
-The bundled 2026-07-29 snapshot uses a three-year cutoff by default:
+The 2026-12-19 snapshot uses a three-year cutoff. Check freshness separately.
+94 observations were fresh, 2,761 expired and 25 undated when assembled.
 
 | Group | Status | Count | Meaning |
 | --- | --- | ---: | --- |
-| Recently maintained | `current` | **780** | Verified upstream activity after the three-year cutoff |
-| Needs attention | `stale` | **680** | Last verified activity is at least three years old |
+| Recently maintained | `current` | **720** | Recorded upstream activity after the three-year cutoff |
+| Needs attention | `stale` | **740** | Last verified activity is at least three years old |
 | Needs attention | `archived` | **143** | Upstream repository is archived |
-| Needs attention | `unknown` | **1,258** | No supported or reachable activity source was verified |
-| **Total** |  | **2,861** | Every BlackArch catalog entry is represented |
+| Needs attention | `unknown` | **1,277** | No supported or reachable activity source was verified |
+| **Total** |  | **2,880** | Every active BlackArch catalog entry is represented |
 
 ```bash
 blackforge maintenance summary
@@ -468,7 +524,8 @@ activity metadata, not proof that a program works, is compatible, or is safe
 to run; use the availability and runtime boundaries above when evaluating a
 tool.
 
-The weekly reviewed-refresh workflow produces a candidate diff report artifact
+The daily reviewed-refresh workflow checks up to 120 due entries, records
+partial failures and preserves previous observations. It produces a diff report
 and validates the catalog, maintenance membership, curated sources, and
 community presets before proposing a PR. It refreshes maintenance evidence in
 bounded batches. A source or preset reference to a retired tool stops the
@@ -579,7 +636,7 @@ status is shown by the CI badge at the top of this README.
 | Enable BlackArch through BlackForge | The official repository setup path completes in the disposable container |
 | Install `0trace`, verify with `pacman -Q`, then remove it | One real package lifecycle works through pacman |
 
-This is a focused integration smoke test, not a claim that all 2,861 programs
+This is a focused integration smoke test, not a claim that all 2,880 programs
 were launched. If the live CI badge is failing, treat the corresponding
 integration result as unverified until the workflow is green again.
 

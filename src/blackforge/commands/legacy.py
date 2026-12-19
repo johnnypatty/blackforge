@@ -1,46 +1,26 @@
-"""Lossless compatibility adapter metadata for the v0.5 command surface."""
+"""Compatibility names and destinations derived from real command specs."""
 
 from __future__ import annotations
 
-import argparse
+from dataclasses import dataclass
 
-from . import CommandServices, CommandSpec, _dispatch
-
-
-def _configure(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("arguments", nargs=argparse.REMAINDER)
+from .context import CommandSpec
 
 
-def _handler(name: str):
-    def handle(args: argparse.Namespace, services: CommandServices) -> int:
-        return _dispatch(f"compat:{name}", args, services)
+@dataclass(frozen=True, slots=True)
+class LegacyRoute:
+    alias: str
+    destination: tuple[str, ...]
+    spec: CommandSpec
 
-    return handle
+    @property
+    def configure(self):
+        return self.spec.configure
 
+    @property
+    def handler(self):
+        return self.spec.handler
 
-COMPAT_NAMES = (
-    "help",
-    "version",
-    "sync",
-    "categories",
-    "check",
-    "profile",
-    "export",
-    "completion",
-    "plan",
-    "mirror",
-    "updates",
-    "env",
-    "collection",
-    "lock",
-    "snapshot",
-    "community",
-    "aur",
-    "dashboard",
-    "integration",
-)
-
-COMPAT_SPECS = {
-    name: CommandSpec(name, argparse.SUPPRESS, _configure, _handler(name))
-    for name in COMPAT_NAMES
-}
+    @property
+    def mutation_cases(self):
+        return tuple((self.alias, *args[1:]) for args in self.spec.mutation_cases)

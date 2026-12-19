@@ -8,6 +8,9 @@ import pytest
 
 from blackforge import cli
 from blackforge.catalog import Catalog
+from blackforge.commands import context as context_commands
+from blackforge.commands import maintenance as maintenance_commands
+from blackforge.commands import package_support as package_support_commands
 from blackforge.maintenance import (
     MaintenanceEvidence,
     MaintenanceSnapshot,
@@ -39,7 +42,7 @@ def offline_cli(
     state_home = tmp_path / "state"
     monkeypatch.setenv("XDG_STATE_HOME", str(state_home))
     monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
-    monkeypatch.setattr(cli, "load_catalog", lambda _path=None: catalog)
+    monkeypatch.setattr(context_commands, "load_catalog", lambda _path=None: catalog)
     monkeypatch.setattr(
         cli.PacmanBackend,
         "supported",
@@ -60,7 +63,7 @@ def test_help_and_nested_help_do_not_load_catalog(
     def fail_catalog_load(*_args, **_kwargs):
         raise AssertionError("help must be available before catalog loading")
 
-    monkeypatch.setattr(cli, "load_catalog", fail_catalog_load)
+    monkeypatch.setattr(context_commands, "load_catalog", fail_catalog_load)
 
     assert cli.run(["help"]) == 0
     assert "usage: blackforge" in capsys.readouterr().out
@@ -92,7 +95,7 @@ def test_global_json_and_catalog_options_work_after_search_subcommand(
         loaded.append(path)
         return _catalog()
 
-    monkeypatch.setattr(cli, "load_catalog", load)
+    monkeypatch.setattr(context_commands, "load_catalog", load)
     monkeypatch.setattr(
         cli.PacmanBackend,
         "supported",
@@ -192,7 +195,7 @@ def test_maintenance_summary_has_two_top_groups_and_evidence_counts(
         assert required is True
         return snapshot
 
-    monkeypatch.setattr(cli, "load_bundled_maintenance", load_maintenance)
+    monkeypatch.setattr(maintenance_commands, "load_bundled_maintenance", load_maintenance)
     assert (
         cli.run(["maintenance", "summary", "--stale-years", "5", "--json"])
         == 0
@@ -295,8 +298,8 @@ def test_install_dry_run_does_not_create_journal_history_or_call_backend(
         raise AssertionError("dry-run crossed a mutation boundary")
 
     monkeypatch.setattr(cli.PacmanBackend, "install", forbidden)
-    monkeypatch.setattr(cli.TransactionJournal, "begin", forbidden)
-    monkeypatch.setattr(cli.HistoryStore, "append", forbidden)
+    monkeypatch.setattr(package_support_commands.TransactionJournal, "begin", forbidden)
+    monkeypatch.setattr(package_support_commands.HistoryStore, "append", forbidden)
 
     assert cli.run(["install", "arch:extra/nmap", "--dry-run", "--json"]) == 0
     payload = json.loads(capsys.readouterr().out)

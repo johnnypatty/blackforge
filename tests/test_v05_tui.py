@@ -2,9 +2,11 @@ from __future__ import annotations
 
 import pytest
 
-from blackforge import cli
 from blackforge.backend import PacmanBackend
 from blackforge.catalog import bundled_catalog
+from blackforge.commands import (
+    install_center_support as install_center_support_commands,
+)
 from blackforge.models import Tool
 from blackforge.sources import resolve_arch_tool
 from blackforge.tui import TuiError, TuiMetadata, TuiState
@@ -74,7 +76,7 @@ def test_cli_builds_honest_tui_metadata(monkeypatch: pytest.MonkeyPatch) -> None
     )
     amass = bundled_catalog().by_name["amass"]
     nmap = resolve_arch_tool("arch:extra/nmap")
-    metadata = cli._build_tui_metadata([amass, nmap], backend)
+    metadata = install_center_support_commands._build_tui_metadata([amass, nmap], backend)
     assert metadata["amass"].installed is True
     assert metadata["amass"].available is True
     assert metadata["arch:extra/nmap"].installed is False

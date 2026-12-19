@@ -34,7 +34,7 @@ def _atomic_write(path: Path, content: str) -> None:
 
 def _one_line(template: str, key: str, expression: str, label: str) -> str:
     selector = re.escape(key)
-    if key == "sha256sums":
+    if key in {"sha256sums", "source"}:
         selector += r"(?:_[A-Za-z0-9_]+)?"
     rows = re.findall(rf"(?m)^[ \t]*{selector}\b[^\n]*$", template)
     if len(rows) != 1 or re.fullmatch(expression, rows[0]) is None:

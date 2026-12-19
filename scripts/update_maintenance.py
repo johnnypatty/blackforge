@@ -383,6 +383,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         default=DEFAULT_TIMEOUT_SECONDS,
     )
     parser.add_argument("--force", action="store_true")
+    parser.add_argument("--allow-partial", action="store_true",
+                        help="allow reviewed partial results if at least one observation succeeded")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument(
         "--reconcile-only",
@@ -458,6 +460,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     due_repositories = sorted(repository_tools)
 
     failures = 0
+    successes = 0
     for start in range(0, len(due_repositories), args.batch_size):
         batch = due_repositories[start : start + args.batch_size]
         try:
@@ -497,6 +500,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                             checked_at=today,
                             stale_years=args.stale_years,
                         )
+                        successes += 1
                     except (MaintenanceError, TypeError, ValueError) as exc:
                         failures += 1
                         records[name] = _failed_observation(
@@ -517,7 +521,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         counts[record.status.value] = counts.get(record.status.value, 0) + 1
     print(f"Wrote {len(records)} maintenance records to {args.output}")
     print("Counts: " + ", ".join(f"{key}={count}" for key, count in counts.items()))
-    return 1 if failures else 0
+    if failures:
+        print(f"Failed observations: {failures}. Successful: {successes}.", file=sys.stderr)
+        if not (args.allow_partial and successes):
+            return 1
+    return 0
 
 
 if __name__ == "__main__":

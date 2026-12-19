@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 from blackforge import cli
+from blackforge import doctor as doctor_commands
 from blackforge.doctor import RepairAction, apply_doctor_repairs, doctor_repair_plan
 
 
@@ -78,7 +79,7 @@ def test_cli_doctor_dry_run_takes_precedence(
         "missing",
         tmp_path / "state",
     )
-    monkeypatch.setattr(cli, "doctor_repair_plan", lambda **_kwargs: [action])
+    monkeypatch.setattr(doctor_commands, "doctor_repair_plan", lambda **_kwargs: [action])
     monkeypatch.setattr(cli.PacmanBackend, "supported", property(lambda _self: False))
     result = cli.run(["--json", "--dry-run", "doctor", "--fix"])
     assert result == 2
@@ -102,7 +103,7 @@ def test_cli_doctor_failed_repair_returns_operational_error_and_continues(
         "missing",
         tmp_path / "state",
     )
-    monkeypatch.setattr(cli, "doctor_repair_plan", lambda **_kwargs: [failed, safe])
+    monkeypatch.setattr(doctor_commands, "doctor_repair_plan", lambda **_kwargs: [failed, safe])
     monkeypatch.setattr(cli.PacmanBackend, "supported", property(lambda _self: True))
     monkeypatch.setattr(cli.PacmanBackend, "repo_enabled", property(lambda _self: True))
     assert cli.run(["--json", "doctor", "--fix"]) == 1
