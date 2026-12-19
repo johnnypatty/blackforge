@@ -211,6 +211,28 @@ def test_activation_failure_keeps_complete_selection(tmp_path, monkeypatch, afte
     assert first.read_bytes() == second.read_bytes() == b"old"
 
 
+def test_completed_receipt_is_immutable(tmp_path):
+    paths = app_paths(tmp_path)
+    make_selection(paths)
+    receipt = state.inspect_selection(paths.root)
+    with pytest.raises(AppStateError, match="overwrite"):
+        state.write_receipt(paths.root, {**receipt, "version": "0.7.0"})
+    assert state.inspect_selection(paths.root) == receipt
+
+
+def test_failed_initial_activation_leaves_no_pointer(tmp_path, monkeypatch):
+    paths = app_paths(tmp_path)
+    make_selection(paths, select=False)
+
+    def fail(*args):
+        raise OSError("read-only volume")
+
+    monkeypatch.setattr(state, "atomic_write_json_durable", fail)
+    with pytest.raises(AppStateError, match="unchanged"):
+        state.select_completed(paths.root, FIRST)
+    assert not (paths.root / "current.json").exists()
+
+
 def test_reject_relative_or_unsafe_paths(tmp_path, monkeypatch):
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("XDG_DATA_HOME", "relative")

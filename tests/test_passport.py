@@ -74,6 +74,21 @@ def test_native_apt_observation_is_separate_from_mapping(monkeypatch):
     assert passport.compare(["arch:extra/clamav"], "fedora")["mapped"] == 0
 
 
+@pytest.mark.parametrize("outcome", ["timeout", "error", "none"])
+def test_offline_apt_failures_do_not_claim_availability(monkeypatch, outcome):
+    monkeypatch.setattr(passport, "host_id", lambda: "ubuntu")
+
+    def run(cmd, **kwargs):
+        if outcome == "timeout":
+            raise subprocess.TimeoutExpired(cmd, 6)
+        return subprocess.CompletedProcess(cmd, int(outcome == "error"), "Candidate: (none)", "")
+
+    monkeypatch.setattr(subprocess, "run", run)
+    item = passport.compare(["arch:extra/clamav"], None)["entries"][0]
+    assert item["availability"] == ("no-local-candidate" if outcome == "none" else "unknown")
+    assert item["version"] is None
+
+
 def test_unknown_linux_with_pacman_is_not_arch(monkeypatch):
     monkeypatch.setattr(platform_support.platform, "system", lambda: "Linux")
     monkeypatch.setattr(

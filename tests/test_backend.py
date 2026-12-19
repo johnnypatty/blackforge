@@ -191,12 +191,18 @@ def test_changed_strap_requires_exact_reviewed_sha256(
     backend = PacmanBackend()
     with pytest.raises(BackendError, match="strap-sha256"):
         backend.download_strap()
+    monkeypatch.setattr("blackforge.backend.EXPECTED_STRAP_SHA1", hashlib.sha1(data).hexdigest())
+    with pytest.raises(BackendError, match="SHA-256"):
+        backend.download_strap()
     path, actual_digest, _, matched = backend.download_strap(reviewed_sha256=digest)
     try:
         assert actual_digest == digest
         assert matched is False
     finally:
         path.unlink()
+    monkeypatch.setattr("blackforge.backend.EXPECTED_STRAP_SHA256", digest)
+    with pytest.raises(BackendError, match="explicitly reviewed"):
+        backend.download_strap(reviewed_sha256="0" * 64)
 
 
 def _recording_transaction_backend(
