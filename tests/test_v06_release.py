@@ -97,7 +97,7 @@ def test_source_recipes_bind_the_exact_v070_archive() -> None:
 
 
 def test_binary_recipe_binds_the_ci_built_native_package() -> None:
-    expected = "58e9c0a0bca75edf9a7e410f23dc3fb86698ec20cf661b100df5f18319faea9f"
+    expected = "83edc7fe5c5fe70a1ea38a796a4e4bf49eedee10259c676ab93d143c7cdc2095"
     assert expected in _text("packaging/aur/blackforge-bin/PKGBUILD")
     assert expected in _text("packaging/aur/blackforge-bin/.SRCINFO")
 
