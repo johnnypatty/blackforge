@@ -1,11 +1,11 @@
 {
-  "catalog_tools": 2861,
+  "catalog_tools": 2880,
   "reviewed_arch_tools": 17,
-  "release": "0.6.0",
+  "release": "0.7.0",
   "maintenance": {
-    "current": 780,
-    "stale": 680,
-    "unknown": 1258,
+    "current": 720,
+    "stale": 740,
+    "unknown": 1277,
     "archived": 143
   },
   "community_presets": 3
