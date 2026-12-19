@@ -79,7 +79,7 @@ case ":${PATH}:" in
     *":${bin_dir}:"*) ;;
     *)
         printf 'Add this to your shell profile, then open a new terminal:\n'
-        printf '  export PATH="$HOME/.local/bin:$PATH"\n'
+        printf "  export PATH=\"\$HOME/.local/bin:\$PATH\"\\n"
         ;;
 esac
 if [[ $# -eq 1 ]]; then

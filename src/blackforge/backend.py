@@ -29,7 +29,8 @@ from .sources import (
 )
 
 BLACKARCH_STRAP_URL = "https://blackarch.org/strap.sh"
-EXPECTED_STRAP_SHA1 = "00688950aaf5e5804d2abebb8d3d3ea1d28525ed"
+EXPECTED_STRAP_SHA1 = "d338a4bb95d9e09f97508da68ac9e17d963b85f6"
+EXPECTED_STRAP_SHA256 = "dc0737cc75d64d03e9ec2212f989f17cdcf0162c2db5980e256093e293abfb8b"
 PACKAGE_NAME = re.compile(r"^[a-zA-Z0-9@._+][a-zA-Z0-9@._+-]*$")
 REPOSITORY_NAME = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9._-]*$")
 MAX_STRAP_BYTES = 1024 * 1024
@@ -997,7 +998,7 @@ class PacmanBackend:
             raise BackendError("Downloaded setup script does not have a shebang")
         sha1 = hashlib.sha1(data).hexdigest()
         sha256 = hashlib.sha256(data).hexdigest()
-        checksum_matched = sha1 == EXPECTED_STRAP_SHA1
+        checksum_matched = sha1 == EXPECTED_STRAP_SHA1 and sha256 == EXPECTED_STRAP_SHA256
         if reviewed_sha256 is not None and not re.fullmatch(
             r"[0-9a-fA-F]{64}", reviewed_sha256
         ):
@@ -1007,10 +1008,12 @@ class PacmanBackend:
         reviewed_matches = (
             reviewed_sha256 is not None and reviewed_sha256.casefold() == sha256
         )
+        if reviewed_sha256 is not None and not reviewed_matches:
+            raise BackendError("Setup script differs from the explicitly reviewed --strap-sha256")
         if not checksum_matched and not reviewed_matches:
             raise BackendError(
                 "The official setup script no longer matches BlackForge's pinned "
-                f"SHA-1 (expected {EXPECTED_STRAP_SHA1}, got {sha1}). Review the "
+                f"checksums (expected SHA-256 {EXPECTED_STRAP_SHA256}, got {sha256}). Review the "
                 "downloaded script and rerun with "
                 f"`--strap-sha256 {sha256}` only if you trust that exact file."
             )
