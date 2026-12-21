@@ -7,19 +7,13 @@ import re
 import subprocess
 from pathlib import Path
 
+from .package_mappings import reviewed
 from .platform_support import ARCH_IDS, host_id
 from .sources import SourceError, parse_source_qualified_reference
 from .workspaces import MAX_WORKSPACE_PACKAGES, read_workspace
 
 FORMAT = "forgepassport/1"
 LIMIT = 128 * 1024
-# Reviewed project identities. A package mapping alone does not establish availability.
-REVIEWED = {
-    "arch:extra/apparmor": "apparmor",
-    "arch:extra/clamav": "clamav",
-    "arch:extra/lynis": "lynis",
-    "arch:core/audit": "auditd",
-}
 
 
 def _validate(items: object) -> list[str]:
@@ -137,13 +131,13 @@ def compare(references: list[str], distro: str | None) -> dict:
     if not re.fullmatch(r"[a-z0-9][a-z0-9_.-]{0,63}", target):
         raise ValueError("Use a Linux distribution ID such as debian or ubuntu")
     local_apt = target == host and target in {"ubuntu", "debian"}
+    mappings = reviewed(target)
     entries = []
     for identity in _validate(references):
         source = parse_source_qualified_reference(identity)
-        package = None
-        if target in {"debian", "ubuntu"}:
-            package = REVIEWED.get(identity)
-        elif target in ARCH_IDS:
+        mapping = mappings.get(identity)
+        package = mapping.package if mapping else None
+        if target in ARCH_IDS:
             # Even a native inventory might include a retired or unknown name.
             package = source.name
         status = (
@@ -163,6 +157,9 @@ def compare(references: list[str], distro: str | None) -> dict:
                 "status": status,
                 "availability": availability,
                 "version": version,
+                "official_url": mapping.official_url if mapping else None,
+                "review_date": mapping.review_date if mapping else None,
+                "split_note": mapping.split_note if mapping else None,
             }
         )
     mapped = sum(entry["status"] != "review" for entry in entries)

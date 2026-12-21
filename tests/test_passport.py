@@ -71,7 +71,39 @@ def test_native_apt_observation_is_separate_from_mapping(monkeypatch):
     row = passport.compare(["arch:extra/clamav"], None)["entries"][0]
     assert row["availability"] == "local-candidate"
     assert row["version"] == "1.2"
-    assert passport.compare(["arch:extra/clamav"], "fedora")["mapped"] == 0
+    cross = passport.compare(["arch:extra/clamav"], "fedora")["entries"][0]
+    assert cross["package"] == "clamav" and cross["availability"] == "unknown"
+
+
+@pytest.mark.parametrize(
+    "target, prefix, cli, unverified",
+    [
+        ("debian", "https://packages.debian.org/trixie/", "tshark", "trivy"),
+        ("ubuntu", "https://packages.ubuntu.com/noble/", "tshark", "gitleaks"),
+        ("fedora", "https://packages.fedoraproject.org/pkgs/", "wireshark-cli", "apparmor"),
+    ],
+)
+def test_reviewed_targets(target, prefix, cli, unverified, monkeypatch, capsys):
+    from blackforge.cli import run
+
+    monkeypatch.setattr(passport, "host_id", lambda: "unknown")
+    monkeypatch.setattr(subprocess, "Popen", lambda *a, **k: pytest.fail("not offline"))
+    assert run(["compatibility", "--distro", target, "--json"]) == 0
+    result = json.loads(capsys.readouterr().out)
+    assert result["mapped"] >= 6
+    rows = {r["reference"]: r for r in result["entries"]}
+    assert rows["arch:core/audit"]["package"] == ("audit" if target == "fedora" else "auditd")
+    assert rows["arch:extra/wireshark-qt"]["package"] == "wireshark"
+    assert rows["arch:extra/wireshark-cli"]["package"] == cli
+    assert "GUI" in rows["arch:extra/wireshark-qt"]["split_note"]
+    assert "CLI" in rows["arch:extra/wireshark-cli"]["split_note"]
+    for row in rows.values():
+        if row["package"]:
+            assert row["official_url"].startswith(prefix)
+            assert row["official_url"].rstrip("/").endswith("/" + row["package"])
+            assert row["review_date"] == "2026-12-21"
+    unknown = ["blackarch:clamav", "arch:extra/cargo-audit", f"arch:extra/{unverified}"]
+    assert passport.compare(unknown, target)["review"] == 3
 
 
 @pytest.mark.parametrize("outcome", ["timeout", "error", "none"])

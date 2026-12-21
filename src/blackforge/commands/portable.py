@@ -8,6 +8,7 @@ from pathlib import Path
 
 from .. import passport
 from ..output import emit_json, table
+from ..package_mappings import DEFAULT_REFERENCES
 from ..platform_support import native_supported, system_info
 from ..workspaces import WorkspaceError
 
@@ -121,7 +122,7 @@ def handle(args: argparse.Namespace) -> int:
         if args.command == "passport":
             references = passport.read_inventory(args.input)
         else:
-            references = args.references or list(passport.REVIEWED)
+            references = args.references or DEFAULT_REFERENCES
         result = passport.compare(references, args.distro)
         if args.json:
             emit_json(result)
@@ -140,6 +141,9 @@ def handle(args: argparse.Namespace) -> int:
                     for row in result["entries"]
                 ),
             )
+            for row in result["entries"]:
+                if row["split_note"]:
+                    print(f"{row['reference']}: {row['split_note']}")
             print(result["note"])
         return 0
     except (ValueError, OSError, WorkspaceError) as exc:
