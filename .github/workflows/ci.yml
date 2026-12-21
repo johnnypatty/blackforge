@@ -78,6 +78,52 @@ jobs:
           test ! -e "$HOME/.local/bin/blackforge"
           EOF
 
+  portable-fedora:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Prepare Fedora 44 cache and install portable app twice
+        run: |
+          docker build --progress=plain -t passport-fedora -f - . <<'DOCKER'
+          FROM fedora:44
+          RUN dnf5 -y install python3 python3-pip shadow-utils && useradd -m tester && dnf5 clean all
+          ENV HOME=/home/tester PATH=/home/tester/.local/bin:$PATH
+          COPY --chown=tester:tester . /home/tester/source/
+          USER tester
+          WORKDIR /home/tester/source
+          RUN test "$(id -u)" != 0 && bash install.sh --portable && bash install.sh --portable
+          RUN dnf5 --no-plugins --repo=fedora,updates makecache
+          DOCKER
+      - name: Verify offline candidates, comparison and recovery
+        run: |
+          docker run --rm --network none -i passport-fedora bash -euo pipefail <<'EOF'
+          test "$(id -u)" != 0
+          blackforge system --json | python3 -c 'import json,sys; s=json.load(sys.stdin); assert s["mode"] == "catalog-only" and s["dnf_inventory"]'
+          blackforge workspace create ./demo arch:extra/lynis arch:extra/tcpdump arch:core/audit
+          blackforge passport export ./demo --output inventory.json
+          dnf5 --quiet --cacheonly --no-plugins --repo=fedora,updates repo info --json
+          blackforge --read-only passport check inventory.json --distro fedora --json | tee result.json
+          python3 -c 'import json; assert any(e["availability"] == "local-candidate" and e["version"] for e in json.load(open("result.json"))["entries"])'
+          blackforge --read-only passport diff inventory.json ./demo --json | python3 -c 'import json,sys; assert json.load(sys.stdin)["counts"]["unchanged"] == 3'
+          blackforge update app --rollback --dry-run
+          blackforge self-update --rollback --yes
+          blackforge --version
+          bash uninstall.sh
+          test -f demo/blackforge.workspace.json
+          test ! -e "$HOME/.local/bin/blackforge"
+          EOF
+      - name: Empty cache and unavailable manager stay unknown
+        run: |
+          check_unknown() {
+            docker run --rm --network none "$@" passport-fedora \
+              blackforge --read-only compatibility arch:extra/lynis --json |
+              python3 -c 'import json,sys; assert json.load(sys.stdin)["entries"][0]["availability"] == "unknown"'
+          }
+          check_unknown --tmpfs /home/tester/.cache --tmpfs /var/cache/libdnf5
+          check_unknown --mount type=bind,source=/dev/null,target=/usr/bin/dnf5,readonly
+
   arch-first-run:
     runs-on: ubuntu-latest
     container: archlinux:base-devel

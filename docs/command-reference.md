@@ -708,7 +708,7 @@ export package identities without paths or credentials
 
 ## passport check
 
-inspect a passport file or an existing workspace
+inspect an inventory using reviewed mappings and local APT or DNF5 caches
 
 - `-h, --help` — show this help message and exit
 - `input` — Positional argument

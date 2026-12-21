@@ -63,12 +63,15 @@ blackforge compatibility --distro debian
 blackforge workspace create ./demo arch:extra/clamav arch:core/audit
 blackforge passport export ./demo --output inventory.json
 blackforge --read-only passport check inventory.json --distro ubuntu
+blackforge --read-only passport check inventory.json --distro fedora
+blackforge --read-only passport diff inventory.json ./demo --json
 ```
 
 | Host | What you can do |
 | --- | --- |
 | Arch and BlackArch with pacman | Native package management after normal setup and confirmation |
 | Debian and Ubuntu | Catalog browsing, workspace inspection and local APT candidate checks |
+| Fedora (development preview) | Catalog browsing and cached DNF5 candidate checks |
 | Other Linux distributions with Bash and Python | Experimental catalog browsing and offline comparisons |
 
 Portable setup skips the privileged package lock. Use the normal installer for
@@ -78,8 +81,11 @@ that also blocks report files and interactive actions. Network reads are possibl
 ForgePassport exports only a format identifier and sorted package identities.
 Review the names before sharing. A direct match means the package names agree.
 An equivalent is a reviewed name mapping such as Arch audit to Debian auditd.
-The initial Debian and Ubuntu list covers AppArmor, ClamAV, Lynis and auditd.
-Unknown mappings require review. Local APT candidates can reflect stale indexes.
+Development CI targets Fedora 44 (8 reviewed mappings), Debian 13 (8) and
+Ubuntu 24.04 (7). Wireshark GUI and CLI mappings are separate. APT and DNF5
+caches may be stale. Fedora checks use only standard Fedora and updates
+metadata without refreshing or loading plugins. Missing, conflicting or
+unverified evidence stays unknown. Diff compares identities, not versions.
 Cross-host comparisons run offline and cannot establish availability or runtime success.
 No passport can execute commands, add a repository or install a package.
 

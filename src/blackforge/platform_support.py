@@ -6,6 +6,8 @@ import platform
 import re
 import shutil
 
+from .fedora_inventory import DNF
+
 ARCH_IDS = {"arch", "blackarch"}
 MANAGERS = {
     "arch": "pacman",
@@ -55,5 +57,6 @@ def system_info() -> dict[str, object]:
         "mode": "native" if native_supported() else "catalog-only",
         "apt_inventory": distro in {"debian", "ubuntu"}
         and bool(shutil.which("apt-cache")),
+        "dnf_inventory": distro == "fedora" and bool(shutil.which(DNF)),
         "next": "blackforge compatibility",
     }

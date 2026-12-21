@@ -7,6 +7,7 @@ import re
 import subprocess
 from pathlib import Path
 
+from . import fedora_inventory
 from .package_mappings import reviewed
 from .platform_support import ARCH_IDS, host_id
 from .sources import SourceError, parse_source_qualified_reference
@@ -132,8 +133,15 @@ def compare(references: list[str], distro: str | None) -> dict:
         raise ValueError("Use a Linux distribution ID such as debian or ubuntu")
     local_apt = target == host and target in {"ubuntu", "debian"}
     mappings = reviewed(target)
+    identities = _validate(references)
+    local_fedora = target == host == "fedora"
+    candidates = {}
+    if local_fedora:
+        candidates = fedora_inventory.observe(
+            tuple(mappings[i].package for i in identities if i in mappings)
+        )
     entries = []
-    for identity in _validate(references):
+    for identity in identities:
         source = parse_source_qualified_reference(identity)
         mapping = mappings.get(identity)
         package = mapping.package if mapping else None
@@ -150,6 +158,8 @@ def compare(references: list[str], distro: str | None) -> dict:
         availability, version = (
             _apt_observation(package) if package and local_apt else ("unknown", None)
         )
+        if package in candidates:
+            availability, version = "local-candidate", candidates[package]
         entries.append(
             {
                 "reference": identity,
@@ -171,6 +181,8 @@ def compare(references: list[str], distro: str | None) -> dict:
         "entries": entries,
         "basis": "mapping and local APT metadata"
         if local_apt
+        else "mapping and local DNF5 metadata"
+        if local_fedora
         else "offline name mapping",
         "note": (
             f"{mapped}/{len(entries)} mapped. Check package sources and versions before use. "

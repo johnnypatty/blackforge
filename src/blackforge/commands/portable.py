@@ -40,7 +40,7 @@ def register(commands: argparse._SubParsersAction) -> None:
         "--output", type=Path, help="create a new file (default: print JSON)"
     )
     check = actions.add_parser(
-        "check", help="inspect a passport file or an existing workspace"
+        "check", help="inspect an inventory using reviewed mappings and local APT or DNF5 caches"
     )
     check.add_argument("input", type=Path, nargs="?", default=Path("."))
     check.add_argument("--distro", help="target distribution ID (default: this host)")

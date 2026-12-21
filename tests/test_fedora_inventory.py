@@ -1,0 +1,117 @@
+import json
+import subprocess
+
+import pytest
+
+from blackforge import passport, platform_support
+
+
+@pytest.mark.parametrize("distro", ["ubuntu", "debian"])
+def test_original_apt_mappings(monkeypatch, distro):
+    monkeypatch.setattr(passport, "host_id", lambda: "fedora")
+    monkeypatch.setattr(
+        subprocess, "run", lambda *a, **kw: pytest.fail("foreign query")
+    )
+    expected = {
+        "arch:extra/apparmor": "apparmor",
+        "arch:extra/clamav": "clamav",
+        "arch:extra/lynis": "lynis",
+        "arch:core/audit": "auditd",
+    }
+    entries = passport.compare(list(expected), distro)["entries"]
+    assert {e["reference"]: e["package"] for e in entries} == expected
+
+
+def test_foreign_fedora(monkeypatch):
+    monkeypatch.setattr(passport, "host_id", lambda: "debian")
+    monkeypatch.setattr(
+        subprocess, "run", lambda *a, **kw: pytest.fail("foreign query")
+    )
+    assert (
+        passport.compare(["arch:core/audit"], "fedora")["basis"]
+        == "offline name mapping"
+    )
+
+
+def test_catalog_only(monkeypatch):
+    monkeypatch.setattr(platform_support, "host_id", lambda: "fedora")
+    monkeypatch.setattr(platform_support.shutil, "which", lambda name: name)
+    info = platform_support.system_info()
+    assert info["mode"] == "catalog-only"
+    assert info["dnf_inventory"]
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        "trusted",
+        "updates",
+        "third-party",
+        "wrong-host",
+        "wrong-repo",
+        "alternate",
+        "timeout",
+        "absent",
+        "stderr",
+        "malformed",
+        "bad-json",
+        "empty",
+        "conflict",
+        "error",
+    ],
+)
+def test_cache_only(monkeypatch, case):
+    monkeypatch.setattr(passport, "host_id", lambda: "fedora")
+    repos = [
+        {
+            "id": name,
+            "is_enabled": True,
+            "pkg_gpgcheck": True,
+            "base_url": [],
+            "mirrorlist": "",
+            "metalink": f"https://mirrors.fedoraproject.org/metalink?repo={repo}&arch=x86_64",
+        }
+        for name, repo in [("fedora", "fedora-44"), ("updates", "updates-released-f44")]
+    ]
+    if case == "wrong-host":
+        repos[0]["metalink"] = "https://example.org/metalink?repo=fedora-44&arch=x86_64"
+    if case == "wrong-repo":
+        repos[0]["metalink"] = repos[1]["metalink"]
+    if case == "alternate":
+        repos[0]["base_url"] = ["https://example.org/"]
+
+    def run(args, **kw):
+        assert args[0] == "/usr/bin/dnf5"
+        assert {"--cacheonly", "--no-plugins", "--repo=fedora,updates"} <= set(args)
+        assert 0 < kw["timeout"] <= 30
+        if case == "absent":
+            raise FileNotFoundError
+        if case == "timeout":
+            raise subprocess.TimeoutExpired(args, 1)
+        if "repoquery" in args:
+            assert args[-1] == "audit" and "unreviewed" not in args
+            output = {
+                "third-party": "audit|1.fc44|custom",
+                "updates": "audit|1.fc44|updates",
+                "conflict": "audit|1.fc44|fedora\naudit|2.fc44|updates",
+                "empty": "",
+                "malformed": "audit|1.fc44|fedora\n?",
+            }.get(case, "audit|1.fc44|fedora")
+        else:
+            output = "{" if case == "bad-json" else json.dumps(repos)
+        return subprocess.CompletedProcess(
+            args, int(case == "error"), output, "warning" if case == "stderr" else ""
+        )
+
+    monkeypatch.setattr(subprocess, "run", run)
+    entry, other = passport.compare(["arch:core/audit", "arch:extra/unreviewed"], None)[
+        "entries"
+    ]
+    assert other["availability"] == "unknown"
+    if case in {"trusted", "updates"}:
+        assert (entry["availability"], entry["version"]) == (
+            "local-candidate",
+            "1.fc44",
+        )
+    else:
+        assert (entry["availability"], entry["version"]) == ("unknown", None)
