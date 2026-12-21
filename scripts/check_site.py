@@ -36,8 +36,8 @@ def main() -> int:
     if not html_files:
         raise SystemExit("Site contains no HTML files")
     home = root / "index.html"
-    if not home.is_file() or "BlackForge 0.7" not in home.read_text(encoding="utf-8"):
-        raise SystemExit("Site home does not identify the BlackForge 0.7 release")
+    if not home.is_file() or "BlackForge 0.8" not in home.read_text(encoding="utf-8"):
+        raise SystemExit("Site home does not identify the BlackForge 0.8 release")
     parsed: dict[Path, LinkParser] = {}
     for page in html_files:
         value = LinkParser()

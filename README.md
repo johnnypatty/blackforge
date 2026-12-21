@@ -38,7 +38,7 @@ installers, install from the AUR, or claim that every listed program executes
 correctly. The opt-in AUR command reads metadata only and never downloads or
 executes a `PKGBUILD`; AUR support is strictly **metadata-only**.
 
-BlackForge v0.7 is built and maintained by
+BlackForge v0.8 is built and maintained by
 [@johnnypatty](https://github.com/johnnypatty). The new **Install Center** guides
 you from readiness checks to source-qualified discovery, inspection, plan
 review, installation, workspace export, and recovery without copying commands
@@ -50,7 +50,7 @@ between separate menus.
 
 ## Portable Linux and ForgePassport
 
-New in [v0.7.0](docs/releases/v0.7.0.md). Portable support is experimental.
+See [v0.8.0 release notes](docs/releases/v0.8.0.md). Portable support is experimental.
 Use Python 3.10+ with venv and pip. On Debian or Ubuntu, install the distribution's
 `python3-venv` and `python3-pip` packages first. From a trusted checkout, run:
 
@@ -71,7 +71,7 @@ blackforge --read-only passport diff inventory.json ./demo --json
 | --- | --- |
 | Arch and BlackArch with pacman | Native package management after normal setup and confirmation |
 | Debian and Ubuntu | Catalog browsing, workspace inspection and local APT candidate checks |
-| Fedora (development preview) | Catalog browsing and cached DNF5 candidate checks |
+| Fedora 44 | Catalog browsing and cached DNF5 candidate checks |
 | Other Linux distributions with Bash and Python | Experimental catalog browsing and offline comparisons |
 
 Portable setup skips the privileged package lock. Use the normal installer for
@@ -81,7 +81,7 @@ that also blocks report files and interactive actions. Network reads are possibl
 ForgePassport exports only a format identifier and sorted package identities.
 Review the names before sharing. A direct match means the package names agree.
 An equivalent is a reviewed name mapping such as Arch audit to Debian auditd.
-Development CI targets Fedora 44 (8 reviewed mappings), Debian 13 (8) and
+Tested on Fedora 44 (8 reviewed mappings), Debian 13 (8) and
 Ubuntu 24.04 (7). Wireshark GUI and CLI mappings are separate. APT and DNF5
 caches may be stale. Fedora checks use only standard Fedora and updates
 metadata without refreshing or loading plugins. Missing, conflicting or
@@ -113,7 +113,7 @@ replace existing releases.
 
 | Evidence snapshot | Count | What it means |
 | --- | ---: | --- |
-| BlackArch website entries | **2,880** | Catalog rows bundled with the development branch |
+| BlackArch website entries | **2,880** | Catalog rows bundled with v0.8.0 |
 | Published in the audited x86-64 repository | **2,878** | Package appeared in the 2026-12-19 repository database check |
 | Website-listed but absent from that snapshot | **2** | `rtl` and `sr` require review |
 | BlackArch functional categories | **49** | Scanner, webapp, forensic, wireless, and other BlackArch categories |

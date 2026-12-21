@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-blackforge_release_version='0.7.0'
+blackforge_release_version='0.8.0'
 
 if [[ "$(uname -s)" != "Linux" ]]; then
     printf 'BlackForge installation requires Linux.\n' >&2

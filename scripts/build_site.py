@@ -46,7 +46,7 @@ def main() -> int:
     meta = {
         "catalog_tools": len(catalog.get("tools", [])),
         "reviewed_arch_tools": len(arch_catalog.get("tools", [])),
-        "release": "0.7.0",
+        "release": "0.8.0",
         "maintenance": counts,
         "community_presets": len(preset_index.get("presets", [])),
     }

@@ -4,6 +4,14 @@ All notable BlackForge changes are recorded here.
 
 ## Unreleased
 
+## 0.8.0 - 2026-12-21
+
+- Compare two ForgePassport files or workspaces offline with `passport diff`.
+- Added cached DNF5 checks on Fedora 44 and expanded reviewed mappings to
+  8 on Fedora, 8 on Debian 13 and 7 on Ubuntu 24.04.
+- Distinguished GUI and CLI packages and kept uncertain versions unknown.
+- Added offline Fedora tests for portable installation, recovery and uninstall.
+
 ## 0.7.0 - 2026-12-19
 
 - Added portable Linux setup, distribution checks and data-only ForgePassport exports.

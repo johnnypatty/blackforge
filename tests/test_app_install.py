@@ -112,7 +112,7 @@ def test_stock_manual_can_migrate_but_edits_are_protected(tmp_path):
     man = installer.destinations(paths)["man"]
     man.parent.mkdir(parents=True)
     man.write_bytes((SOURCE / "docs/blackforge.1").read_bytes().replace(
-        b'December 2026" "BlackForge 0.7.0', b'August 2026" "BlackForge 0.6.0'
+        b'December 2026" "BlackForge 0.8.0', b'August 2026" "BlackForge 0.6.0'
     ).replace(b"\r\n", b"\n"))
     new = {"man": b"new manual"}
     known = installer._known_files(paths, [])
