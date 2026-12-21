@@ -22,7 +22,6 @@ def _query(*args: str) -> str:
             "--cacheonly",
             "--no-plugins",
             "--repo=fedora,updates",
-            "--setopt=*.skip_if_unavailable=False",
             *args,
         ],
         capture_output=True,
@@ -49,6 +48,7 @@ def _standard_repos(data: object) -> bool:
             or not isinstance(link, str)
             or row.get("is_enabled") is not True
             or row.get("pkg_gpgcheck") is not True
+            or row.get("skip_if_unavailable") is not False
             or row.get("base_url") != []
             or row.get("mirrorlist") != ""
         ):

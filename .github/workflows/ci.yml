@@ -95,7 +95,7 @@ jobs:
           WORKDIR /home/tester/source
           RUN test "$(id -u)" != 0 && bash install.sh --portable && bash install.sh --portable
           RUN dnf5 --no-plugins --repo=fedora,updates makecache
-          RUN blackforge workspace create ./demo arch:extra/lynis arch:extra/tcpdump arch:core/audit
+          RUN blackforge workspace create ./demo arch:extra/lynis arch:extra/tcpdump arch:core/audit arch:extra/clamav arch:extra/gitleaks arch:extra/trivy
           RUN blackforge passport export ./demo --output inventory.json
           DOCKER
       - name: Verify offline candidates, comparison and recovery
@@ -103,10 +103,19 @@ jobs:
           docker run --rm --network none -i passport-fedora bash -euo pipefail <<'EOF'
           test "$(id -u)" != 0
           blackforge system --json | python3 -c 'import json,sys; s=json.load(sys.stdin); assert s["mode"] == "catalog-only" and s["dnf_inventory"]'
-          dnf5 --quiet --cacheonly --no-plugins --repo=fedora,updates repo info --json
+          cache_query() {
+            LC_ALL=C PATH=/usr/bin:/bin /usr/bin/dnf5 --quiet --cacheonly --no-plugins --repo=fedora,updates "$@" 2>query.err || {
+              cat query.err >&2
+              return 1
+            }
+            cat query.err >&2
+            test ! -s query.err
+          }
+          cache_query repo info --json
+          cache_query repoquery --available '--queryformat=%{name}|%{evr}|%{repoid}\n' audit clamav gitleaks lynis tcpdump trivy
           blackforge --read-only passport check inventory.json --distro fedora --json | tee result.json
           python3 -c 'import json; assert any(e["availability"] == "local-candidate" and e["version"] for e in json.load(open("result.json"))["entries"])'
-          blackforge --read-only passport diff inventory.json ./demo --json | python3 -c 'import json,sys; assert json.load(sys.stdin)["counts"]["unchanged"] == 3'
+          blackforge --read-only passport diff inventory.json ./demo --json | python3 -c 'import json,sys; assert json.load(sys.stdin)["counts"]["unchanged"] == 6'
           blackforge update app --rollback --dry-run
           blackforge self-update --rollback --yes
           blackforge --version
@@ -119,7 +128,7 @@ jobs:
           check_unknown() {
             docker run --rm --network none "$@" passport-fedora \
               blackforge --read-only passport check inventory.json --distro fedora --json |
-              python3 -c 'import json,sys; rows=json.load(sys.stdin)["entries"]; assert len(rows)==3 and all(e["availability"]=="unknown" and e["version"] is None for e in rows)'
+              python3 -c 'import json,sys; rows=json.load(sys.stdin)["entries"]; assert len(rows)==6 and all(e["availability"]=="unknown" and e["version"] is None for e in rows)'
           }
           check_unknown --tmpfs /home/tester/.cache --tmpfs /var/cache/libdnf5
           check_unknown --mount type=bind,source=/dev/null,target=/usr/bin/dnf5,readonly
