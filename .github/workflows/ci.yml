@@ -112,9 +112,26 @@ jobs:
             test ! -s query.err
           }
           cache_query repo info --json
-          cache_query repoquery --available '--queryformat=%{name}|%{evr}|%{repoid}\n' audit clamav gitleaks lynis tcpdump trivy
+          cache_query repoquery --available '--queryformat=%{name}|%{evr}|%{repoid}\n' audit clamav gitleaks lynis tcpdump trivy | tee rows.txt
           blackforge --read-only passport check inventory.json --distro fedora --json | tee result.json
-          python3 -c 'import json; assert any(e["availability"] == "local-candidate" and e["version"] for e in json.load(open("result.json"))["entries"])'
+          python3 - <<'PYFEDORA'
+          import json
+          versions = {name: set() for name in "audit clamav gitleaks lynis tcpdump trivy".split()}
+          for row in open("rows.txt"):
+              name, evr, repo = row.rstrip().split("|")
+              assert evr and repo in {"fedora", "updates"}, row
+              versions[name].add(evr)
+          assert any(versions.values()), "No Fedora cache evidence"
+          entries = json.load(open("result.json"))["entries"]
+          assert len(entries) == len(versions)
+          for entry in entries:
+              name = entry["package"]
+              prefix = "arch:core/" if name == "audit" else "arch:extra/"
+              assert entry["reference"] == prefix + name, entry
+              values = versions.pop(name)
+              expected = ("local-candidate", next(iter(values))) if len(values) == 1 else ("unknown", None)
+              assert (entry["availability"], entry["version"]) == expected, (entry, values)
+          PYFEDORA
           blackforge --read-only passport diff inventory.json ./demo --json | python3 -c 'import json,sys; assert json.load(sys.stdin)["counts"]["unchanged"] == 6'
           blackforge update app --rollback --dry-run
           blackforge self-update --rollback --yes
@@ -126,12 +143,26 @@ jobs:
       - name: Empty cache and unavailable manager stay unknown
         run: |
           check_unknown() {
-            docker run --rm --network none "$@" passport-fedora \
-              blackforge --read-only passport check inventory.json --distro fedora --json |
+            local mode="$1"
+            shift
+            docker run --rm --network none "$@" passport-fedora bash -eu -c '
+              if [[ "$1" == empty ]]; then
+                test -x /usr/bin/dnf5
+                shopt -s nullglob dotglob
+                cached=("$HOME"/.cache/* /var/cache/libdnf5/*)
+                test "${#cached[@]}" -eq 0
+                /usr/bin/dnf5 --quiet --cacheonly --no-plugins --repo=fedora,updates repoquery --available \
+                  audit clamav gitleaks lynis tcpdump trivy >rows.txt || true
+                test ! -s rows.txt
+              else
+                test ! -x /usr/bin/dnf5
+              fi
+              blackforge --read-only passport check inventory.json --distro fedora --json
+            ' bash "$mode" |
               python3 -c 'import json,sys; rows=json.load(sys.stdin)["entries"]; assert len(rows)==6 and all(e["availability"]=="unknown" and e["version"] is None for e in rows)'
           }
-          check_unknown --tmpfs /home/tester/.cache --tmpfs /var/cache/libdnf5
-          check_unknown --mount type=bind,source=/dev/null,target=/usr/bin/dnf5,readonly
+          check_unknown empty --tmpfs /home/tester/.cache --tmpfs /var/cache/libdnf5
+          check_unknown unavailable --mount type=bind,source=/dev/null,target=/usr/bin/dnf5,readonly
 
   arch-first-run:
     runs-on: ubuntu-latest

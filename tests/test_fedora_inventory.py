@@ -41,6 +41,51 @@ def test_catalog_only(monkeypatch):
     assert info["dnf_inventory"]
 
 
+def standard_repos():
+    return [
+        {
+            "id": name,
+            "is_enabled": True,
+            "pkg_gpgcheck": True,
+            "skip_if_unavailable": False,
+            "base_url": [],
+            "mirrorlist": "",
+            "metalink": f"https://mirrors.fedoraproject.org/metalink?repo={repo}&arch=x86_64",
+        }
+        for name, repo in [("fedora", "fedora-44"), ("updates", "updates-released-f44")]
+    ]
+
+
+@pytest.mark.parametrize("all_conflict", [True, False])
+def test_conflicts_are_per_package(monkeypatch, all_conflict):
+    monkeypatch.setattr(passport, "host_id", lambda: "fedora")
+    rows = [
+        "audit|4.1-1.fc44|fedora",
+        "audit|4.1-2.fc44|fedora",
+        "clamav|1.4-1.fc44|fedora",
+        "clamav|1.4-1.fc44|updates",
+    ]
+    if all_conflict:
+        rows.append("clamav|1.4-2.fc44|updates")
+
+    def run(args, **kw):
+        if "repoquery" in args:
+            assert args[-2:] == ["audit", "clamav"]
+            return subprocess.CompletedProcess(args, 0, "\n".join(rows), "")
+        return subprocess.CompletedProcess(args, 0, json.dumps(standard_repos()), "")
+
+    monkeypatch.setattr(subprocess, "run", run)
+    entries = passport.compare(["arch:core/audit", "arch:extra/clamav"], None)[
+        "entries"
+    ]
+    assert {e["package"]: (e["availability"], e["version"]) for e in entries} == {
+        "audit": ("unknown", None),
+        "clamav": ("unknown", None)
+        if all_conflict
+        else ("local-candidate", "1.4-1.fc44"),
+    }
+
+
 @pytest.mark.parametrize(
     "case",
     [
@@ -68,18 +113,9 @@ def test_catalog_only(monkeypatch):
 )
 def test_cache_only(monkeypatch, case):
     monkeypatch.setattr(passport, "host_id", lambda: "fedora")
-    repos = [
-        {
-            "id": name,
-            "is_enabled": True,
-            "pkg_gpgcheck": True,
-            "skip_if_unavailable": case == "partial-cache",
-            "base_url": [],
-            "mirrorlist": "",
-            "metalink": f"https://mirrors.fedoraproject.org/metalink?repo={repo}&arch=x86_64",
-        }
-        for name, repo in [("fedora", "fedora-44"), ("updates", "updates-released-f44")]
-    ]
+    repos = standard_repos()
+    if case == "partial-cache":
+        repos[0]["skip_if_unavailable"] = True
     if case == "wrong-host":
         repos[0]["metalink"] = "https://example.org/metalink?repo=fedora-44&arch=x86_64"
     if case == "wrong-repo":
