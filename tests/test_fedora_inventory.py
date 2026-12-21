@@ -54,6 +54,11 @@ def test_catalog_only(monkeypatch):
         "absent",
         "stderr",
         "malformed",
+        "bare-colon",
+        "double-epoch",
+        "no-release",
+        "bad-epoch",
+        "extra-release",
         "bad-json",
         "empty",
         "conflict",
@@ -91,12 +96,17 @@ def test_cache_only(monkeypatch, case):
         if "repoquery" in args:
             assert args[-1] == "audit" and "unreviewed" not in args
             output = {
-                "third-party": "audit|1.fc44|custom",
-                "updates": "audit|1.fc44|updates",
-                "conflict": "audit|1.fc44|fedora\naudit|2.fc44|updates",
+                "third-party": "audit|4.1-1.fc44|custom",
+                "updates": "audit|1:4.1-1.fc44|updates",
+                "conflict": "audit|4.1-1.fc44|fedora\naudit|4.1-2.fc44|updates",
                 "empty": "",
-                "malformed": "audit|1.fc44|fedora\n?",
-            }.get(case, "audit|1.fc44|fedora")
+                "malformed": "audit|4.1-1.fc44|fedora\n?",
+                "bare-colon": "audit|:|fedora",
+                "double-epoch": "audit|1:2:3|updates",
+                "no-release": "audit|4.1|fedora",
+                "bad-epoch": "audit|abc:4.1-1.fc44|fedora",
+                "extra-release": "audit|4.1-1-2|fedora",
+            }.get(case, "audit|4.1-1.fc44|fedora")
         else:
             output = "{" if case == "bad-json" else json.dumps(repos)
         return subprocess.CompletedProcess(
@@ -111,7 +121,7 @@ def test_cache_only(monkeypatch, case):
     if case in {"trusted", "updates"}:
         assert (entry["availability"], entry["version"]) == (
             "local-candidate",
-            "1.fc44",
+            "1:4.1-1.fc44" if case == "updates" else "4.1-1.fc44",
         )
     else:
         assert (entry["availability"], entry["version"]) == ("unknown", None)

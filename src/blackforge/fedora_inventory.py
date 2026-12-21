@@ -9,6 +9,9 @@ from .package_mappings import reviewed
 
 DNF = "/usr/bin/dnf5"
 _ORIGINS = {"fedora": "fedora-", "updates": "updates-released-f"}
+# Full package EVR: optional numeric epoch, then version and release.
+_COMPONENT = r"[A-Za-z0-9][A-Za-z0-9_+~.^]*"
+_EVR = re.compile(rf"(?:[0-9]+:)?{_COMPONENT}-{_COMPONENT}")
 
 
 def _query(*args: str) -> str:
@@ -87,7 +90,8 @@ def observe(packages: tuple[str, ...]) -> dict[str, str]:
         if (
             name not in names
             or repo not in _ORIGINS
-            or not re.fullmatch(r"[a-zA-Z0-9_+:~.^-]{1,256}", version)
+            or len(version) > 256
+            or not _EVR.fullmatch(version)
         ):
             return {}
         versions.setdefault(name, set()).add(version)

@@ -95,14 +95,14 @@ jobs:
           WORKDIR /home/tester/source
           RUN test "$(id -u)" != 0 && bash install.sh --portable && bash install.sh --portable
           RUN dnf5 --no-plugins --repo=fedora,updates makecache
+          RUN blackforge workspace create ./demo arch:extra/lynis arch:extra/tcpdump arch:core/audit
+          RUN blackforge passport export ./demo --output inventory.json
           DOCKER
       - name: Verify offline candidates, comparison and recovery
         run: |
           docker run --rm --network none -i passport-fedora bash -euo pipefail <<'EOF'
           test "$(id -u)" != 0
           blackforge system --json | python3 -c 'import json,sys; s=json.load(sys.stdin); assert s["mode"] == "catalog-only" and s["dnf_inventory"]'
-          blackforge workspace create ./demo arch:extra/lynis arch:extra/tcpdump arch:core/audit
-          blackforge passport export ./demo --output inventory.json
           dnf5 --quiet --cacheonly --no-plugins --repo=fedora,updates repo info --json
           blackforge --read-only passport check inventory.json --distro fedora --json | tee result.json
           python3 -c 'import json; assert any(e["availability"] == "local-candidate" and e["version"] for e in json.load(open("result.json"))["entries"])'
@@ -118,8 +118,8 @@ jobs:
         run: |
           check_unknown() {
             docker run --rm --network none "$@" passport-fedora \
-              blackforge --read-only compatibility arch:extra/lynis --json |
-              python3 -c 'import json,sys; assert json.load(sys.stdin)["entries"][0]["availability"] == "unknown"'
+              blackforge --read-only passport check inventory.json --distro fedora --json |
+              python3 -c 'import json,sys; rows=json.load(sys.stdin)["entries"]; assert len(rows)==3 and all(e["availability"]=="unknown" and e["version"] is None for e in rows)'
           }
           check_unknown --tmpfs /home/tester/.cache --tmpfs /var/cache/libdnf5
           check_unknown --mount type=bind,source=/dev/null,target=/usr/bin/dnf5,readonly
