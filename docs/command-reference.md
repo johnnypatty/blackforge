@@ -713,3 +713,11 @@ inspect a passport file or an existing workspace
 - `-h, --help` — show this help message and exit
 - `input` — Positional argument
 - `--distro` — target distribution ID (default: this host)
+
+## passport diff
+
+compare two inventories offline
+
+- `-h, --help` — show this help message and exit
+- `before` — original passport file or workspace
+- `after` — updated passport file or workspace

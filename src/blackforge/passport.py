@@ -87,6 +87,17 @@ def read_inventory(path: Path) -> list[str]:
     return _validate(data["packages"])
 
 
+def diff(before: Path, after: Path) -> dict:
+    old = set(read_inventory(before))
+    new = set(read_inventory(after))
+    groups = {
+        "added": sorted(new - old),
+        "removed": sorted(old - new),
+        "unchanged": sorted(old & new),
+    }
+    return {**groups, "counts": {key: len(items) for key, items in groups.items()}}
+
+
 def _apt_observation(package: str) -> tuple[str, str | None]:
     # Only called with reviewed constants. Disable cache files and never refresh apt.
     try:

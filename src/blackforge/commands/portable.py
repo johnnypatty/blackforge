@@ -43,6 +43,9 @@ def register(commands: argparse._SubParsersAction) -> None:
     )
     check.add_argument("input", type=Path, nargs="?", default=Path("."))
     check.add_argument("--distro", help="target distribution ID (default: this host)")
+    diff = actions.add_parser("diff", help="compare two inventories offline")
+    diff.add_argument("before", type=Path, help="original passport file or workspace")
+    diff.add_argument("after", type=Path, help="updated passport file or workspace")
 
 
 def check_mode(args: argparse.Namespace) -> None:
@@ -105,6 +108,16 @@ def handle(args: argparse.Namespace) -> int:
                 passport.save_new(args.output, data)
             emit_json(data)
             return 0
+        if args.command == "passport" and args.passport_command == "diff":
+            changes = passport.diff(args.before, args.after)
+            if args.json:
+                emit_json(changes)
+            else:
+                for group in ("added", "removed"):
+                    for identity in changes[group]:
+                        print(f"{group}: {identity}")
+                print(f"unchanged: {changes['counts']['unchanged']}")
+            return 0
         if args.command == "passport":
             references = passport.read_inventory(args.input)
         else:
@@ -130,7 +143,10 @@ def handle(args: argparse.Namespace) -> int:
             print(result["note"])
         return 0
     except (ValueError, OSError, WorkspaceError) as exc:
-        message = f"Cannot process inventory: {exc}"
+        if getattr(args, "passport_command", None) == "diff":
+            message = "Cannot compare inventories. Check both passport files or workspaces."
+        else:
+            message = f"Cannot process inventory: {exc}"
         if args.json:
             emit_json(
                 {"error": {"kind": "inventory", "message": message, "exit_code": 2}}

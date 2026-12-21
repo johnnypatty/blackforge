@@ -127,3 +127,61 @@ def test_cli_round_trip_and_read_only_file_guard(tmp_path, capsys):
     capsys.readouterr()
     assert run(["passport", "check", str(target), "--distro", "ubuntu", "--json"]) == 0
     assert json.loads(capsys.readouterr().out)["mapped"] == 1
+
+
+def test_diff_order_and_direction(tmp_path, capsys, monkeypatch):
+    from blackforge.cli import run
+
+    before = tmp_path / "workspace"
+    after = tmp_path / "after.json"
+    common = ["arch:extra/clamav", "blackarch:aide"]
+    create_workspace(before, common)
+    packages = [*reversed(common), "arch:core/audit"]
+    passport.save_new(after, {"format": "forgepassport/1", "packages": packages})
+    monkeypatch.setattr(subprocess, "Popen", lambda *a, **k: pytest.fail("not offline"))
+
+    def snapshot():
+        return {
+            p: (p.stat().st_mtime_ns, p.read_bytes() if p.is_file() else None)
+            for p in tmp_path.rglob("*")
+        }
+
+    initial = snapshot()
+    argv = ["--read-only", "passport", "diff", str(before), str(after)]
+    assert run([*argv, "--json"]) == 0
+    result = json.loads(capsys.readouterr().out)
+    assert result["added"] == ["arch:core/audit"]
+    assert result["removed"] == []
+    assert result["unchanged"] == common
+    assert result["counts"] == {"added": 1, "removed": 0, "unchanged": 2}
+    reverse = passport.diff(after, before)
+    assert reverse["removed"] == ["arch:core/audit"]
+    assert reverse["counts"] == {"added": 0, "removed": 1, "unchanged": 2}
+    assert passport.diff(before, before)["unchanged"] == common
+    assert run(argv) == 0
+    output = capsys.readouterr().out
+    assert "arch:core/audit" in output and "unchanged" in output.lower() and "2" in output
+    assert all(item not in output for item in common)
+    assert snapshot() == initial
+    reordered = tmp_path / "reordered.json"
+    passport.save_new(reordered, {"format": "forgepassport/1", "packages": packages[::-1]})
+    assert passport.diff(before, reordered) == result
+
+
+def test_diff_invalid_second(tmp_path, capsys):
+    from blackforge.cli import run
+
+    before = tmp_path / "private-before"
+    create_workspace(before, ["arch:core/audit"])
+    after = tmp_path / "private-after"
+    after.mkdir()
+    argv = ["passport", "diff", str(before), str(after)]
+    assert run([*argv, "--json"]) == 2
+    captured = capsys.readouterr()
+    assert set(json.loads(captured.out)) == {"error"}
+    assert not captured.err
+    assert run(argv) == 2
+    plain = capsys.readouterr()
+    assert not plain.out and plain.err
+    for forbidden in (before.name, after.name, tmp_path.name, "arch:core/audit"):
+        assert forbidden not in captured.out + plain.err
